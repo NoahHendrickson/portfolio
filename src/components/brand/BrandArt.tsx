@@ -33,9 +33,13 @@ const LOCKUP_GAP = 4.6
 /** Drawn at its size, but shrinks with its box (height follows) rather than overflow it. */
 const FIT: CSSProperties = { display: 'block', maxWidth: '100%', height: 'auto', minWidth: 0, flexShrink: 1 }
 
-const LABEL: CSSProperties = { fontFamily: '"Geist Mono", ui-monospace, monospace', fontSize: '12px', lineHeight: 1.4, color: TEXT_SOFT }
+/**
+ * Spec labels (names, values, captions) are the page's own Cinnabar Interface, set small and soft,
+ * with tabular figures so hex values and sizes line up. They were Geist Mono until Nov 30 2026.
+ */
+const LABEL: CSSProperties = { fontFamily: 'inherit', fontSize: '12px', lineHeight: 1.4, color: TEXT_SOFT, fontVariantNumeric: 'tabular-nums' }
 
-export function Mono({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+export function Spec({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return <span style={{ ...LABEL, ...style }}>{children}</span>
 }
 
@@ -196,9 +200,9 @@ export function GlyphSheet({ size = 56 }: { size?: number }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
       {GLYPH_SETS.map((set) => (
         <div key={set.name} style={{ display: 'flex', flexDirection: 'column', gap: space.sm }}>
-          <Mono>
+          <Spec>
             {set.name} / {set.glyphs.length}
-          </Mono>
+          </Spec>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {set.glyphs.map((g) => {
               const color = LANDING[n++ % LANDING.length]
@@ -244,7 +248,7 @@ export function Treatments({ size = 88 }: { size?: number }) {
           <svg width={size} height={size} viewBox="-2 -2 20 20" role="img" aria-label={`${cell.name} cell`} style={{ display: 'block' }}>
             {cell.art}
           </svg>
-          <Mono>{cell.name}</Mono>
+          <Spec>{cell.name}</Spec>
         </div>
       ))}
     </div>
@@ -277,7 +281,7 @@ export function RadiusScale() {
       {steps.map(([name, r]) => (
         <div key={name} style={{ display: 'flex', flexDirection: 'column', gap: space.sm, alignItems: 'flex-start' }}>
           <div style={{ width: 56, height: 56, borderRadius: r, background: 'var(--color-text-primary)' }} />
-          <Mono>{name}</Mono>
+          <Spec>{name}</Spec>
         </div>
       ))}
     </div>

@@ -12,8 +12,8 @@ import {
   LeavesApart,
   Lockup,
   MarkConstruction,
-  Mono,
   RadiusScale,
+  Spec,
   SpinePost,
   Treatments,
   WordmarkConstruction,
@@ -139,7 +139,7 @@ function SwatchLabel({ name, values }: { name: string; values: string[] }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: `0 ${space.sm} ${space.sm}` }}>
       <span style={{ fontSize: '15px', fontWeight: 500 }}>{name}</span>
       {values.map((value) => (
-        <Mono key={value}>{value}</Mono>
+        <Spec key={value}>{value}</Spec>
       ))}
     </div>
   )
@@ -147,7 +147,26 @@ function SwatchLabel({ name, values }: { name: string; values: string[] }) {
 
 /** A label over a piece's art. */
 function Caption({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return <Mono style={{ display: 'block', marginBottom: space.lg, ...style }}>{children}</Mono>
+  return <Spec style={{ display: 'block', marginBottom: space.lg, ...style }}>{children}</Spec>
+}
+
+/** Cinnabar Interface's named weights, each a stop on its one variable axis. */
+const TYPE_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900]
+
+/** The weights as a row of live samples, then the italic beside them. */
+function TypeWeights() {
+  const sample = (label: string, style: CSSProperties) => (
+    <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: space.xs, minWidth: 0 }}>
+      <span style={{ fontSize: '32px', lineHeight: 1, ...style }}>Ag</span>
+      <Spec>{label}</Spec>
+    </div>
+  )
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(56px, 1fr))', gap: `${space.lg} ${space.md}` }}>
+      {TYPE_WEIGHTS.map((weight) => sample(String(weight), { fontWeight: weight }))}
+      {sample('Italic', { fontWeight: 400, fontStyle: 'italic' })}
+    </div>
+  )
 }
 
 /** Desktop areas, or the same pieces stacked one to a row on a phone. */
@@ -527,7 +546,7 @@ export default function BrandGuidelines() {
                   label="A live circle of the texture: pixel faces, leaves and shapes in patches of color"
                   wrapStyle={{ position: 'absolute', inset: 16, width: 'auto', height: 'auto', justifyContent: 'center', alignItems: 'center' }}
                 />
-                <Mono style={{ position: 'absolute', left: 32, top: 28 }}>Live / move your pointer over it</Mono>
+                <Spec style={{ position: 'absolute', left: 32, top: 28 }}>Live / move your pointer over it</Spec>
               </Piece>
               <Piece area="stimmy" bare>
                 <PostImg post={POSTS.stimmy} />
@@ -542,7 +561,7 @@ export default function BrandGuidelines() {
                   label="The same texture paused, every color turned to a gray of its own brightness"
                   wrapStyle={{ position: 'absolute', inset: 16, width: 'auto', height: 'auto', justifyContent: 'center', alignItems: 'center' }}
                 />
-                <Mono style={{ position: 'absolute', left: 32, top: 28 }}>Paused</Mono>
+                <Spec style={{ position: 'absolute', left: 32, top: 28 }}>Paused</Spec>
               </Piece>
               <Piece area="treat">
                 <Caption>Six ways to fill a cell</Caption>
@@ -591,15 +610,18 @@ export default function BrandGuidelines() {
                 <RadiusScale />
               </Piece>
               <Piece area="type" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: space.xl }}>
-                <Caption style={{ marginBottom: 0 }}>Type / Geist</Caption>
+                <Caption style={{ marginBottom: 0 }}>Type / Cinnabar Interface</Caption>
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: space['2xl'], flexWrap: 'wrap' }}>
                   <span style={{ fontSize: isMobile ? '120px' : '200px', fontWeight: 500, lineHeight: 0.8, letterSpacing: '-0.02em' }}>Aa</span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: space.sm, paddingBottom: space.sm }}>
                     <span style={{ fontSize: '30px', fontWeight: 500, lineHeight: 1.2 }}>One family</span>
-                    <span style={{ fontSize: '16px', lineHeight: 1.4, color: TEXT_SOFT }}>Medium for headings, Regular for reading.</span>
-                    <Mono>Geist Mono for specs · 23 × 23 · #F95B1C</Mono>
+                    <span style={{ fontSize: '16px', lineHeight: 1.4, color: TEXT_SOFT }}>
+                      Cinnabar Interface, my own typeface. Medium for headings, Regular for reading.
+                    </span>
+                    <Spec>Variable · Thin 100 to Black 900 · Italics · 23 × 23 · #F95B1C</Spec>
                   </div>
                 </div>
+                <TypeWeights />
               </Piece>
             </Interlock>
           </Wide>

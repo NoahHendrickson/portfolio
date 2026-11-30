@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight } from '@phosphor-icons/react'
 import AppLink from '../AppLink'
 import Header from './Header'
@@ -8,6 +8,7 @@ import { color, control, radius, space, type } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePlayWhenVisible } from '../hooks/usePlayWhenVisible'
+import { PlayGate } from '../hooks/playGate'
 import type { EyebrowEntry, LandingVideo, ShowcaseImage } from '../data/projects'
 import {
   CURVED_MAX,
@@ -95,10 +96,13 @@ export function SheetIntro({
   inset,
   bodySize = '16px',
   iconSize = 36,
+  titleWeight = 500,
   lockup,
   children,
   after,
 }: {
+  /** The title's weight (Cinnabar Interface's page sets it Regular). */
+  titleWeight?: number
   /** A logo lockup in the title's place; the title stays as a heading only screen readers get. */
   lockup?: { light: string; dark: string; aspect: number }
   /** The side padding, where it isn't the top and bottom's. */
@@ -147,7 +151,7 @@ export function SheetIntro({
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: space.md }}>
             {icon && <img src={icon} alt="" width={iconSize} height={iconSize} style={{ display: 'block', flexShrink: 0 }} />}
-            <h1 style={{ margin: 0, fontSize: '28px', fontWeight: 500, lineHeight: LEADING, textWrap: 'balance' }}>
+            <h1 style={{ margin: 0, fontSize: '28px', fontWeight: titleWeight, lineHeight: LEADING, textWrap: 'balance' }}>
               {title}
             </h1>
           </div>
@@ -180,7 +184,19 @@ export function SheetIntro({
 export function SheetClip({ video, priority = false }: { video: LandingVideo; priority?: boolean }) {
   const stillOnly = useMediaQuery('(prefers-reduced-motion: reduce)')
   const clipRef = useRef<HTMLVideoElement>(null)
-  usePlayWhenVisible(clipRef)
+  // A gate (the workflow carousel's hidden slides) holds the clip: it fetches nothing but its
+  // poster until it has first been let through, pauses when the gate shuts, and starts over
+  // from the top each time it's let through again.
+  const gate = useContext(PlayGate)
+  const [armed, setArmed] = useState(gate)
+  if (gate && !armed) setArmed(true)
+  usePlayWhenVisible(clipRef, 0.25, gate)
+  useEffect(() => {
+    const el = clipRef.current
+    if (!el) return
+    if (!gate) el.pause()
+    else if (el.currentTime > 0) el.currentTime = 0
+  }, [gate])
   const fill: React.CSSProperties = {
     display: 'block',
     width: '100%',
@@ -198,7 +214,7 @@ export function SheetClip({ video, priority = false }: { video: LandingVideo; pr
       style={fill}
     />
   ) : (
-    <video ref={clipRef} poster={video.poster} aria-label={video.alt} loop muted playsInline preload="metadata" style={fill}>
+    <video ref={clipRef} poster={video.poster} aria-label={video.alt} loop muted playsInline preload={armed ? 'metadata' : 'none'} style={fill}>
       {video.hevc && <source src={video.hevc} type='video/mp4; codecs="hvc1"' />}
       <source src={video.src} type="video/mp4" />
     </video>
