@@ -3,7 +3,6 @@ import { Check, Copy, LinkedinLogo } from '@phosphor-icons/react'
 import { color, control, radius, space, type } from '../design-system/tokens'
 import AppLink from '../AppLink'
 import {
-  CRISP_CARD,
   NO3Y_CARD,
   ONBOARDING_CARD,
   STAT_BUILDER_CARD,
@@ -12,7 +11,7 @@ import {
 import { useIsMobile } from '../hooks/useIsMobile'
 import { HEART_ROWS } from '../pixelFaces'
 import LeafMark from './LeafMark'
-import Popover, { type PopoverRoom } from './Popover'
+import Popover from './Popover'
 
 const EMAIL = 'noahjames017@gmail.com'
 const LINKEDIN_URL = 'https://www.linkedin.com/in/noah-hendrickson-808959192/'
@@ -31,13 +30,11 @@ const THUMB = 360
 /**
  * A card popover's caption row: inset 4 all round inside the panel's cream
  * and 4 under the art, so the View button has 8 above it and 8 below — 12
- * above read as the button sitting low — and as tall as the button plus that
- * inset. The name sits a further `CAPTION_LEAD` in, 12 off the panel's edge.
+ * above read as the button sitting low. The name sits a further `CAPTION_LEAD` in, 12 off the panel's edge.
  */
 const CAPTION_INSET = 4
 const CAPTION_GAP = 4
 const CAPTION_LEAD = 4
-const CAPTION_H = 32 + CAPTION_INSET * 2
 
 /** A box out of a card's art, which is `size` (its master's pixels) whole. */
 type Crop = { size: [number, number]; x: number; y: number; w: number; h: number }
@@ -50,47 +47,12 @@ type Crop = { size: [number, number]; x: number; y: number; w: number; h: number
  */
 const ONBOARDING_CROP: Crop = { size: [1810, 1000], x: 148, y: 82, w: 1568, h: 918 }
 /**
- * The "AI every day" popover hangs two small
- * cream cards off its tab instead of one panel: no3y Code in front on the
- * left, tipped left side down, and Crisp behind it on the right, tipped right
- * side down. Each turns about one of the tab's bottom corners — its top edge
- * leaves the tab exactly there — and reaches `FAN_REACH` past it, so the two
- * fan out from the tab and cross under its middle. Each card is the
- * popover's panel over again — the same thin `FAN_PAD` of cream round its
- * Work card art (whole, the same 1392 : 769, so it keeps its backdrop) at
- * the panel's 12 corner, its name and View under it at the same gap, and the
- * same width.
+ * no3y Code's thumbnail, behind "AI every day": its card art whole (the Flat
+ * Glass new agent screen, 16:9). It used to share a fanned pair of cards with
+ * Crisp; the user dropped Crisp (Nov 30 2026).
  */
-const FAN_REACH = 96
-/**
- * On a short tab the cards reach further instead of narrowing: each runs
- * out until its inner end stops this far short of the tab's far corner, so
- * the end that tips up stays tucked under the tab rather than poking into the
- * line beside it.
- */
-const FAN_TUCK = 24
-const FAN_TILT = 5
-const FAN_PAD = 4
-/** As wide as the other card popovers: their thumbnail and its cream either side. */
-const FAN_CARD_W = THUMB + FAN_PAD * 2
-/**
- * Where the screen is too narrow for the full fan (a phone, where the tab
- * runs nearly the column's width), each side reaches only as far as the
- * room past the tab, and the cards narrow to this share of the whole span,
- * so they still cross under its middle rather than running off the screen.
- */
-const FAN_SHARE = 0.64
-/**
- * A tipped card's inner end rises as it runs from its corner, so one that
- * runs past the tab's far corner (a side with no room to reach out, the tab
- * near a phone's edge) would lift into the line of copy beside the tab.
- * Such a card hangs straight instead, its top edge along the tab's foot.
- */
-function fanTilt(width: number, reach: number, tab: number) {
-  return width - reach > tab - FAN_TUCK ? 0 : FAN_TILT
-}
-const CARD_ASPECT = 1392 / 769
-/** D2 Conflux's card is a zoomed cut as well, shown whole. */
+const NO3Y_CROP: Crop = { size: [2560, 1440], x: 0, y: 0, w: 2560, h: 1440 }
+/** D2 Conflux's card is a zoomed cut, shown whole. */
 const STAT_BUILDER_CROP: Crop = { size: [1392, 769], x: 0, y: 0, w: 1392, h: 769 }
 /** The Psychespeeders icon beside "built a tool", off the pixel-art set. */
 const GEAR_ICON = 20
@@ -325,7 +287,7 @@ function ViewLink({ href }: { href: string }) {
  * A phrase in the copy that opens a project as its Work card thumbnail,
  * linking to its page: "using data, UX research, and empathy" opens the
  * Meridial onboarding study (the research-led one) and "built a tool" opens
- * D2 Conflux. ("AI every day" opens two, through `FanTag`.)
+ * D2 Conflux, and "AI every day" opens no3y Code.
  */
 function CardTag({
   card,
@@ -406,168 +368,6 @@ function CardTag({
 }
 
 /**
- * One card in `FanTag`'s fan: a small cream panel turned about the tab's
- * bottom corner on its side. The art links (with no tab stop; View takes it).
- */
-function FanCard({
-  card,
-  side,
-  width,
-  reach,
-  tilt,
-  front,
-  onRaise,
-}: {
-  card: WorkCard
-  side: 'left' | 'right'
-  width: number
-  /** Degrees off level; 0 when the card would rise past the tab (`fanTilt`). */
-  tilt: number
-  /**
-   * How far the card runs past the tab's corner on its side. At 0 it sits
-   * flush with the tab's edge, square at that corner, so the two read as one.
-   */
-  reach: number
-  /** On top of the other card. */
-  front: boolean
-  /** Brings this card in front, on hover or when its View takes focus. */
-  onRaise: () => void
-}) {
-  const left = side === 'left'
-  // The pivot, on the card's top edge, is the tab's corner, `reach` in from
-  // the card's outer side.
-  const pivot = left ? reach : width - reach
-  return (
-    <span
-      onMouseEnter={onRaise}
-      onFocus={onRaise}
-      style={{
-        position: 'absolute',
-        top: 0,
-        ...(left ? { left: -reach } : { right: -reach }),
-        // The front card's shadow is what parts it from the other where they
-        // cross; under the tab it is covered.
-        zIndex: front ? 2 : 1,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: CAPTION_GAP,
-        width,
-        boxSizing: 'border-box',
-        padding: FAN_PAD,
-        background: color.bg.cream,
-        borderRadius: reach
-          ? radius.lg
-          : left
-            ? `0 ${radius.lg} ${radius.lg} ${radius.lg}`
-            : `${radius.lg} 0 ${radius.lg} ${radius.lg}`,
-        boxShadow: front ? '0 10px 28px rgba(15, 14, 14, 0.28)' : undefined,
-        // Left side down is a turn anticlockwise; right side down, clockwise.
-        transform: `rotate(${left ? -tilt : tilt}deg)`,
-        transformOrigin: `${pivot}px 0`,
-      }}
-    >
-      <AppLink
-        href={card.href}
-        tabIndex={-1}
-        style={{
-          display: 'block',
-          aspectRatio: `${CARD_ASPECT}`,
-          overflow: 'hidden',
-          borderRadius: radius.md,
-          // An outline paints over the art, where an inset shadow would sit under it.
-          outline: `1px solid ${color.border.ink}`,
-          outlineOffset: '-1px',
-        }}
-      >
-        <img
-          src={card.art.src}
-          srcSet={card.art.srcSet}
-          sizes={`${width - FAN_PAD * 2}px`}
-          alt={card.art.alt}
-          width={1392}
-          height={769}
-          style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
-        />
-      </AppLink>
-      <CardCaption card={card} />
-    </span>
-  )
-}
-
-/**
- * "AI every day" in the copy: a popover holding
- * two projects rather than one, no3y Code and Crisp fanned out from its tab
- * like a hand of cards.
- */
-function FanTag({ children }: { children: ReactNode }) {
-  // no3y Code leads; hovering a card brings it in front until the other is
-  // hovered.
-  const [front, setFront] = useState<'left' | 'right'>('left')
-  // The full fan until an open measures less room than it needs.
-  const [fit, setFit] = useState({
-    left: FAN_REACH,
-    right: FAN_REACH,
-    width: FAN_CARD_W,
-    tiltL: FAN_TILT,
-    tiltR: FAN_TILT,
-  })
-  const measure = ({ left, right, tab }: PopoverRoom) => {
-    const want = Math.max(FAN_REACH, FAN_CARD_W - tab + FAN_TUCK)
-    const reachL = Math.max(0, Math.min(want, left))
-    const reachR = Math.max(0, Math.min(want, right))
-    const width = Math.min(FAN_CARD_W, Math.round((tab + reachL + reachR) * FAN_SHARE))
-    setFit({
-      left: reachL,
-      right: reachR,
-      width,
-      tiltL: fanTilt(width, reachL, tab),
-      tiltR: fanTilt(width, reachR, tab),
-    })
-  }
-  // A card's height, and how far below the tab its outer corner drops once
-  // tipped, so the hover area under the tab reaches its foot.
-  const cardH = FAN_PAD * 2 + (fit.width - FAN_PAD * 2) / CARD_ASPECT + CAPTION_GAP + CAPTION_H
-  const drop = (reach: number, deg: number) => {
-    const t = (deg * Math.PI) / 180
-    return reach * Math.sin(t) + cardH * Math.cos(t)
-  }
-  const depth = Math.max(drop(fit.left, fit.tiltL), drop(fit.right, fit.tiltR))
-
-  return (
-    <Popover
-      bare
-      onOpen={measure}
-      content={
-        <span style={{ position: 'relative', display: 'block', height: Math.ceil(depth) }}>
-          <FanCard
-            card={CRISP_CARD}
-            side="right"
-            width={fit.width}
-            reach={fit.right}
-            tilt={fit.tiltR}
-            front={front === 'right'}
-            onRaise={() => setFront('right')}
-          />
-          <FanCard
-            card={NO3Y_CARD}
-            side="left"
-            width={fit.width}
-            reach={fit.left}
-            tilt={fit.tiltL}
-            front={front === 'left'}
-            onRaise={() => setFront('left')}
-          />
-        </span>
-      }
-      gap={4}
-      iconAlign="baseline"
-    >
-      {children}
-    </Popover>
-  )
-}
-
-/**
  * The Me tab's opening block. The sizes sit off the shared type ramp — the
  * Figma frame (`320:30805`) sets them directly: a 24px medium title over an
  * 18px subtitle, then 16px body copy (the frame's 18 until Nov 9 2026), all
@@ -621,12 +421,12 @@ export default function Hero() {
         I&rsquo;m a super fast learner and eager to explore and embrace new tech, ideas
         and workflows to hone my craft. I design with{' '}
         <span style={{ marginLeft: LEAD_ROOM }}>
-          <FanTag>
+          <CardTag card={NO3Y_CARD} crop={NO3Y_CROP} gap={4} iconAlign="baseline">
             <span style={{ display: 'block', transform: capCentre(LEAF_ICON) }}>
               <LeafMark size={LEAF_ICON} />
             </span>
             AI every day
-          </FanTag>
+          </CardTag>
         </span>
         , and I&rsquo;m comfortable in this evolving era of the industry because it
         empowers me to explore, design, build and iterate faster than ever before. I

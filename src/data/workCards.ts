@@ -85,14 +85,17 @@ const no3y: WorkCard = {
   tags: ['Design systems', 'Dev & design tooling'],
   title: projects['no3y-code'].title,
   subtitle: 'Agent orchestration tool',
-  // Not a Figma export: the page's hero shot (`collage/new-agent.webp`, the
-  // Oct 22 capture) zoomed in like D2's and Synapse's — 1944 × 1074 of the
-  // 2544 capture from (102, 15), 72 off the window's top-left corner — so the
-  // window runs off the right and the foot.
-  art: zoomed(
-    '/work/bento/card-no3y-agent.jpg',
-    'no3y Code: the new-agent screen on the Glass theme, over a fluted gradient',
-  ),
+  // The page's first hero (`hero-flat-solo`, the Flat Glass new agent screen
+  // retaken Nov 29 2026 with three sprints and a coordinator), with its own
+  // 1280 / 1920 / 2560 / 3840 cuts (Nov 30 2026). It replaced
+  // `bento/card-no3y-agent.jpg`, a zoomed cut of the Oct 22 Glass capture.
+  // Hi's bento crops it in on the sidebar (`TUNES` in `HomeProjects`).
+  art: {
+    src: '/work/no3y-code/hero-flat-solo.webp',
+    srcSet:
+      '/work/no3y-code/hero-flat-solo-1280.webp 1280w, /work/no3y-code/hero-flat-solo-1920.webp 1920w, /work/no3y-code/hero-flat-solo.webp 2560w, /work/no3y-code/hero-flat-solo-3840.webp 3840w',
+    alt: 'no3y Code: the new agent screen on the Flat Glass theme, its sidebar listing sprints, a coordinator and threads, over the Jolly Petal background',
+  },
   extra: { label: 'Download from GitHub', href: NO3Y_CODE_DOWNLOAD },
   feature: { blurb: projects['no3y-code'].tagline },
 }
@@ -180,7 +183,7 @@ const apply: WorkCard = {
 
 /**
  * Thinking States: no export behind it. The home bento draws the card live
- * (`ChipField`, chips animating on the project's dark page), so `art`
+ * (`ChipShowcase`, chips animating on the page's opposite colour), so `art`
  * is only the project's mark, for anything that still reads a picture.
  */
 const thinkingStates: WorkCard = {
@@ -213,19 +216,31 @@ const brand: WorkCard = {
 }
 
 /**
- * Cinnabar Sans (`/work/cinnabar-sans`, Nov 25 2026): a hand-built page with no
- * `projects` entry. The card is the font's own lowercase g at Medium, cream on
- * cinnabar red, drawn from the variable font's outline (fontTools) rather than
- * set as text, so it is the real shape at any size.
+ * Cinnabar Interface (`/work/cinnabar-sans`, Nov 25 2026; the route keeps the font's
+ * old name so links hold): a hand-built page with no `projects` entry. The card is the
+ * font's lowercase g at Medium, white, centred on the magenta (`card.svg`, Nov 30 2026,
+ * back from a day on the page's hero, `g-stack.svg`, the g over its stacked shadow).
  */
 const cinnabar: WorkCard = {
   href: '/work/cinnabar-sans',
   tags: ['Type design', 'Tool building'],
-  title: 'Cinnabar Sans',
+  title: 'Cinnabar Interface',
   subtitle: 'My typeface, and the tool I built to edit it',
   art: {
     src: '/work/cinnabar/card.svg',
-    alt: 'Cinnabar Sans: a large lowercase g at Medium, cream on cinnabar red',
+    alt: 'Cinnabar Interface: a white lowercase g on magenta',
+  },
+}
+
+/** The iOS workout log (`Cinnabars.tsx`, from the `cinnabars-page` branch); no `projects` entry. */
+const cinnabars: WorkCard = {
+  href: '/work/cinnabars',
+  tags: ['iOS design'],
+  title: 'Cinnabars',
+  subtitle: 'iOS workout tracker',
+  art: {
+    src: '/work/cinnabars/card-thumbnail.webp',
+    alt: 'Cinnabars: the Today screen in an iPhone on electric blue, showing logged muscle-group pills and days since each group was last trained',
   },
 }
 
@@ -276,7 +291,7 @@ export type WorkFilter = 'all' | 'fun' | 'career' | 'graphic'
 
 const SECTIONS: { id: Exclude<WorkFilter, 'all'>; label: string; cards: WorkCard[] }[] = [
   { id: 'career', label: 'Case studies', cards: [onboarding, synapse, apply] },
-  { id: 'fun', label: 'Personal projects', cards: [crisp, no3y, statBuilder, thinkingStates, cinnabar] },
+  { id: 'fun', label: 'Personal projects', cards: [crisp, no3y, statBuilder, thinkingStates, cinnabar, cinnabars] },
   { id: 'graphic', label: 'Graphic design', cards: [brand, pixelArt, nachoBox, howToPc] },
 ]
 
@@ -294,9 +309,6 @@ export const NO3Y_CARD: WorkCard = no3y
 
 /** D2 Conflux, which the Me tab's "built a tool" popover links to. */
 export const STAT_BUILDER_CARD: WorkCard = statBuilder
-
-/** Crisp, fanned behind no3y Code in the Me tab's "explore, design…" popover. */
-export const CRISP_CARD: WorkCard = crisp
 
 /** All's opening run: the featured pair, then D2 Conflux heading the grid. */
 const ALL_LEAD: WorkCard[] = [...FEATURED, statBuilder]
