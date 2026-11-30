@@ -192,10 +192,6 @@
     background-color: var(--n3sb-menu-hover) !important;
   }
 
-  /* A Petals layout option lights its sketch and label as it's pointed at. */
-  .n3sb-layout-option:hover {
-    color: var(--n3sb-fg) !important;
-  }
 
   .n3sb-segment[aria-checked='false']:hover {
     background-color: var(--n3sb-menu-hover) !important;

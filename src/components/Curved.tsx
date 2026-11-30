@@ -176,19 +176,27 @@ function Tab({
 
 /**
  * A section: its media and its copy on a tab under it. `side` stands apart at the
- * right, under the media. `holdClip` keeps a clip in the media still until the whole
- * card is on screen and its tab has finished growing.
+ * right, under the media. `stack` (`CurvedBlocks`) is a column of cards in its place,
+ * wider than `side`, with the tab narrowed beside it to make room; `stackBelow` puts it under the tab
+ * at the card's full width instead (Nov 30 2026). `holdClip` keeps a clip in the media still until
+ * the whole card is on screen and its tab has finished growing.
  */
 export function CurvedCard({
   media,
   copy,
   side,
+  stack,
+  stackBelow = false,
   holdClip = false,
   tone,
 }: {
   media: ReactNode
   copy: ReactNode
   side?: ReactNode
+  /** Cards stacked beside a narrower tab, for more copy than one side card holds. */
+  stack?: ReactNode
+  /** With `stack`: put it under the tab, the card's full width, rather than beside a narrowed tab. */
+  stackBelow?: boolean
   holdClip?: boolean
   /** A fill of the card's own, and the theme its copy reads in on it. */
   tone?: { surface: string; theme: Theme }
@@ -236,6 +244,7 @@ export function CurvedCard({
           </div>
         </div>
         {side && sideCard}
+        {stack}
       </section>
     )
   }
@@ -252,16 +261,35 @@ export function CurvedCard({
       >
         {mediaBox}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: SIDE_GAP }}>
-        <Tab onGrown={holdClip ? markGrown : undefined} flex={side ? '1 1 0' : `0 1 ${tabWidth(curvedInset(false))}px`}>
-          {copy}
-        </Tab>
-        {side && (
-          <div style={{ flex: `0 0 ${SIDE_WIDTH}px`, marginTop: SIDE_GAP }}>
-            <Reveal>{sideCard}</Reveal>
+      {stack && stackBelow ? (
+        <>
+          <div style={{ display: 'flex' }}>
+            <Tab onGrown={holdClip ? markGrown : undefined} flex={`0 1 ${tabWidth(curvedInset(false))}px`}>
+              {copy}
+            </Tab>
           </div>
-        )}
-      </div>
+          <div style={{ marginTop: SIDE_GAP }}>{stack}</div>
+        </>
+      ) : stack ? (
+        // The tab takes 2 parts and the stack 3 (the sidebar row's split), the tab never under a side card's width.
+        <div style={{ display: 'grid', gridTemplateColumns: `minmax(${SIDE_WIDTH}px, 2fr) 3fr`, alignItems: 'start', gap: SIDE_GAP }}>
+          <Tab onGrown={holdClip ? markGrown : undefined} flex="none">
+            {copy}
+          </Tab>
+          <div style={{ marginTop: SIDE_GAP, minWidth: 0 }}>{stack}</div>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: SIDE_GAP }}>
+          <Tab onGrown={holdClip ? markGrown : undefined} flex={side ? '1 1 0' : `0 1 ${tabWidth(curvedInset(false))}px`}>
+            {copy}
+          </Tab>
+          {side && (
+            <div style={{ flex: `0 0 ${SIDE_WIDTH}px`, marginTop: SIDE_GAP }}>
+              <Reveal>{sideCard}</Reveal>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   )
 }
@@ -656,18 +684,22 @@ export function CurvedCopy({
   heading,
   caption,
   body,
+  level = 2,
   children,
 }: {
   heading?: ReactNode
   caption?: string
   body?: Prose
+  /** The heading's level: 3 for copy that sits under a section's own heading. */
+  level?: 2 | 3
   children?: ReactNode
 }) {
+  const Heading = level === 3 ? 'h3' : 'h2'
   return (
     <>
       {(heading || caption) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: space.xs }}>
-          {heading && <h2 style={HEADING}>{heading}</h2>}
+          {heading && <Heading style={HEADING}>{heading}</Heading>}
           {caption && <p style={{ ...BODY, fontSize: '14px', color: TEXT_SOFT }}>{caption}</p>}
         </div>
       )}
@@ -683,6 +715,99 @@ export function CurvedCopy({
         </div>
       )}
     </>
+  )
+}
+
+/**
+ * Carries the cards' theme (and surface) for curved pieces set outside a `CurvedCard`, such as a
+ * `CurvedBlocks` laid among other things (Nov 30 2026), so its fill and copy flip like a card's.
+ */
+export function CurvedThemed({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  const { theme, vars } = useCardTheme()
+  return (
+    <div data-theme={theme} style={{ ...vars, ...style }}>
+      {children}
+    </div>
+  )
+}
+
+/**
+ * Headed paragraphs in the side card's style (16 corners, its padding), for a card's `stack`: more copy
+ * than one side card holds. By default each is its own card, stacked 12 apart and springing in on its
+ * own. `joined` puts them all in one card instead, split by hairlines, each block with a `step` wearing
+ * its number before its heading (Nov 30 2026). `wide` (for a card at its full width) sets each block as
+ * a row, its heading in a column on the left and its copy beside it. A block's `extra` sits under its
+ * copy, across the whole block. On a phone they're rounded cards like the rest of the page.
+ */
+export function CurvedBlocks({
+  blocks,
+  joined = false,
+  wide = false,
+}: {
+  blocks: readonly { heading: string; body: Prose; step?: number; extra?: ReactNode }[]
+  joined?: boolean
+  wide?: boolean
+}) {
+  const isMobile = useIsMobile()
+  const rows = wide && !isMobile
+  const card: CSSProperties = {
+    background: SURFACE,
+    borderRadius: isMobile ? OUTER : SIDE_RADIUS,
+    padding: curvedInset(isMobile),
+    display: 'flex',
+    flexDirection: 'column',
+    gap: space.xl,
+  }
+  const copy = (block: (typeof blocks)[number]) => (
+    <CurvedCopy
+      heading={
+        block.step === undefined ? (
+          block.heading
+        ) : (
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: space.md }}>
+            <span style={{ color: TEXT_SOFT, fontVariantNumeric: 'tabular-nums' }}>{block.step}</span>
+            {block.heading}
+          </span>
+        )
+      }
+      body={block.body}
+      level={3}
+    />
+  )
+  if (joined) {
+    return (
+      <Reveal>
+        <div style={{ ...card, gap: 0 }}>
+          {blocks.map((block, i) => (
+            <div
+              key={block.heading}
+              style={{
+                // As a row, CurvedCopy's heading and copy fall into the two columns, and `extra` spans both.
+                ...(rows
+                  ? { display: 'grid', gridTemplateColumns: '200px minmax(0, 1fr)', columnGap: space['2xl'], rowGap: space.xl }
+                  : { display: 'flex', flexDirection: 'column', gap: space.xl }),
+                ...(i === 0 ? null : { borderTop: '1px solid var(--color-border-subtle)', marginTop: space.xl, paddingTop: space.xl }),
+              }}
+            >
+              {copy(block)}
+              {block.extra && <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>{block.extra}</div>}
+            </div>
+          ))}
+        </div>
+      </Reveal>
+    )
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: SIDE_GAP }}>
+      {blocks.map((block) => (
+        <Reveal key={block.heading}>
+          <div style={card}>
+            {copy(block)}
+            {block.extra}
+          </div>
+        </Reveal>
+      ))}
+    </div>
   )
 }
 

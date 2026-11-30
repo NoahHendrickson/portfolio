@@ -7,15 +7,16 @@ import { useSyncExternalStore } from 'react'
   - `story` (B): the condensed narrative arc (What I wanted -> Petals -> Themes & design
     system -> Customize your sidebar -> Working in parallel -> Inside the composer ->
     Design mode).
-  Kept in localStorage so a reload preserves the pick. Production builds stay on `current`
-  until `story` is promoted; dev opens on `story` so the new prototype is ready to review.
+  Kept in localStorage so a reload preserves the pick. `story` replaced `current` as the
+  shipped layout (Nov 30 2026): production builds always run `story`, and the dev server
+  opens on it too unless A was picked on the toggle.
 */
 export type No3yPrototype = 'current' | 'story'
 
 const KEY = 'no3y-code-prototype'
 
 function read(): No3yPrototype {
-  if (!import.meta.env.DEV) return 'current'
+  if (!import.meta.env.DEV) return 'story'
   try {
     return localStorage.getItem(KEY) === 'current' ? 'current' : 'story'
   } catch {

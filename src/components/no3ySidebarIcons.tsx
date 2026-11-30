@@ -6,17 +6,27 @@
  * (with a fill weight under Inlet and Basic) was the set until then. The worktree mark and the
  * provider marks are not from the set and stay as the app draws them. Colour rides `currentColor`.
  */
-import { createElement, useId, type CSSProperties } from 'react'
+import { createElement, useId, type CSSProperties, type ReactNode } from 'react'
 import { GLYPHS, type GlyphName, type GlyphPart } from './no3ySidebarGlyphs'
 
 type IconProps = { size?: number; width?: number; height?: number; style?: CSSProperties }
 
 const draw = ([tag, attrs]: GlyphPart, index: number) => createElement(tag, { ...attrs, key: index })
 
-/** One glyph on the set's 24 grid at its 1.5 stroke, the app's `HugeGlyph`. */
+/** One glyph on the set's 24 grid at its 1.5 stroke, the app's `HugeGlyph`: the bodies through the holes'
+    mask, that through the knockouts' mask, then the plain parts. */
 function Glyph({ name, size = 16, width, height, style }: IconProps & { name: GlyphName }) {
   const maskId = `n3sb-icon-${useId().replace(/[^\w-]/g, '')}`
-  const { bodies, knockouts, plain } = GLYPHS[name]
+  const { bodies, knockouts, holes, plain } = GLYPHS[name]
+  const mask = (suffix: string, parts: readonly GlyphPart[]) => (
+    <mask id={maskId + suffix} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+      <rect width="24" height="24" fill="white" stroke="none" />
+      {parts.map(draw)}
+    </mask>
+  )
+  let body: ReactNode = bodies.map(draw)
+  if (holes.length > 0) body = <g mask={`url(#${maskId}-h)`}>{body}</g>
+  if (knockouts.length > 0) body = <g mask={`url(#${maskId}-k)`}>{body}</g>
   return (
     <svg
       aria-hidden
@@ -30,19 +40,13 @@ function Glyph({ name, size = 16, width, height, style }: IconProps & { name: Gl
       strokeLinejoin="round"
       style={{ display: 'block', flexShrink: 0, ...style }}
     >
-      {knockouts.length > 0 ? (
-        <>
-          <defs>
-            <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
-              <rect width="24" height="24" fill="white" stroke="none" />
-              {knockouts.map(draw)}
-            </mask>
-          </defs>
-          <g mask={`url(#${maskId})`}>{bodies.map(draw)}</g>
-        </>
-      ) : (
-        bodies.map(draw)
-      )}
+      {knockouts.length > 0 || holes.length > 0 ? (
+        <defs>
+          {knockouts.length > 0 && mask('-k', knockouts)}
+          {holes.length > 0 && mask('-h', holes)}
+        </defs>
+      ) : null}
+      {body}
       {plain.map(draw)}
     </svg>
   )
@@ -85,8 +89,12 @@ export const RefreshCw = (props: IconProps) => <Glyph name="RefreshCw" {...props
 export const Search = (props: IconProps) => <Glyph name="Search" {...props} />
 export const Settings = (props: IconProps) => <Glyph name="Settings" {...props} />
 export const Zap = (props: IconProps) => <Glyph name="Zap" {...props} />
+/** New sprint (`Package04Icon`). */
+export const Package04 = (props: IconProps) => <Glyph name="Package04" {...props} />
+/** The footer's Usage (`ChartNoAxesColumnIcon`). */
+export const ChartNoAxesColumn = (props: IconProps) => <Glyph name="ChartNoAxesColumn" {...props} />
 
-/** The section labels' fold caret (Petals, the status headers): a filled triangle on a 14 grid. */
+/** The section labels' fold caret (Threads, the status headers): a filled triangle on a 14 grid. */
 export function Caret({ size = 14, style }: { size?: number; style?: CSSProperties }) {
   return (
     <svg aria-hidden viewBox="0 0 14 14" width={size} height={size} fill="none" style={{ display: 'block', flexShrink: 0, ...style }}>

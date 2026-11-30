@@ -6,7 +6,7 @@ import CompareSlider from './CompareSlider'
 import HeroVideo from './HeroVideo'
 import No3yDesignSystem from './No3yDesignSystem'
 import No3yDesignSystemStory from './No3yDesignSystemStory'
-import { ComposerShowcase, ParallelWorkflowCard, PhoneShowcase, type ComposerStateItem, type PhoneScreen, type WorkflowFeature } from './No3yStoryExtras'
+import { ComposerShowcase, CopyBesideClip, ParallelWorkflowCard, PhoneShowcase, WorkflowCarousel, type ComposerStateItem, type PhoneScreen, type WorkflowFeature } from './No3yStoryExtras'
 import Reveal from './Reveal'
 import { SheetClip, SheetImg, SheetIntro, SheetPage } from './Sheet'
 import { radius, space } from '../design-system/tokens'
@@ -209,9 +209,9 @@ function Block({ group }: { group: Group }) {
 }
 
 const NO3Y_STORY_OPENER_BODY = [
-  'As I moved into using LLMs and agentic coding tools more and more for design work, I wanted to design my own. I forked an open source project I really liked but couldn’t stand to look at, around a few pillars I wanted to push.',
-  'First, how I actually work as a designer: I wanted more context at a glance across threads—project, model, worktree—though as models got better I abstracted a lot of that away into long-running bots. I also have multiple edits in my head at once instead of waiting turn by turn, and sometimes I still want the precision of Figma’s editor.',
-  'The other pillar was the UI and system itself. I wanted to embrace liquid glass with a touch of old-school iOS nostalgia, explore multiple themes and a real component library on the fly with agents, and sweat the everyday micro-UX—usage limits, customizing the sidebar, local dictation, and more.',
+  'As I moved into using LLMs and agentic coding tools more and more for design work, I wanted to design my own. I forked an open source project that I liked functionally, but wanted to make huge improvements to UX and UI-wise.',
+  'First, how I actually work as a designer: I wanted more context at a glance across threads (project, model, worktree), though as models got better I abstracted a lot of that away into sprints. I also have multiple edits in my head at once instead of waiting turn by turn, and sometimes I still want the precision of Figma’s editor.',
+  'The other part was the UI and system itself. I wanted to embrace liquid glass with a touch of old-school iOS nostalgia, explore multiple themes and a real component library on the fly with agents, and sweat the everyday micro-UX: usage limits, customizing the sidebar, local dictation, and more.',
 ]
 
 /** Prototype B's hero (Nov 22 2026): the new agent screen on Flat Glass (3D off), retaken Nov 25 2026 off custom a4881c2dce for the launchpad's new rows (the project now picked from the composer's chip), the composer empty on its placeholder and the draft unassigned (UNASSIGNED=1, a capture-only switch: the app's New agent now starts on No project), in Cinnabar Sans; before that off custom 0456ab91b4 in Cinnabar Sans, the fork's default interface font since #492 (Interface 15px, Sidebar font size 14px, the dev house look's; retaken Nov 24 2026 evening, after an Inter take off 3bb4547bd1 that morning; first taken off 84afbb479a),
@@ -259,7 +259,7 @@ const NO3Y_STORY_OPENER_BODY = [
 const NO3Y_STORY_HERO = {
   src: '/work/no3y-code/hero-flat-solo.webp',
   srcSet: '/work/no3y-code/hero-flat-solo-1280.webp 1280w, /work/no3y-code/hero-flat-solo-1920.webp 1920w, /work/no3y-code/hero-flat-solo.webp 2560w, /work/no3y-code/hero-flat-solo-3840.webp 3840w',
-  alt: 'The new agent screen in no3y Code on the Flat Glass theme: the sidebar with three Petals in a grid (D2 Conflux bot with a new report, Job hunt idle, Gym bro working) and threads grouped by status in compact cards, and the empty glass composer reading "Choose a project to start a thread", with Choose a project on its project chip, over a card of suggestions to start something new as rows (fix checks on #401, address review on #214, review #109, review 1 open PR), on the Jolly Petal background, the window standing on the same piece mirrored',
+  alt: 'The new agent screen in no3y Code on the Flat Glass theme: the sidebar with three sprints (Loadout page redo, iOS app polish, Export presets), one coordinator (Release bug bash) and the threads grouped by status in compact cards (one needs input, two completed, two working), and the empty glass composer with Choose a project on its project chip, over a card of suggestions to start something new, on the Jolly Petal background, the window standing on the same piece mirrored',
   aspect: '16 / 9',
 }
 
@@ -273,7 +273,7 @@ const composerShot = (name: string, alt: string, height: number) => ({
   aspect: `680 / ${height}`,
 })
 
-/** The "Inside the composer" close-ups, laid out as a grid (`ComposerShowcase`). All seven retaken
+/** The "Inside the composer" close-ups, a tile each (`ComposerShowcase`). All seven retaken
     Nov 25 2026 off custom 94a057ca34 in the app's Cinnabar font, each with the usage ring at the
     composer's bottom right, and a new one with its menu open: the offline capture app has no live
     limits, so the scenes carry made-up ones for Claude, Codex and Antigravity (`usage` in the mock
@@ -362,13 +362,19 @@ const NO3Y_IOS: PhoneScreen[] = [
   },
 ]
 
+/**
+ * Focus mode, Split agent and Scheduled tasks on the story layout: `carousel` (Nov 30 2026) is one
+ * carousel of the three (`WorkflowCarousel`); `bentos` is a bento each, as from Nov 27.
+ */
+const WORKFLOW_LAYOUT: 'carousel' | 'bentos' = 'carousel'
+
 /** Prototype B's cohesive story layout for `/work/no3y-code`, reusing the page's existing media and copy. */
 function No3yStorySections({ sections, compare }: { sections: StorySection[]; compare?: ComponentProps<typeof CompareSlider> }) {
   const features = sections.filter((s): s is Extract<StorySection, { kind: 'feature' }> => s.kind === 'feature')
   const byHeading = (heading: string) => features.find((s) => s.heading === heading)
   const grid = sections.find((s): s is Extract<StorySection, { kind: 'grid' }> => s.kind === 'grid')
 
-  const petals = byHeading('Petals')
+  const sprints = byHeading('Sprints')
   const sidebar = byHeading('Customize your sidebar')
   const focus = byHeading('Focus mode')
   const split = byHeading('Quickly start a new agent in the same branch or worktree')
@@ -383,16 +389,25 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
   // (the user's ask): each its clip wide on the left with its copy beside it, Focus mode, then Split agent,
   // then Scheduled, in place of their own cards, each in a bento of its own.
   const workflowFeatures: WorkflowFeature[] = []
+  const labels = { focus: 'Focus mode', split: 'Split agent', scheduled: 'Scheduled tasks' } as const
   for (const [id, section] of [['focus', focus], ['split', split], ['scheduled', scheduled]] as const) {
     if (!section || !(section.video || section.shot)) continue
     // Scheduled is a clip since Nov 26 2026 (the scheduled-drop feature drop); a still still works.
     const media = section.video ? <Clip video={section.video} /> : <Shot shot={section.shot!} />
-    workflowFeatures.push({ id, heading: section.heading, body: section.body ?? '', media, wide: true })
+    workflowFeatures.push({
+      id,
+      heading: section.heading,
+      body: section.body ?? '',
+      media,
+      wide: true,
+      label: labels[id],
+      aspect: section.video?.aspect ?? section.shot?.aspect,
+    })
   }
 
   // The composer close-ups (NO3Y_COMPOSER) stand in for the grid's Glass composer tiles, which the
-  // older cluster layout still uses. Two to a row in related pairs (Nov 25 2026): work in flight, the two
-  // menus, then the tall question beside pull requests over dictation.
+  // older cluster layout still uses. Each in its own tile, packed in rows by `ComposerShowcase`'s
+  // `COMPOSER_ROWS` (Nov 30 2026; two to a row in related pairs before).
   const composerStates: ComposerStateItem[] = grid
     ? [
         {
@@ -424,7 +439,6 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
           label: 'Agent questions',
           caption: 'Clarifying prompts replace the composer with quick picks and a custom fallback.',
           media: <Img shot={NO3Y_COMPOSER.question} />,
-          tall: true,
         },
         {
           id: 'pull-requests',
@@ -443,9 +457,17 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
 
   return (
     <>
-      {petals && (
+      {/* Sprints (Nov 30 2026, the user's ask): a bento like Focus mode's rather than a card with a tab,
+          turned round (copy left from the top, the clip right filling the row) and a step bigger. */}
+      {sprints?.video && (
         <Reveal>
-          <OwnSection section={petals} />
+          <CopyBesideClip
+            id="sprints"
+            heading={sprints.heading}
+            body={sprints.body ?? ''}
+            clip={<Clip video={sprints.video} />}
+            aspect={sprints.video.aspect}
+          />
         </Reveal>
       )}
       <Reveal>
@@ -456,13 +478,20 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
           <OwnSection section={sidebar} />
         </Reveal>
       )}
-      {/* Each its own bento, like Scheduled tasks: in one bento the three copy cells merged into one tall
-          column, and it read unclear which copy went with which clip. */}
-      {workflowFeatures.map((feature) => (
-        <Reveal key={feature.id}>
-          <ParallelWorkflowCard features={[feature]} />
-        </Reveal>
-      ))}
+      {/* Since Nov 30 2026 one carousel (the user's ask). `bentos` brings back a bento each, like
+          Scheduled tasks: in one shared bento the three copy cells merged into one tall column, and it
+          read unclear which copy went with which clip. */}
+      {WORKFLOW_LAYOUT === 'carousel'
+        ? workflowFeatures.length > 0 && (
+            <Reveal>
+              <WorkflowCarousel features={workflowFeatures} />
+            </Reveal>
+          )
+        : workflowFeatures.map((feature) => (
+            <Reveal key={feature.id}>
+              <ParallelWorkflowCard features={[feature]} />
+            </Reveal>
+          ))}
       {composerStates.length > 0 && (
         <Reveal>
           <ComposerShowcase states={composerStates} />

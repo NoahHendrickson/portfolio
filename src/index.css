@@ -864,6 +864,13 @@ html:has(.showcase-lightbox[open]) {
 }
 
 
+/* The kit's live pieces (kitLive.css): the app sets `outline: none` on its controls, which the dumps drop
+   as the browser default, so a focused field or a clicked button drew the browser's blue ring (Nov 30 2026). */
+[data-kl]:focus,
+[data-kl] :focus {
+  outline: none;
+}
+
 /* The kit's live composer (No3yKitGlass): on the new agent screen macOS draws the composer's glass
    natively, so the app's DOM leaves the vessel and its prompt box transparent. The page supplies it,
    with the Figma kit's Flat Glass values (the board's composer, `xGxs2mCahayLskyTiNfk18` 3:7303). */
@@ -923,4 +930,81 @@ html:has(.showcase-lightbox[open]) {
 }
 [data-kit-petals] [data-fork-bot-grid-badge] {
   left: auto !important;
+}
+
+/* no3y Code's workflow carousel (`WorkflowCarousel`, Nov 30 2026). The track and the tab pill
+   land together on the iOS sheet curve; while a finger is down both follow it with no
+   transition, and a release retargets from wherever they are. Reduced motion just switches
+   (a drag still follows the finger). Not a scroll container (`clip`), so focus or find-in-page
+   can't scroll it sideways. */
+.wf-viewport {
+  overflow: clip;
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
+}
+.wf-viewport[data-dragging] {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
+}
+.wf-track {
+  display: flex;
+  transition: transform 480ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.wf-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  display: grid;
+  outline: none;
+}
+.wf-slide:focus-visible {
+  outline: 2px solid var(--color-bg-cream);
+  outline-offset: -2px;
+  border-radius: 24px;
+}
+.wf-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.wf-dot:focus-visible {
+  outline: 2px solid var(--color-bg-cream);
+  outline-offset: -2px;
+}
+/* A dot, and the shown slide's a dash; it eases across on the slide's own curve. */
+.wf-dot-mark {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-bg-cream);
+  opacity: 0.4;
+  transition:
+    width 480ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 480ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.wf-dot[aria-selected='true'] .wf-dot-mark {
+  width: 24px;
+  opacity: 1;
+}
+.wf-dots[data-dragging] .wf-dot-mark {
+  transition: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wf-dot:hover .wf-dot-mark {
+    opacity: 0.7;
+  }
+  .wf-dot[aria-selected='true']:hover .wf-dot-mark {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-track,
+  .wf-dot-mark {
+    transition: none;
+  }
 }

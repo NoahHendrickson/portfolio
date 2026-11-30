@@ -991,7 +991,7 @@ export const projects: Record<string, Project> = {
               label: 'Inlet',
             },
           ],
-          alt: 'The new agent screen in no3y Code on the Jolly Petal background, split three ways: Basic in Darker Neutral on the left, Flat Glass in the middle and Inlet Black on the right, each with the same typed prompt, project picker and "Start something new" suggestions, with dividers to drag between them',
+          alt: 'The new agent screen in no3y Code on the Jolly Petal background, split three ways: Basic in Darker Neutral on the left, Flat Glass in the middle and Inlet Black on the right, each showing the same new agent screen with the same sprints, coordinator and threads in the sidebar, with dividers to drag between them',
           aspect: '16 / 9',
         },
         // The new-agent still that used to stand under the clip was dropped
@@ -1028,24 +1028,25 @@ export const projects: Record<string, Project> = {
         {
           kind: 'feature',
           gap: 80,
-          heading: 'Petals',
+          heading: 'Sprints',
           body: [
-            'Petals are my version of GrokBot, or projects in Cursor and Claude Code: one long-running thread that I talk to, and it spins up other threads and subagents to get the work done.',
-            'A Petal is a chunk of work, like a feature or a project I’m working on. I tell it what its job is in a prompt, like keeping an eye on feedback and session recordings for bugs to fix, and then I work with it in that one long-running thread. It spins up threads in the right project, and everything stays with that Petal, so I can see all the threads it’s started and finished.',
-            'A long chat eventually forgets things, so a Petal keeps its memory in a small folder of files. One file holds its job, which only changes when I ask. Another holds where it left off: what it’s waiting on, what it already told me, and a short log of what it did. Every time it wakes up it starts fresh and reads those files first, so it picks up where it was.',
-            'Alongside those files, a Petal keeps a digest that shows above its composer. It has a status line, like whether it’s waiting on me and when it checks in next, and a card for each thing it needs me to decide, written as a question with quick answers like Merge or Hold. Clicking an answer sends it back to the Petal, so I can usually reply without typing anything.',
+            'Sprints are how I group a chunk of work. I give a sprint the job, and it spins up threads in the right project to get it done. It keeps everything together, instead of one huge list in my sidebar when I’m working on a few things at once.',
+            'They can be short or long-standing. Some are quick, like fixing a few things that broke after a release, and they wrap up in an afternoon. Others stick around, like polishing the iOS app, and I keep coming back to them and adding work over days or weeks.',
+            'I still do a bit of both. For some sprints I let the sprint lead take over and just talk to it. For others I’m still in the individual threads, looking at the screenshots and checking the work.',
+            'I don’t have to wait for one thing to finish before asking for the next. If I think of another fix while it’s working, I just send it, and the sprint starts a second thread beside the first. Everything it started stays listed in the Threads panel, so I can see what’s working and what’s done.',
+            'When a thread needs me, its question shows up right in the sprint’s chat, and I can answer it there without opening the thread. When the work is done, the sprint opens the PR.',
           ],
           copyWidth: 700,
           stack: true,
           video: {
-            src: '/work/no3y-code/petals.mp4',
+            src: '/work/no3y-code/sprint-drop.mp4',
             // 10-bit HEVC first where it plays (Nov 20 2026): 8-bit H.264 bands the dark glass's gradients.
-            // Re-recorded Nov 27 2026 off custom 502f874767 (#545: the digest pages through the work threads'
-            // questions as question cards) by inlet/takes/petal-questions.mjs (batches/petals-questions.sh),
-            // the Petals as grid tiles; the Nov 24 take (bot-return.mjs) is kept in inlet/out/petals-replaced-nov27/.
-            hevc: '/work/no3y-code/petals-hevc.mp4',
-            poster: '/work/no3y-code/petals-poster.jpg',
-            alt: 'Petals in no3y Code on the Flat Glass theme: the UX feedback bot finishes in the Petals grid and its report says there are two things for you, a question from its guest checkout thread and a PR ready for the promo code field; above its composer the digest leads with a question from its guest checkout thread, where Continue as guest goes on the sign-in step, answered Above sign-in; then the digest asks to open a PR for the promo code field, and Open PR opens #437, leaving the digest all quiet, the window on the Jolly Petal piece',
+            // Since Nov 29 2026 the sprint clip (32 s) in place of the Petals clip: off custom 2a1080cf54 by
+            // inlet/takes/sprint-checkout.mjs (batches/sprint-checkout.sh), the hero's sidebar with "Checkout fixes"
+            // among its sprints. The Nov 27 Petals take (petals.mp4) is kept in inlet/out/petals-replaced-nov29/.
+            hevc: '/work/no3y-code/sprint-drop-hevc.mp4',
+            poster: '/work/no3y-code/sprint-drop-poster.jpg',
+            alt: 'A sprint in no3y Code on the Flat Glass theme: the Checkout fixes sprint finishes in the sidebar and is opened, showing the request to fix checkout UI that broke in the last release and the thread it started to fix the layout; a second message asks it to fix the promo code field on mobile, and a second thread starts beside the first; the layout thread asks where guest checkout should go, answered Above sign-in; the promo thread finishes, the sprint says it is opening a PR, and #437 turns ready to merge, the window on the Jolly Petal piece',
             aspect: '16 / 9',
           },
         },
@@ -1065,7 +1066,7 @@ export const projects: Record<string, Project> = {
           kind: 'feature',
           gap: 80,
           heading: 'Customize your sidebar',
-          body: 'There’s a few good layouts for sidebars in agent orchestration apps. The original was group by project, which is the most obvious way to stay organized with lots of agents. One new way emerging is no grouping at all, which focuses attention on what needs your attention by the state of the thread. The most recent UX I’m trying out is more ticket style: grouping by status.',
+          body: 'There are a few good layouts for sidebars in agent orchestration apps. The original was grouping by project, which is the most obvious way to stay organized with lots of agents. One new way emerging is no grouping at all, which focuses attention on what needs your attention by the state of the thread. The most recent UX I’m trying out is more ticket style: grouping by status.',
           copyWidth: 700,
           stack: true,
           // The sidebar itself, live: switch the grouping, toggle compact cards,
@@ -1091,24 +1092,14 @@ export const projects: Record<string, Project> = {
               caption: 'One line per thread. Hover a card for its project, branch, and model.',
               compact: true,
             },
-            // Nov 25 2026: the Petals row's own View options, List or Grid (the gear beside Petals sets it too).
-            {
-              label: 'Petals as a list',
-              caption: 'Each Petal on its own card, with when it checks in next.',
-              petals: 'list',
-            },
-            {
-              label: 'Petals as a grid',
-              caption: 'Just the mascots and their names, three to a row.',
-              petals: 'grid',
-            },
+            // The Petals list / grid options went with the replica's Petals section (Nov 30 2026).
           ],
         },
         {
           kind: 'feature',
           gap: 80,
           heading: 'Focus mode',
-          body: 'When I’m targeting one project in particular but doing multiple things in it. I rarely wait while an agent works, I am always thinking about what’s next and usually starting more threads in parallel. Collapsing the sidebar gives me horizontal tabs that let me focus on specific projects.',
+          body: 'Focus mode is for when I’m targeting one project but doing multiple things in it. I rarely wait while an agent works. I am always thinking about what’s next and usually starting more threads in parallel. Collapsing the sidebar gives me horizontal tabs that let me focus on specific projects.',
           copyWidth: 700,
           stack: true,
           video: {
@@ -1126,7 +1117,7 @@ export const projects: Record<string, Project> = {
           kind: 'feature',
           gap: 80,
           heading: 'Quickly start a new agent in the same branch or worktree',
-          body: 'When making UI changes I often have multiple ideas at once or one right after another and I don’t want to wait for the previous turn to finish.',
+          body: 'When making UI changes, I often have multiple ideas at once or one right after another, and I don’t want to wait for the previous turn to finish.',
           copyWidth: 700,
           stack: true,
           // Nov 25 2026: the split-drop feature drop on Flat Glass (`inlet/takes/split-drop.mjs`, off custom
@@ -1198,7 +1189,7 @@ export const projects: Record<string, Project> = {
           kind: 'feature',
           gap: 80,
           heading: 'Scheduled tasks',
-          body: 'T3 Code already supported automations and scheduled tasks, and I wanted a simple UI to make them: name it, pick the project, write what the agent should do, and choose when it runs and with which model. All on one screen.',
+          body: 'T3 Code already supported automations and scheduled tasks, and I wanted a simple UI to make them: name the task, pick the project, write what the agent should do, and choose when it runs and with which model. All on one screen.',
           copyWidth: 700,
           stack: true,
           // Nov 26 2026: the scheduled-drop feature drop on Flat Glass (`inlet/takes/scheduled-drop.mjs`, off custom

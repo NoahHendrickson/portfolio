@@ -15,7 +15,6 @@ import {
 import { createPortal } from 'react-dom'
 import autoAnimate, { getTransitionSizes, type AutoAnimationPlugin } from '@formkit/auto-animate'
 import {
-  SIDEBAR_BOTS,
   SIDEBAR_INITIAL_ACTIVE,
   SIDEBAR_MACHINE,
   SIDEBAR_PROJECT_ORDER,
@@ -25,9 +24,7 @@ import {
   SIDEBAR_THREADS,
   STATUS_LABEL,
   statusSection,
-  type SidebarBot,
   type SidebarGrouping,
-  type SidebarPetalLayout,
   type SidebarPlaygroundOption,
   type SidebarProjectId,
   type SidebarStatusSection,
@@ -39,12 +36,11 @@ import {
   ArrowRight,
   ArrowUpDown,
   Caret,
-  ChartDonut,
+  ChartNoAxesColumn,
   Check,
   ChevronDown,
   CircleAlert,
   CircleAlertFill,
-  CircleDot,
   CircleHalf,
   CircleSlash,
   Claude,
@@ -64,6 +60,7 @@ import {
   Music,
   NavigationArrow,
   OpenAI,
+  Package04,
   PanelLeft,
   Pin,
   PinOff,
@@ -96,9 +93,16 @@ import './No3ySidebar.css'
   custom 0456ab91b4 with the dev house look on (cool-darker, sidebar font 14, interface 15), and
   the panel follows the app's newer layout in every skin: the top bar's back / forward and Code /
   Chat switch, no Threads row unless nothing is grouped (each section header carries add a
-  project, sort and the settings gear on hover), the Petals row's own View options (List or
-  Grid, and Compact cards for the list), the gear menu's Group by switch and project search,
-  the footer's Settings, Issues, Music and update buttons, and the app's Hugeicons glyphs.
+  project, sort and the settings gear on hover), the gear menu's Group by switch and project
+  search, and the app's Hugeicons glyphs.
+
+  Since Nov 30 2026 it follows custom 2a1080cf54 (the mock studio's `sidebar-sprints` scene, dumps in
+  `inlet/dumps/sprints/`): no Petals, and no Sprints or Coordinators sections either (the user took
+  them out the same day, after they were built off that read); New sprint among the rows up top (the app's
+  New petal row is left out, since the page has no Petals); the footer's Settings, Usage, Music and
+  update; and the Working shelf, where working threads fold under the list (collapsed by default, the
+  open one staying in view) in every grouping but status. The playground opens grouped by status
+  with compact cards, like the hero.
 
   Two things are the page's, not the app's. macOS draws Flat Glass's sidebar and menus itself
   (NSGlassEffectView behind Chromium), so a browser can't: the panel wears a native capture of
@@ -435,9 +439,6 @@ const listAnimation: AutoAnimationPlugin = (el, action, first, second) => {
 export type SidebarSettings = {
   grouping: SidebarGrouping
   compact: boolean
-  /** The Petals' layout and their own Compact cards (the list's alone), set from the Petals row's View options. */
-  petals: SidebarPetalLayout
-  compactPetals: boolean
 }
 
 /** Which projects the gear menu's filter shows; empty is "All projects". */
@@ -680,19 +681,14 @@ function PrBadge({ pr }: { pr: NonNullable<SidebarThread['pr']> }) {
   )
 }
 
-/** The worktree mark; every thread here runs in its own worktree, so the branch is labelled by position. */
-function CheckoutMark({ branch, showBranch }: { branch: string; showBranch: boolean }) {
+/** The full card's worktree mark and branch; every thread here runs in its own worktree, so the branch is
+    labelled by position. */
+function CheckoutMark({ branch }: { branch: string }) {
   return (
-    <span
-      style={
-        showBranch
-          ? { display: 'flex', flex: '1 1 0%', minWidth: 0, alignItems: 'center', gap: 2 }
-          : { display: 'flex', alignItems: 'center' }
-      }
-    >
+    <span style={{ display: 'flex', flex: '1 1 0%', minWidth: 0, alignItems: 'center', gap: 2 }}>
       <span style={SR_ONLY}>Worktree</span>
       <Worktree size={12} />
-      <span style={showBranch ? TRUNCATE : SR_ONLY}>{branch}</span>
+      <span style={TRUNCATE}>{branch}</span>
     </span>
   )
 }
@@ -728,7 +724,7 @@ function CardMeta({ thread, projectTitleHidden }: { thread: SidebarThread; proje
               <span style={TRUNCATE}>{SIDEBAR_PROJECTS[thread.project].title}</span>
             </span>
           )}
-          <CheckoutMark branch={thread.branch} showBranch />
+          <CheckoutMark branch={thread.branch} />
         </span>
         {thread.pr && <PrBadge pr={thread.pr} />}
       </span>
@@ -905,7 +901,7 @@ function ThreadCard({ thread, compact, projectTitleHidden, active, recedes, star
                   color: MUTED,
                 }}
               >
-                <CheckoutMark branch={thread.branch} showBranch={false} />
+                {/* No worktree mark on a compact card since custom 2a1080cf54, only the PR. */}
                 {thread.pr && <PrBadge pr={thread.pr} />}
               </span>
             )}
@@ -965,277 +961,7 @@ function ThreadCard({ thread, compact, projectTitleHidden, active, recedes, star
   )
 }
 
-// ── Petals (the app's bots) ─────────────────────────────────────────────────
-
-/** Each mascot shape's body colour (`botMascotBaseColor` in the app's botMascotArt.ts), which tints its tile. */
-const MASCOT_COLOR: Record<string, string> = {
-  Classic: '#26b846', Round: '#f95b1c', Willow: '#008755', Heart: '#fcb01a', Maple: '#f95b1c', Oak: '#008755', Ginkgo: '#fcb01a',
-  Monstera: '#26b846', Sakura: '#ff4f95', Spoon: '#3cb5fc', Tulip: '#f95b1c', Drop: '#7970f9', Bell: '#c841fa', Bud: '#fcb01a',
-}
-
-/** A bot's mascot, its pixel cells fitted into a box (the app's `BotMascot` with `fit`: 22 on a card,
-    24 on a grid tile), or at one CSS pixel a cell (`fit` 0, a compact row's). */
-function Mascot({ bot, fit = 22 }: { bot: SidebarBot; fit?: number }) {
-  const { width, height, paths } = bot.mascot.sprite
-  const cell = fit === 0 ? 1 : Math.min(fit / width, fit / height)
-  return (
-    <svg
-      aria-hidden
-      width={width * cell}
-      height={height * cell}
-      viewBox={`0 0 ${width} ${height}`}
-      shapeRendering="crispEdges"
-      style={{ display: 'block', flexShrink: 0 }}
-    >
-      {paths.map((path) => (
-        <path key={path.fill} d={path.d} fill={path.fill} />
-      ))}
-    </svg>
-  )
-}
-
-/**
- * The mascot on a 32px tile in its body colour at half strength, 8px corners, behind a 1px white
- * 24% inset edge (the app's `BotMascotTile`, custom 8916c0e81c / 5bba8f2a11; every skin's sidebar
- * is dark, so the edge is the white one), filling the card's two text lines.
- */
-function MascotTile({ bot }: { bot: SidebarBot }) {
-  return (
-    <span
-      aria-hidden
-      style={{
-        display: 'flex',
-        width: 32,
-        height: 32,
-        flexShrink: 0,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 8,
-        boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.24)',
-        backgroundColor: `color-mix(in srgb, ${MASCOT_COLOR[bot.mascot.shape] ?? '#26b846'} 50%, transparent)`,
-      }}
-    >
-      <Mascot bot={bot} />
-    </span>
-  )
-}
-
-/**
- * A bot's card (the app's `SidebarV2BotCardBody`): the mascot beside two lines, the name and what
- * it is doing, with the trailing time, hover actions and status mark centred on both. 6 + 16 + 2 +
- * 14 + 6 = 44. Compact cards leave bots as they are (the app keeps its own compact-bots setting).
- * An idle bot recedes; a working one wears the working mark every card does (custom bdd28ba5db,
- * Nov 17 2026: the monitoring breath before), its mascot showing the work.
- */
-/** A bot's status mark: the working mark, or the idle ring in the muted white. */
-function BotMark({ bot }: { bot: SidebarBot }) {
-  const skin = useSkin()
-  const working = bot.status === 'working'
-  return (
-    <>
-      <span role={working ? 'status' : undefined} style={SR_ONLY}>
-        {working ? 'Working' : 'Idle'}
-      </span>
-      {working ? (
-        skin === 'basic' ? <Rain seed={bot.id} /> : <BeadRing seed={bot.id} />
-      ) : (
-        <span aria-hidden style={MARK_SLOT}>
-          <span style={{ width: 10, height: 10, borderRadius: '50%', border: `1px solid ${MUTED}`, boxSizing: 'border-box' }} />
-        </span>
-      )}
-    </>
-  )
-}
-
-/**
- * A Petal in the grid (the app's grid tile, Nov 25 2026): the mascot over its name on a white 4%
- * tile, 16 corners, padded 8 / 4 / 10, its status mark in the top right corner. 62 tall, as wide as
- * the auto-fit column gives it (at least 56, 8 apart).
- */
-function BotTile({ bot, active, onOpen }: { bot: SidebarBot; active: boolean; onOpen: (id: string) => void }) {
-  const working = bot.status === 'working'
-  const recedes = !working && !active
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-label={`${bot.name}, ${working ? 'Working' : 'Idle'}`}
-      aria-current={active ? 'page' : undefined}
-      className="n3sb-card"
-      data-active={active || undefined}
-      onClick={() => onOpen(bot.id)}
-      onKeyDown={(event) => {
-        if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
-        event.preventDefault()
-        onOpen(bot.id)
-      }}
-      style={{
-        position: 'relative',
-        width: '100%',
-        cursor: 'pointer',
-        overflow: 'hidden',
-        userSelect: 'none',
-        borderRadius: 16,
-        outline: 'none',
-        background: active ? ROW_ACTIVE : 'transparent',
-        color: recedes ? RECEDED_ROW : SIDEBAR_FG,
-      }}
-    >
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 10,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 4,
-          padding: '8px 4px 10px',
-          background: fgA(0.04),
-        }}
-      >
-        <span style={{ display: 'flex', width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
-          <Mascot bot={bot} fit={24} />
-        </span>
-        <span
-          className="n3sb-title"
-          data-recedes={recedes || undefined}
-          style={{ ...TRUNCATE, maxWidth: '100%', fontSize: 13, lineHeight: '16px', color: recedes ? RECEDED_ROW : FG }}
-        >
-          {bot.name}
-        </span>
-        <span style={{ position: 'absolute', top: 4, right: 6, display: 'flex', width: 12, height: 14, alignItems: 'center', justifyContent: 'center' }}>
-          <BotMark bot={bot} />
-        </span>
-      </div>
-    </div>
-  )
-}
-
-function BotCard({
-  bot,
-  active,
-  compact,
-  startedAt,
-  onOpen,
-}: {
-  bot: SidebarBot
-  active: boolean
-  /** The Petals' own Compact cards (the list's alone): one 32px line, the mascot bare at a pixel a cell. */
-  compact: boolean
-  startedAt: number | undefined
-  onOpen: (id: string) => void
-}) {
-  const skin = useSkin()
-  const working = bot.status === 'working'
-  const recedes = !working && !active
-  const onKeyDown = (event: ReactKeyboardEvent) => {
-    if (event.target !== event.currentTarget) return
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    event.preventDefault()
-    onOpen(bot.id)
-  }
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-label={`${bot.name}, ${working ? 'Working' : 'Idle'}`}
-      aria-current={active ? 'page' : undefined}
-      className="n3sb-card"
-      data-active={active || undefined}
-      onClick={() => onOpen(bot.id)}
-      onKeyDown={onKeyDown}
-      style={{
-        position: 'relative',
-        width: '100%',
-        cursor: 'pointer',
-        overflow: 'hidden',
-        textAlign: 'left',
-        userSelect: 'none',
-        borderRadius: cardRadius(skin, active),
-        outline: 'none',
-        background: active ? ROW_ACTIVE : 'transparent',
-        color: recedes ? RECEDED_ROW : SIDEBAR_FG,
-        ...(active && skin === 'inlet' ? INLET_ACTIVE_VARS : {}),
-      }}
-    >
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 10,
-          display: 'grid',
-          gridTemplateColumns: compact ? '22px minmax(0, 1fr) auto' : '32px minmax(0, 1fr) auto',
-          gridTemplateRows: compact ? '18px' : '16px 14px',
-          alignItems: 'center',
-          columnGap: 8,
-          rowGap: 2,
-          padding: compact ? '7px 12px' : '6px 12px',
-        }}
-      >
-        <span style={{ gridRow: compact ? undefined : 'span 2', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {compact ? <Mascot bot={bot} fit={0} /> : <MascotTile bot={bot} />}
-        </span>
-        <span style={{ display: 'flex', height: 16, minWidth: 0, alignItems: 'center' }}>
-          <span
-            className="n3sb-title"
-            data-recedes={recedes || undefined}
-            style={{
-              ...TRUNCATE,
-              flex: '1 1 0%',
-              fontSize: 14,
-              lineHeight: '18px',
-              fontWeight: 400,
-              color: recedes ? v('bot-receded-title') : FG,
-            }}
-          >
-            {bot.name}
-          </span>
-        </span>
-        <span style={{ gridRow: compact ? undefined : 'span 2', display: 'flex', alignItems: 'center', gap: 6, marginLeft: 8 }}>
-          <span
-            style={{
-              display: 'grid',
-              height: 24,
-              flexShrink: 0,
-              gridTemplateColumns: 'minmax(0, 1fr)',
-              alignItems: 'center',
-              justifyItems: 'end',
-            }}
-          >
-            {startedAt !== undefined && (
-              <span
-                className="n3sb-timer"
-                style={{ pointerEvents: 'none', gridColumn: 1, gridRow: 1, display: 'flex', alignItems: 'center', paddingRight: 4 }}
-              >
-                <span aria-hidden style={{ fontSize: 11, lineHeight: '15px', color: FG, fontVariantNumeric: 'tabular-nums' }}>
-                  <WorkingDuration startedAt={startedAt} />
-                </span>
-              </span>
-            )}
-            <HoverActions thread={{ status: working ? 'working' : 'idle' }} />
-          </span>
-          <span
-            style={{
-              pointerEvents: 'none',
-              display: 'flex',
-              width: 12,
-              height: 14,
-              flexShrink: 0,
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden',
-              marginRight: -2,
-            }}
-          >
-            <BotMark bot={bot} />
-          </span>
-        </span>
-        {!compact && <div style={{ ...TRUNCATE, fontSize: 12, lineHeight: '14px', color: MUTED }}>{bot.line}</div>}
-      </div>
-    </div>
-  )
-}
-
-/** A section's label (Petals, Threads, a status): 13px regular in the muted white, and the fold caret,
+/** A section's label (Threads, a status): 13px regular in the muted white, and the fold caret,
     turned a quarter while the section is folded. */
 function SectionLabel({ label, collapsed = false }: { label: string; collapsed?: boolean }) {
   return (
@@ -1298,69 +1024,6 @@ function RowButton({
   )
 }
 
-/** The Petals section between the rows above it and the threads: its row (the label, View options and
-    a new Petal) over the Petals as cards in a list, or as tiles in a grid. */
-function PetalsSection({
-  active,
-  starts,
-  layout,
-  compact,
-  optionsOpen,
-  nudge,
-  optionsRef,
-  onOptions,
-  onOpen,
-}: {
-  active: string
-  starts: Map<string, number>
-  layout: SidebarPetalLayout
-  compact: boolean
-  optionsOpen: boolean
-  /** The View options gear pulses until it's first opened, to say the panel's own menus are live. */
-  nudge: boolean
-  optionsRef: RefObject<HTMLButtonElement | null>
-  onOptions: () => void
-  onOpen: (id: string) => void
-}) {
-  return (
-    <div style={{ position: 'relative', marginTop: 24, padding: '0 8px' }}>
-      <div style={{ display: 'flex', height: 32, alignItems: 'center', gap: 6, padding: '0 12px' }}>
-        <span role="heading" aria-level={2} style={{ display: 'flex', flex: '1 1 0%', minWidth: 0 }}>
-          <SectionLabel label="Petals" />
-        </span>
-        <div style={{ display: 'flex', flexShrink: 0, alignItems: 'center', marginRight: -12 }}>
-          <RowButton label="Petal view options" icon={<Settings size={16} />} open={optionsOpen} buttonRef={optionsRef} onClick={onOptions}>
-            {nudge && (
-              <>
-                <span aria-hidden className="n3sb-gear-pulse" />
-                <span aria-hidden className="n3sb-gear-pulse n3sb-gear-pulse-late" />
-              </>
-            )}
-          </RowButton>
-          <RowButton label="New petal" icon={<Plus size={16} />} />
-        </div>
-      </div>
-      <ul
-        style={
-          layout === 'grid'
-            ? { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(56px, 1fr))', gap: 8, margin: '4px 0 0', padding: 0, listStyle: 'none' }
-            : { display: 'flex', flexDirection: 'column', gap: 2, margin: '4px 0 0', padding: 0, listStyle: 'none' }
-        }
-      >
-        {SIDEBAR_BOTS.map((bot) => (
-          <li key={bot.id} style={{ position: 'relative', minWidth: 0, listStyle: 'none' }}>
-            {layout === 'grid' ? (
-              <BotTile bot={bot} active={bot.id === active} onOpen={onOpen} />
-            ) : (
-              <BotCard bot={bot} active={bot.id === active} compact={compact} startedAt={starts.get(bot.id)} onOpen={onOpen} />
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 // ── Section headers ─────────────────────────────────────────────────────────
 
 /** The list's own actions, which every section header carries (on hover) and the Threads row shows:
@@ -1369,10 +1032,13 @@ function ListActions({
   size,
   gearOpen,
   onGear,
+  nudge = false,
 }: {
   size: number
   gearOpen: boolean
   onGear: (button: HTMLButtonElement) => void
+  /** The gear pulses until a menu is first opened, to say the panel's own menus are live. */
+  nudge?: boolean
 }) {
   const gearRef = useRef<HTMLButtonElement>(null)
   return (
@@ -1386,7 +1052,14 @@ function ListActions({
         open={gearOpen}
         buttonRef={gearRef}
         onClick={() => gearRef.current && onGear(gearRef.current)}
-      />
+      >
+        {nudge && (
+          <>
+            <span aria-hidden className="n3sb-gear-pulse" />
+            <span aria-hidden className="n3sb-gear-pulse n3sb-gear-pulse-late" />
+          </>
+        )}
+      </RowButton>
     </>
   )
 }
@@ -1556,12 +1229,31 @@ function StatusHeader({
   )
 }
 
-function Shelf({ label, count, tone }: { label: string; count: number; tone: 'snoozed' | 'settled' }) {
-  const color = tone === 'snoozed' ? SNOOZED_TONE : v('shelf')
+/** The Working shelf's label and chevron: `text-sidebar-muted-foreground/60`, a step brighter than the
+    Settled shelf's `text-muted-foreground/50`. */
+const WORKING_SHELF_TONE = 'oklab(0.867412 -0.00337383 -0.00388575 / 0.6)'
+
+/** A shelf under the list: its label (with the count while folded), a rule and the chevron, turned over
+    while it's open. Only the Working shelf opens here. */
+function Shelf({
+  label,
+  count,
+  tone,
+  expanded = false,
+  onToggle,
+}: {
+  label: string
+  count: number
+  tone: 'snoozed' | 'settled' | 'working'
+  expanded?: boolean
+  onToggle?: () => void
+}) {
+  const color = tone === 'snoozed' ? SNOOZED_TONE : tone === 'working' ? WORKING_SHELF_TONE : v('shelf')
   return (
     <button
       type="button"
-      aria-expanded={false}
+      aria-expanded={expanded}
+      onClick={onToggle}
       style={{
         ...ICON_BUTTON,
         width: '100%',
@@ -1573,9 +1265,9 @@ function Shelf({ label, count, tone }: { label: string; count: number; tone: 'sn
         marginBottom: 6,
       }}
     >
-      <span style={{ fontSize: 13, fontWeight: 500, lineHeight: '16px', color }}>{`${label} (${count})`}</span>
+      <span style={{ fontSize: 13, fontWeight: 500, lineHeight: '16px', color }}>{expanded ? label : `${label} (${count})`}</span>
       <span style={{ flex: '1 1 0%', height: 1, background: tone === 'snoozed' ? SNOOZED_RULE : RULE }} />
-      <ChevronDown size={12} style={{ color }} />
+      <ChevronDown size={12} style={{ color, transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform 150ms cubic-bezier(0.4, 0, 0.2, 1)' }} />
     </button>
   )
 }
@@ -1588,21 +1280,26 @@ type ListItem =
   | { key: string; kind: 'project'; project: SidebarProjectId; first: boolean; afterOpenSection: boolean }
   | { key: string; kind: 'status'; section: SidebarStatusSection; label: string; count: number; first: boolean }
   | { key: string; kind: 'card'; thread: SidebarThread; section?: SidebarStatusSection; underProject?: SidebarProjectId }
+  | { key: string; kind: 'working-shelf'; count: number }
 
 /**
  * The list the app draws for a grouping: pinned threads first, then either one
  * list (no grouping), a header per project in order of its latest thread, or
  * the five status sections. Within every group the threads keep activity order.
+ * Outside the status grouping, working threads fold into the Working shelf
+ * under the list (the app's `sidebarWorkingShelfEnabled`, on by default):
+ * folded, it shows only the open thread, if that's one of them.
  */
 function buildList(
   grouping: SidebarGrouping,
   threads: SidebarThread[],
   collapsedProjects: Set<SidebarProjectId>,
   collapsedSections: Set<SidebarStatusSection>,
+  workingShelf: { expanded: boolean; active: string },
 ): ListItem[] {
   const items: ListItem[] = []
   const pinned = threads.filter((thread) => thread.pinned)
-  const rest = threads.filter((thread) => !thread.pinned)
+  const unpinned = threads.filter((thread) => !thread.pinned)
 
   if (grouping === 'status') {
     let first = true
@@ -1625,6 +1322,16 @@ function buildList(
     return items
   }
 
+  const working = unpinned.filter((thread) => statusSection(thread) === 'working')
+  const rest = unpinned.filter((thread) => statusSection(thread) !== 'working')
+  const shelf = () => {
+    if (working.length === 0) return
+    items.push({ key: 'shelf:working', kind: 'working-shelf', count: working.length })
+    for (const thread of working) {
+      if (workingShelf.expanded || thread.id === workingShelf.active) items.push({ key: thread.id, kind: 'card', thread })
+    }
+  }
+
   if (pinned.length > 0) {
     items.push({ key: 'pinned', kind: 'pinned', threads: pinned })
     items.push({ key: 'pinned-divider', kind: 'divider' })
@@ -1632,6 +1339,7 @@ function buildList(
 
   if (grouping === 'none') {
     for (const thread of rest) items.push({ key: thread.id, kind: 'card', thread })
+    shelf()
     return items
   }
 
@@ -1645,6 +1353,7 @@ function buildList(
       items.push({ key: thread.id, kind: 'card', thread, underProject: project })
     }
   })
+  shelf()
   return items
 }
 
@@ -2042,112 +1751,6 @@ function GearMenu({
   )
 }
 
-/** The Petals picker's sketches (the app's PetalLayoutPicker): a tile beside a name line, three times;
-    and tiles over their names, three across and two down. */
-function ListSketch() {
-  return (
-    <svg aria-hidden width={64} height={40} viewBox="0 0 64 40" style={{ display: 'block' }}>
-      {[5, 16, 27].map((y) => (
-        <g key={y}>
-          <rect x={8} y={y} width={8} height={8} rx={2} fill="currentColor" opacity={0.5} />
-          <rect x={20} y={y + 2} width={34} height={4} rx={2} fill="currentColor" opacity={0.28} />
-        </g>
-      ))}
-    </svg>
-  )
-}
-
-function GridSketch() {
-  return (
-    <svg aria-hidden width={64} height={40} viewBox="0 0 64 40" style={{ display: 'block' }}>
-      {[4, 22].flatMap((y) =>
-        [10, 27, 44].map((x) => (
-          <g key={`${x}-${y}`}>
-            <rect x={x} y={y} width={10} height={10} rx={2.5} fill="currentColor" opacity={0.5} />
-            <rect x={x + 1} y={y + 12} width={8} height={2} rx={1} fill="currentColor" opacity={0.28} />
-          </g>
-        )),
-      )}
-    </svg>
-  )
-}
-
-/** The Petals row's View options: List or Grid, each drawn in miniature, and Compact cards under them
-    while the layout is List. */
-function PetalMenu({
-  placement,
-  anchor,
-  settings,
-  onChange,
-  onClose,
-}: {
-  placement: MenuPlacement
-  anchor: HTMLElement | null
-  settings: SidebarSettings
-  onChange: (settings: SidebarSettings) => void
-  onClose: () => void
-}) {
-  const skin = useSkin()
-  const inlet = skin === 'inlet'
-  const item = useMenuItem()
-  const options = [
-    { value: 'list', label: 'List', Sketch: ListSketch },
-    { value: 'grid', label: 'Grid', Sketch: GridSketch },
-  ] as const
-  return (
-    <MenuShell placement={placement} anchor={anchor} width={192} label="Petal view options" onClose={onClose}>
-      <div role="radiogroup" aria-label="Petal layout" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, padding: 6 }}>
-        {options.map((option) => {
-          const on = settings.petals === option.value
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="menuitemradio"
-              aria-checked={on}
-              className="n3sb-menu-item n3sb-layout-option"
-              onClick={() => onChange({ ...settings, petals: option.value })}
-              style={{
-                ...ICON_BUTTON,
-                flexDirection: 'column',
-                gap: 6,
-                padding: '8px 4px 6px',
-                boxSizing: 'border-box',
-                borderRadius: 6,
-                border: `1px solid ${on ? (inlet ? INLET_INK : '#ffffff') : inlet ? INLET_RULE : 'color(srgb 1 1 1 / 0.08)'}`,
-                fontSize: 11.25,
-                lineHeight: '15px',
-                fontWeight: 500,
-                color: on ? (inlet ? INLET_INK : FG) : inlet ? 'oklab(0.522445 -0.00294474 0.0182579)' : MUTED_GREY,
-                outline: 'none',
-              }}
-            >
-              <option.Sketch />
-              {option.label}
-            </button>
-          )
-        })}
-      </div>
-      {settings.petals === 'list' && (
-        <>
-          <MenuSeparator tight />
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={settings.compactPetals}
-            className="n3sb-menu-item"
-            onClick={() => onChange({ ...settings, compactPetals: !settings.compactPetals })}
-            style={item}
-          >
-            <span style={TRUNCATE}>Compact cards</span>
-            <MenuCheckbox checked={settings.compactPetals} />
-          </button>
-        </>
-      )}
-    </MenuShell>
-  )
-}
-
 // ── Hover card ──────────────────────────────────────────────────────────────
 
 const HOVER_DELAY = 150
@@ -2324,11 +1927,12 @@ function ThreadHoverCard({ thread, anchor }: { thread: SidebarThread; anchor: Ti
 // ── The panel ───────────────────────────────────────────────────────────────
 
 /* The app's rows since Nov 2026: Pull requests moved up from the footer, Add a project down to
-   the section headers. */
+   the section headers; since custom 2a1080cf54 (Nov 30 2026) New sprint follows New agent, and Usage
+   moved down to the footer. The app also draws New petal there; the page has no Petals, so it doesn't. */
 const CHROME_ROWS: { label: string; icon: ReactNode }[] = [
   { label: 'Search', icon: <Search size={16} /> },
   { label: 'New agent', icon: <NavigationArrow size={16} /> },
-  { label: 'Usage', icon: <ChartDonut size={16} /> },
+  { label: 'New sprint', icon: <Package04 size={16} /> },
   { label: 'Automations', icon: <Zap size={16} /> },
   { label: 'Pull requests', icon: <GitPullRequest size={16} /> },
 ]
@@ -2403,6 +2007,7 @@ function ModeSwitch() {
   )
 }
 
+
 /** The working runs' start times, fixed at mount so each timer reads as its seed did and then ticks on. */
 function useStartTimes() {
   const [starts] = useState(() => {
@@ -2410,9 +2015,6 @@ function useStartTimes() {
     const starts = new Map<string, number>()
     for (const thread of SIDEBAR_THREADS) {
       if (thread.workingFor !== undefined) starts.set(thread.id, now - thread.workingFor * 60_000 - 20_000)
-    }
-    for (const bot of SIDEBAR_BOTS) {
-      if (bot.workingFor !== undefined) starts.set(bot.id, now - bot.workingFor * 60_000 - 20_000)
     }
     return starts
   })
@@ -2432,13 +2034,11 @@ type SidebarPanelProps = {
   overlay: RefObject<HTMLDivElement | null>
 }
 
-/** An open menu: which one, where, and the button it hangs from (a section header's gear, the Threads
-    row's, or the Petals row's View options). */
-type OpenMenu = MenuPlacement & { kind: 'filter' | 'petals'; button: HTMLButtonElement; gear: { left: number; top: number; bottom: number } }
+/** An open menu: where it is, and the gear it hangs from (a section header's or the Threads row's). */
+type OpenMenu = MenuPlacement & { button: HTMLButtonElement; gear: { left: number; top: number; bottom: number } }
 
 /** The menus' heights, for flipping one above its button when the panel has no room under it. */
 const FILTER_MENU_HEIGHT = 8 + 32 + 17 + 32 + 17 + 36 + 17 + 32 * (1 + SIDEBAR_PROJECT_ORDER.length) + 2
-const PETAL_MENU_HEIGHT = 8 + 89 + 9 + 32 + 2
 
 function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, overlay }: SidebarPanelProps) {
   const [active, setActive] = useState(SIDEBAR_INITIAL_ACTIVE)
@@ -2454,22 +2054,22 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
   const [collapsedProjects, setCollapsedProjects] = useState<Set<SidebarProjectId>>(new Set())
   const [collapsedSections, setCollapsedSections] = useState<Set<SidebarStatusSection>>(new Set())
   const [tip, setTip] = useState<{ id: string; anchor: TipAnchor } | null>(null)
-  // The Petals gear pulses until a menu is first opened, to say the panel's own settings are live.
+  const [workingShelfOpen, setWorkingShelfOpen] = useState(false)
+  // The Threads row's gear pulses until a menu is first opened, to say the panel's own settings are live.
   const [nudge, setNudge] = useState(true)
   const [scroll, setScroll] = useState({ top: false, bottom: true })
   const starts = useStartTimes()
   const panelRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const hoverTimer = useRef<number | undefined>(undefined)
-  const petalsRef = useRef<HTMLButtonElement>(null)
 
   const threads = useMemo(
     () => (filter.length === 0 ? SIDEBAR_THREADS : SIDEBAR_THREADS.filter((thread) => filter.includes(thread.project))),
     [filter],
   )
   const items = useMemo(
-    () => buildList(settings.grouping, threads, collapsedProjects, collapsedSections),
-    [settings.grouping, threads, collapsedProjects, collapsedSections],
+    () => buildList(settings.grouping, threads, collapsedProjects, collapsedSections, { expanded: workingShelfOpen, active }),
+    [settings.grouping, threads, collapsedProjects, collapsedSections, workingShelfOpen, active],
   )
 
   const listRef = useCallback((node: HTMLUListElement | null) => {
@@ -2481,7 +2081,7 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
     if (!el) return
     setScroll({ top: el.scrollTop > 0, bottom: el.scrollTop + el.clientHeight < el.scrollHeight - 1 })
   }, [])
-  useLayoutEffect(updateFades, [updateFades, items, height, settings.petals, settings.compactPetals])
+  useLayoutEffect(updateFades, [updateFades, items, height, settings.compact])
 
   const onHover = useCallback(
     (id: string | null, el: HTMLElement | null) => {
@@ -2513,7 +2113,7 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
 
   const openThread = useCallback((id: string) => setActive(id), [])
   const closeMenu = useCallback(() => setMenu(null), [])
-  const toggleMenu = (kind: OpenMenu['kind'], button: HTMLButtonElement | null) => {
+  const toggleMenu = (button: HTMLButtonElement | null) => {
     const panel = panelRef.current
     if (!button || !panel || (menu && menu.button === button)) {
       setMenu(null)
@@ -2524,16 +2124,16 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
     const p = panel.getBoundingClientRect()
     const right = p.right - g.right
     const gear = { left: g.left - p.left, top: g.top - p.top, bottom: g.bottom - p.top }
-    const menuHeight = kind === 'filter' ? FILTER_MENU_HEIGHT : PETAL_MENU_HEIGHT
+    const menuHeight = FILTER_MENU_HEIGHT
     // Inlet hangs it flush off the button; the others drop it 4 under (align "end", offset 4).
     const gap = inlet ? 0 : 4
     if (p.bottom - g.bottom >= menuHeight + gap + 8 || g.top - p.top < menuHeight + gap + 8) {
-      setMenu({ kind, button, gear, top: g.bottom - p.top + gap, right, hang: 'below' })
+      setMenu({ button, gear, top: g.bottom - p.top + gap, right, hang: 'below' })
     } else {
-      setMenu({ kind, button, gear, bottom: p.bottom - g.top + gap, right, hang: 'above' })
+      setMenu({ button, gear, bottom: p.bottom - g.top + gap, right, hang: 'above' })
     }
   }
-  const onGear = (button: HTMLButtonElement) => toggleMenu('filter', button)
+  const onGear = (button: HTMLButtonElement) => toggleMenu(button)
 
   const toggleProject = (project: SidebarProjectId) =>
     setCollapsedProjects((prev) => {
@@ -2568,7 +2168,7 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
     scroll.bottom ? 'transparent 100%' : '#000 100%'
   })`
   const tipThread = tip ? SIDEBAR_THREADS.find((thread) => thread.id === tip.id) : undefined
-  const filterOpen = menu?.kind === 'filter'
+  const filterOpen = menu !== null
 
   return (
     <>
@@ -2706,18 +2306,6 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
               ))}
             </div>
 
-            <PetalsSection
-              active={active}
-              starts={starts}
-              layout={settings.petals}
-              compact={settings.compactPetals}
-              optionsOpen={menu?.kind === 'petals'}
-              nudge={nudge}
-              optionsRef={petalsRef}
-              onOptions={() => toggleMenu('petals', petalsRef.current)}
-              onOpen={openThread}
-            />
-
             {/* With nothing grouped, the Threads row holds the list's actions; otherwise every section's header does. */}
             {settings.grouping === 'none' && (
               <div style={{ position: 'relative', marginTop: 24, padding: '0 8px' }}>
@@ -2726,7 +2314,7 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
                     <SectionLabel label="Threads" />
                   </span>
                   <div style={{ position: 'relative', display: 'flex', flexShrink: 0, alignItems: 'center', marginRight: -12 }}>
-                    <ListActions size={32} gearOpen={filterOpen} onGear={onGear} />
+                    <ListActions size={32} gearOpen={filterOpen} onGear={onGear} nudge={nudge} />
                   </div>
                 </div>
               </div>
@@ -2814,6 +2402,18 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
                           {card(item.thread, item.section, item.underProject)}
                         </li>
                       )
+                    case 'working-shelf':
+                      return (
+                        <li key={item.key} style={{ listStyle: 'none' }}>
+                          <Shelf
+                            label="Working"
+                            count={item.count}
+                            tone="working"
+                            expanded={workingShelfOpen}
+                            onToggle={() => setWorkingShelfOpen((open) => !open)}
+                          />
+                        </li>
+                      )
                   }
                 })}
                 <li key="shelf:settled" style={{ listStyle: 'none' }}>
@@ -2827,11 +2427,11 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
             </div>
           </div>
 
-          {/* Footer: Settings, Issues and Music, and the update button on the right. */}
+          {/* Footer: Settings, Usage and Music, and the update button on the right. */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px 8px', flexShrink: 0 }}>
             {[
               { label: 'Settings', icon: <Settings size={16} /> },
-              { label: 'Issues', icon: <CircleDot size={16} /> },
+              { label: 'Usage', icon: <ChartNoAxesColumn size={16} /> },
               { label: 'Music', icon: <Music size={16} /> },
             ].map((item) => (
               <button
@@ -2871,7 +2471,7 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
             }}
           />
         )}
-        {menu?.kind === 'filter' && (
+        {menu && (
           <GearMenu
             placement={menu}
             anchor={menu.button}
@@ -2881,9 +2481,6 @@ function SidebarPanel({ settings, onSettingsChange, width, height, hoverCards, o
             onFilter={setFilter}
             onClose={closeMenu}
           />
-        )}
-        {menu?.kind === 'petals' && (
-          <PetalMenu placement={menu} anchor={menu.button} settings={settings} onChange={onSettingsChange} onClose={closeMenu} />
         )}
 
         <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: windowRadius, boxShadow: WINDOW_RING, pointerEvents: 'none' }} />
@@ -2957,7 +2554,9 @@ export default function SidebarPlayground({
   radius: string
   isMobile: boolean
 }) {
-  const [settings, setSettings] = useState<SidebarSettings>({ grouping: 'project', compact: false, petals: 'list', compactPetals: false })
+  // Grouped by status with compact cards, the hero's sidebar (Nov 30 2026, the user's pick). The page opened
+  // on By project until then; the app's own defaults are no grouping and full cards.
+  const [settings, setSettings] = useState<SidebarSettings>({ grouping: 'status', compact: true })
   const [stageWidth, setStageWidth] = useState(0)
   const stageRef = useRef<HTMLDivElement>(null)
   // Flat Glass only since the page dropped its theme switch (Nov 26 2026). The Basic and Inlet skins
@@ -2989,15 +2588,10 @@ export default function SidebarPlayground({
   const wallWidth = Math.max(stageWidth, stageHeight * wallAspect) * WALL_ZOOM
   const wallHeight = wallWidth / wallAspect
 
-  const isOn = (option: SidebarPlaygroundOption) =>
-    option.compact ? settings.compact : option.petals ? option.petals === settings.petals : option.grouping === settings.grouping
+  const isOn = (option: SidebarPlaygroundOption) => (option.compact ? settings.compact : option.grouping === settings.grouping)
   const choose = (option: SidebarPlaygroundOption) =>
     setSettings((current) =>
-      option.compact
-        ? { ...current, compact: !current.compact }
-        : option.petals
-          ? { ...current, petals: option.petals }
-          : { ...current, grouping: option.grouping ?? current.grouping },
+      option.compact ? { ...current, compact: !current.compact } : { ...current, grouping: option.grouping ?? current.grouping },
     )
 
   const stage = (
