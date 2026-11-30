@@ -6,10 +6,10 @@ import './ThinkingStates.css'
 
 /**
  * One Thinking States loader, live: the animated icon on its canvas and, unless
- * `iconOnly`, the monospace label — in the dark pill the project's snippets
- * produce (`.chip` in the project's `styles.css`), or `bare` without it.
- * Shape, colour and speed are read every frame, so changing them never
- * remounts the canvas or restarts the cycle.
+ * `iconOnly`, the monospace label beside it, with no pill round them (the
+ * project's snippets draw one, `.chip` in its `styles.css`; the site leaves it
+ * off, Nov 30 2026). Shape, colour and speed are read every frame, so changing
+ * them never remounts the canvas or restarts the cycle.
  */
 export default function ThinkingChip({
   chip,
@@ -18,7 +18,6 @@ export default function ThinkingChip({
   shape = chip.shape ?? 'rounded',
   speed = 1,
   size = 16,
-  bare = false,
   iconOnly = false,
   shimmer = false,
   title,
@@ -31,7 +30,6 @@ export default function ThinkingChip({
   speed?: number
   /** The icon's CSS px: the project offers 16 and 24. */
   size?: number
-  bare?: boolean
   iconOnly?: boolean
   shimmer?: boolean
   /** A tooltip, for an icon shown without its label. */
@@ -69,7 +67,7 @@ export default function ThinkingChip({
     )
   }
   return (
-    <span className={['ts-chip', bare && 'ts-chip--bare', shimmer && 'ts-shimmer'].filter(Boolean).join(' ')}>
+    <span className={['ts-chip', shimmer && 'ts-shimmer'].filter(Boolean).join(' ')}>
       {icon}
       <span>{label}</span>
     </span>

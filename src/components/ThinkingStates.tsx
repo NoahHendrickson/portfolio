@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedMedia } from './Curved'
 import Reveal from './Reveal'
 import { SheetIntro, SheetPage } from './Sheet'
@@ -47,6 +47,15 @@ const SWATCHES = [...new Set(CHIPS.map((chip) => chip.color.toUpperCase()))].sli
 
 const PARAGRAPH: React.CSSProperties = { ...SHEET_BODY, fontSize: CURVED_BODY_SIZE, margin: 0 }
 
+/**
+ * The playground's chip, drawn larger than its own size so it reads beside the
+ * big icon (Nov 30 2026): 1.75× on a desktop, 1.5× on a phone, less for a long label.
+ */
+const CHIP_ZOOM = 1.75
+const CHIP_ZOOM_MOBILE = 1.5
+/** One character of the chip's 14px monospace label, its 0.02em tracking included, with a little spare. */
+const MONO_ADVANCE = 8.9
+
 /** A dark ground for the chips, the project's own, rounded inside its card. */
 const STAGE: React.CSSProperties = { background: 'var(--color-bg-primary)', borderRadius: CURVED_INNER, overflow: 'hidden' }
 
@@ -69,11 +78,11 @@ export default function ThinkingStates() {
         />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
-          {/* The hero: the field the home card shows, wider, so the pills draw near their own size. */}
+          {/* The hero: a field of chips drawn about 1.4× their own size on a desktop. */}
           <CurvedCard
             media={
               <div data-theme="dark" style={{ ...STAGE, position: 'relative', aspectRatio: isMobile ? '4 / 3' : '16 / 7' }}>
-                <ChipField designWidth={isMobile ? 560 : 1000} />
+                <ChipField designWidth={isMobile ? 340 : 700} />
               </div>
             }
             copy={
@@ -119,6 +128,22 @@ function Playground({ isMobile }: { isMobile: boolean }) {
     setShape(c.shape ?? 'rounded')
   }
 
+  // The stage's chip runs CHIP_ZOOM× its own size, or less if a long label would
+  // run past the stage's padding: the label is monospace, so its width is known.
+  const stage = useRef<HTMLDivElement>(null)
+  const [stageWidth, setStageWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = stage.current
+    if (!el) return
+    const ro = new ResizeObserver(([entry]) => setStageWidth(entry.contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const shownLabel = label || chip.label
+  const chipWidth = size + 10 + shownLabel.length * MONO_ADVANCE
+  const target = isMobile ? CHIP_ZOOM_MOBILE : CHIP_ZOOM
+  const chipZoom = stageWidth > 0 ? Math.max(1, Math.min(target, stageWidth / chipWidth)) : target
+
   const swatches = useMemo(
     () => (SWATCHES.includes(chip.color.toUpperCase()) ? SWATCHES : [chip.color.toUpperCase(), ...SWATCHES.slice(0, -1)]),
     [chip.color],
@@ -127,8 +152,9 @@ function Playground({ isMobile }: { isMobile: boolean }) {
   const media = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: space.sm }}>
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '3fr 2fr', gap: space.sm }}>
-        {/* The stage: the icon large, then the pill and the bare chip at their real size. */}
+        {/* The stage: the icon large, then the chip (icon and label, no pill) enlarged to read. */}
         <div
+          ref={stage}
           data-theme="dark"
           style={{
             ...STAGE,
@@ -142,9 +168,17 @@ function Playground({ isMobile }: { isMobile: boolean }) {
           }}
         >
           <ThinkingChip chip={chip} color={color} shape={shape} speed={speed} size={96} iconOnly title={chip.name} />
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.xl }}>
-            <ThinkingChip chip={chip} label={label || chip.label} color={color} shape={shape} speed={speed} size={size} shimmer />
-            <ThinkingChip chip={chip} label={label || chip.label} color={color} shape={shape} speed={speed} size={size} bare />
+          <div style={{ zoom: chipZoom }}>
+            <ThinkingChip
+              chip={chip}
+              label={shownLabel}
+              color={color}
+              shape={shape}
+              speed={speed}
+              size={size}
+              shimmer
+              density={chipZoom}
+            />
           </div>
         </div>
 
@@ -224,7 +258,7 @@ function Playground({ isMobile }: { isMobile: boolean }) {
                     title={`${c.name}: ${c.label}`}
                     onClick={() => pick(c.id)}
                   >
-                    <ThinkingChip chip={c} size={24} iconOnly />
+                    <ThinkingChip chip={c} size={32} iconOnly />
                   </button>
                 ))}
               </div>
