@@ -7,7 +7,7 @@ import { color, control, radius, space, type } from '../design-system/tokens'
 import { MOBILE_WIDTH_QUERY } from '../hooks/useIsMobile'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { MARK, MARK_INK } from '../introTimeline'
-import { HOME_BENTO } from '../layout'
+import { HOME_BENTO, HOME_LAYOUT } from '../layout'
 import Reveal from './Reveal'
 
 /**
@@ -27,6 +27,10 @@ import Reveal from './Reveal'
  *
  * no3y Code leads, then the rest in All's order from the old Work tab
  * (`WORK_FILTERS[0]`).
+ *
+ * Since Nov 30 2026 (`HOME_LAYOUT`, on trial) only five projects run in the
+ * bento (`FEATURED_PLACEMENT`); the rest follow as small squares, four to a
+ * row, each with its own square crop (`SQUARE_TUNES`).
  */
 
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)'
@@ -50,13 +54,14 @@ type RowArt = { src: string; srcSet?: string; alt: string; aspect: string }
 const CARD_ASPECT = '905 / 500'
 
 /**
- * no3y Code's page hero (`collage/new-agent.webp`, the Oct 22 capture). It is
- * lossless on purpose (the glass's dither), so there are no smaller cuts.
+ * no3y Code's page hero (`hero-flat-solo`, the card's own art), at its 16 / 9
+ * with its cuts, so `sizes` picks the one that draws near 1:1.
  */
 const NO3Y_ART: RowArt = {
-  src: '/work/no3y-code/collage/new-agent.webp',
-  alt: 'no3y Code: the new-agent screen on the Glass theme, over a fluted gradient',
-  aspect: '2544 / 1640',
+  src: NO3Y_CARD.art.src,
+  srcSet: NO3Y_CARD.art.srcSet,
+  alt: NO3Y_CARD.art.alt,
+  aspect: '16 / 9',
 }
 
 function rowArt(card: WorkCard): RowArt {
@@ -146,8 +151,12 @@ type Tune = {
  * and How to PC on the left.
  */
 const TUNES: Record<string, Tune> = {
-  // In on the sidebar: the window's top-left, the thread list down the card.
-  '/work/no3y-code': { ring: ['#7c73fe', '#d37bbb', '#fbb59c'], shape: '4 / 5', fit: 'cover', focus: '8% 4%', zoom: 1.5 },
+  // In on the sidebar of the page's hero (Nov 30 2026): the window's top-left
+  // corner with about the same wallpaper above and beside it, the nav rows,
+  // Sprints, Coordinators and Needs input down the card, cut just above
+  // Working and just short of the composer. The ring is the wallpaper's
+  // purple (lifted), orange and yellow.
+  '/work/no3y-code': { ring: ['#a46be0', '#f49657', '#e8c147'], shape: '4 / 5', fit: 'cover', focus: '13% 3%', zoom: 1.5 },
   // The windows sit smaller on their plates, running off the card's floor.
   '/work/invisible/onboarding': { ring: ['#aa6aa4', '#cb52b9', '#f3d9ef'], shape: '3 / 2', fit: 'inset', bg: '#aa6aa4', width: 105, anchor: 'bottom' },
   // The builds window alone (`card-d2-window.jpg`, cut inside the export's
@@ -180,8 +189,22 @@ const TUNES: Record<string, Tune> = {
   // The pattern carries on past any crop; LIME stays centred.
   '/work/nacho-box': { ring: ['#f9f18f', '#9be15d'], shape: '1 / 1', fit: 'cover' },
   '/work/how-to-pc': { ring: ['#00a2a2', '#de1440'], shape: '1 / 1', fit: 'inset', bg: '#00a2a2', width: 110, anchor: 'center' },
-  // Drawn live (`LIVE_ART`), so `fit` only sizes the box. The ring is the chips' own green and blue.
-  '/work/thinking-states': { ring: ['#4ade80', '#60a5fa', '#f472b6'], shape: '3 / 2', fit: 'cover' },
+  // Drawn live (`LIVE_ART`) on the page's opposite colour, so `fit` only sizes the box. The ring
+  // sits on the page, so it is the chips' teal, sky and violet at their mid steps, which read on both.
+  '/work/thinking-states': { ring: ['#14b8a6', '#0ea5e9', '#8b5cf6'], shape: '3 / 2', fit: 'cover' },
+  // The g alone, drawn for the card at its own 3 / 2. The ring is the magenta and white.
+  '/work/cinnabar-sans': { ring: ['#d6268f', '#ffffff'], shape: '3 / 2', fit: 'cover' },
+  // Made for the card at 4 / 5: the Today screen in an iPhone rising from the foot on electric blue.
+  '/work/cinnabars': {
+    ring: ['#2f5bff', '#f2f0eb'],
+    shape: '4 / 5',
+    fit: 'cover',
+    art: {
+      src: '/work/cinnabars/card-thumbnail.webp',
+      alt: 'Cinnabars: the Today screen in an iPhone on electric blue, showing logged muscle-group pills and days since each group was last trained',
+      aspect: '1200 / 1500',
+    },
+  },
   // Made for the card at its own 3 / 2, so it fills it whole. The ring is the leaf colours.
   '/work/noey-brand': {
     ring: ['#26b846', '#fcb01a', '#f95b1c', '#44aaf8'],
@@ -230,39 +253,197 @@ const PLACEMENT: [string[], string[]] = [
     '/work/invisible/onboarding',
     '/work/stat-builder',
     '/work/thinking-states',
+    // Cinnabar Interface (Nov 25 2026) here: at 3 / 2 the right column ends closest to the left.
+    '/work/cinnabar-sans',
     '/work/invisible/synapse',
     '/work/pixel-art',
     '/work/nacho-box',
   ],
 ]
 
-function columns(cards: WorkCard[]): [Placed[], Placed[]] {
+function columns(
+  cards: WorkCard[],
+  placement: [string[], string[]] = PLACEMENT,
+  tune: (card: WorkCard) => Tune = tuneFor,
+): [Placed[], Placed[]] {
   const byHref = new Map(cards.map((card) => [card.href, card]))
-  const cols = PLACEMENT.map((hrefs) =>
+  const cols = placement.map((hrefs) =>
     hrefs.flatMap((href) => {
       const card = byHref.get(href)
-      return card ? [{ card, tune: tuneFor(card) }] : []
+      return card ? [{ card, tune: tune(card) }] : []
     }),
   ) as [Placed[], Placed[]]
   const height = (col: Placed[]) => col.reduce((sum, { tune }) => sum + 1 / ratio(tune.shape), 0)
   for (const card of cards) {
-    if (PLACEMENT.some((hrefs) => hrefs.includes(card.href))) continue
-    cols[height(cols[0]) <= height(cols[1]) ? 0 : 1].push({ card, tune: tuneFor(card) })
+    if (placement.some((hrefs) => hrefs.includes(card.href))) continue
+    cols[height(cols[0]) <= height(cols[1]) ? 0 : 1].push({ card, tune: tune(card) })
   }
   return cols
 }
 
 const COLUMNS = columns(CARDS)
+
+/**
+ * The `featured` layout (`HOME_LAYOUT`, Nov 30 2026): the five projects the
+ * page leads on, in the bento at no more than their bento size, then the rest
+ * as small squares. Each featured card keeps its bento shape except Synapse,
+ * which goes from 4 / 5 to 4 / 3 so the columns end level with five cards: at
+ * the 1000 panel the left runs 610 + 24 + 488 = 1122, the right
+ * 325 + 24 + 390 + 24 + 366 = 1129.
+ */
+const FEATURED_PLACEMENT: [string[], string[]] = [
+  ['/work/no3y-code', '/work/invisible/apply'],
+  ['/work/invisible/onboarding', '/work/stat-builder', '/work/invisible/synapse'],
+]
+const FEATURED_HREFS = new Set(FEATURED_PLACEMENT.flat())
+const FEATURED_SHAPES: Record<string, string> = { '/work/invisible/synapse': '4 / 3' }
+
+function featuredTuneFor(card: WorkCard): Tune {
+  const tune = tuneFor(card)
+  const shape = FEATURED_SHAPES[card.href]
+  return shape ? { ...tune, shape } : tune
+}
+
+const FEATURED_CARDS = CARDS.filter((card) => FEATURED_HREFS.has(card.href))
+const FEATURED_COLUMNS = columns(FEATURED_CARDS, FEATURED_PLACEMENT, featuredTuneFor)
+/**
+ * Everything else, in `CARDS` order, as small squares, except that the Noey brand
+ * card leads and Crisp takes its place (Nov 30 2026): Noey brand, Thinking States,
+ * Cinnabar Interface, Cinnabars, Crisp, Pixel art, Nacho Box, How to PC.
+ */
+const MORE_CARDS = (() => {
+  const cards = CARDS.filter((card) => !FEATURED_HREFS.has(card.href))
+  const crisp = cards.findIndex((card) => card.href === '/work/crisp')
+  const brand = cards.findIndex((card) => card.href === '/work/noey-brand')
+  if (crisp >= 0 && brand >= 0) [cards[crisp], cards[brand]] = [cards[brand], cards[crisp]]
+  return cards
+})()
+
+/**
+ * Each small card's square crop of its art, read off the exports so the
+ * subject reads at ~240px. A card missing here crops its art from the centre.
+ */
+const SQUARE_TUNES: Record<string, Tune> = {
+  // The logo and word, a third of the card, on the art's own red.
+  '/work/crisp': { shape: '1 / 1', fit: 'inset', bg: '#ff2d57', width: 160, anchor: 'center' },
+  // Chips fit the card's width (`ChipShowcase` zooms to its box).
+  '/work/thinking-states': { shape: '1 / 1', fit: 'cover' },
+  // The g alone, centred: it spans x 539 to 961 and y 200 to 800 of the 1500 x 1000
+  // art, so the centre square (250 to 1250) holds it whole.
+  '/work/cinnabar-sans': { shape: '1 / 1', fit: 'cover' },
+  // The phone's top: the island, Today, the week and the trained pills.
+  // The app's icon rather than the phone (Nov 30 2026): the paper four-leaf mark on the
+  // electric blue (the app's `assets/icon-only.png` and favicon), drawn full bleed with
+  // no corner of its own, the mark at 45% of the square. The ring stays blue and paper.
+  '/work/cinnabars': {
+    shape: '1 / 1',
+    fit: 'cover',
+    art: {
+      src: '/work/cinnabars/app-icon-square.svg',
+      alt: 'Cinnabars: the app icon, a four-leaf mark in cream on electric blue',
+      aspect: '1 / 1',
+    },
+  },
+  // The stickers post alone, whole (Nov 30 2026; the thumbnail's texture over two
+  // posts read busy): its own 1080 square export, square-cornered, so only the
+  // card's corner rounds it. The ring is its purple and tile colours.
+  '/work/noey-brand': {
+    shape: '1 / 1',
+    fit: 'cover',
+    ring: ['#a911e1', '#ff4f95', '#3cb5fc', '#8dff29'],
+    art: {
+      src: '/work/brand/post-03-stickers.webp',
+      alt: 'Noey brand: a four by four sheet of colored tiles, each with a glyph cut in, on purple',
+      aspect: '1080 / 1080',
+    },
+  },
+  // The middle three tiles of both rows, whole, with a gap's margin either side.
+  '/work/pixel-art': { shape: '1 / 1', fit: 'inset', bg: '#2a2a2e', width: 182, anchor: 'center' },
+  // The pattern carries on past the crop; LIME stays centred.
+  '/work/nacho-box': { shape: '1 / 1', fit: 'cover' },
+  // The title card across the teal.
+  '/work/how-to-pc': { shape: '1 / 1', fit: 'inset', bg: '#00a2a2', width: 115, anchor: 'center' },
+}
+
+function squareTuneFor(card: WorkCard): Tune {
+  const bento = TUNES[card.href]
+  const square = SQUARE_TUNES[card.href] ?? { shape: '1 / 1', fit: 'cover' }
+  return { ...square, art: square.art ?? bento?.art, ring: square.ring ?? bento?.ring }
+}
 const GAP = space.xl
 /** A column's widest, at the 1400 panel; the `sizes` cuts scale off it. */
 const COLUMN_MAX = 700
+/** A small card's widest, four to a row in the 1400 panel. */
+const SQUARE_MAX = 338
+/** Between the small cards, and between the featured group and them. */
+const SQUARE_GAP = space.lg
+const GROUP_GAP = space['3xl']
+/** Each column of the small grid a beat behind the one to its left. */
+const SQUARE_STAGGER = 60
+/**
+ * Under this the panel is narrow enough (about 850 here, beside the rail) that
+ * four across would draw the squares under ~200, so they go three to a row.
+ */
+const SQUARE_THREE_QUERY = '(max-width: 1319px)'
 
 const RULE_COLOR = 'var(--color-border-default)'
 const COLUMN_STAGGER = 90
 const CARD_GROW_FROM = 0.9
 
 export default function HomeProjects() {
+  if (HOME_LAYOUT === 'featured') return <FeaturedProjects />
   return HOME_BENTO === 'ruled' ? <RuledBento /> : <RoundedBento />
+}
+
+/**
+ * The five featured projects in the two-column bento (one column on a phone,
+ * in `CARDS` order), then every other project as a small square, four to a
+ * row so the eight fill two rows (three on a narrower screen, two on a
+ * phone), each springing in on its own.
+ */
+function FeaturedProjects() {
+  const canHover = useMediaQuery(HOVER_QUERY)
+  const single = useMediaQuery(MOBILE_WIDTH_QUERY)
+  const narrow = useMediaQuery(SQUARE_THREE_QUERY)
+
+  const card = ({ card, tune }: Placed, delay = 0) => (
+    <Reveal key={card.href} delay={delay} scale={CARD_GROW_FROM}>
+      <ProjectCard card={card} tune={tune} peek={canHover} />
+    </Reveal>
+  )
+  const perRow = single ? 2 : narrow ? 3 : 4
+
+  return (
+    <section aria-label="Projects" style={{ display: 'flex', flexDirection: 'column', gap: GROUP_GAP }}>
+      {single ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: GAP }}>
+          {FEATURED_CARDS.map((c) => card({ card: c, tune: featuredTuneFor(c) }))}
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: GAP, alignItems: 'start' }}>
+          {FEATURED_COLUMNS.map((col, i) => (
+            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: GAP, minWidth: 0 }}>
+              {col.map((placed) => card(placed, i * COLUMN_STAGGER))}
+            </div>
+          ))}
+        </div>
+      )}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))`,
+          gap: SQUARE_GAP,
+          alignItems: 'start',
+        }}
+      >
+        {MORE_CARDS.map((c, i) => (
+          <Reveal key={c.href} delay={(i % perRow) * SQUARE_STAGGER} scale={CARD_GROW_FROM}>
+            <ProjectCard card={c} tune={squareTuneFor(c)} peek={canHover} small />
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  )
 }
 
 function RoundedBento() {
@@ -453,12 +634,18 @@ function ProjectCard({
   tune,
   peek,
   ruled = false,
+  small = false,
 }: {
   card: WorkCard
   tune: Tune
   peek: boolean
   /** Square, its ring too, which sits over the rules round it. */
   ruled?: boolean
+  /**
+   * One of the `featured` layout's small squares: the featured cards' corner
+   * with a compact hover caption (topic pills and the title, no subtitle or View pill).
+   */
+  small?: boolean
 }) {
   const art = tune.art ?? rowArt(card)
   // Touch puts the caption under the art — except on a phone, where the cards
@@ -475,7 +662,7 @@ function ProjectCard({
       ? Math.max(1, ratio(art.aspect) / ratio(tune.shape)) * (tune.zoom ?? 1)
       : tune.width / 100
   const sizes = art.srcSet
-    ? `${MOBILE_WIDTH_QUERY} ${Math.round((ruled ? 50 : 100) * spread)}vw, ${Math.round(COLUMN_MAX * spread)}px`
+    ? `${MOBILE_WIDTH_QUERY} ${Math.round((ruled || small ? 50 : 100) * spread)}vw, ${Math.round((small ? SQUARE_MAX : COLUMN_MAX) * spread)}px`
     : undefined
 
   const artBox: React.CSSProperties =
@@ -509,7 +696,7 @@ function ProjectCard({
       href={card.href}
       className="home-project"
       data-ruled={ruled || undefined}
-      aria-label={`${card.title}: ${card.subtitle}`}
+      aria-label={`${card.title}: ${card.subtitle}${card.tags?.length ? ` (${card.tags.join(', ')})` : ''}`}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -530,7 +717,7 @@ function ProjectCard({
             style={{
               position: 'absolute',
               inset: `-${RING_REACH}px`,
-              borderRadius: ruled ? 0 : `calc(${CARD_RADIUS} + ${RING_REACH}px)`,
+              borderRadius: ruled ? 0 : `calc(${corner} + ${RING_REACH}px)`,
               border: `${RING_WIDTH}px solid ${CREAM}`,
               // The glow: outward from the ring and into the gap; the card
               // covers it inside.
@@ -550,7 +737,7 @@ function ProjectCard({
                 position: 'absolute',
                 inset: `-${RING_REACH}px`,
                 padding: `${RING_WIDTH}px`,
-                borderRadius: ruled ? 0 : `calc(${CARD_RADIUS} + ${RING_REACH}px)`,
+                borderRadius: ruled ? 0 : `calc(${corner} + ${RING_REACH}px)`,
                 background: `linear-gradient(135deg, ${tune.ring.join(', ')})`,
                 // Only the ring: the padding box minus the content box.
                 mask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
@@ -614,24 +801,25 @@ function ProjectCard({
                 position: 'absolute',
                 // Ruled, a square bar across the card's foot rather than a
                 // floating rounded one.
-                left: ruled ? 0 : space.md,
-                right: ruled ? 0 : space.md,
-                bottom: ruled ? 0 : space.md,
+                left: ruled ? 0 : small ? space.sm : space.md,
+                right: ruled ? 0 : small ? space.sm : space.md,
+                bottom: ruled ? 0 : small ? space.sm : space.md,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: space.lg,
-                padding: `${space.md} ${space.md} ${space.md} ${space.lg}`,
-                // 12 against the card's 16: strictly concentric would be 4, which
-                // reads as squared off this close to the card's curve.
+                padding: small ? space.md : `${space.md} ${space.md} ${space.md} ${space.lg}`,
+                // 12 against the card's 16: strictly concentric would be 4 (8 on
+                // the small squares, inset 8), which reads as squared off this
+                // close to the card's curve.
                 borderRadius: ruled ? 0 : radius.lg,
                 background: `color-mix(in srgb, ${color.bg.primary} 80%, transparent)`,
                 backdropFilter: 'blur(12px)',
                 WebkitBackdropFilter: 'blur(12px)',
               }}
             >
-              <Caption card={card} onScrim />
-              <ViewPill />
+              <Caption card={card} onScrim compact={small} />
+              {!small && <ViewPill />}
             </div>
           )}
         </div>
@@ -646,19 +834,55 @@ function ProjectCard({
   )
 }
 
-function Caption({ card, onScrim = false }: { card: WorkCard; onScrim?: boolean }) {
+function Caption({
+  card,
+  onScrim = false,
+  compact = false,
+}: {
+  card: WorkCard
+  onScrim?: boolean
+  /** The title alone under the pills, for the small squares' hover caption. */
+  compact?: boolean
+}) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      {/* What the project is about (Nov 19 2026), over the title in the hover caption only. */}
+      {onScrim && card.tags && card.tags.length > 0 && (
+        <span aria-hidden style={{ display: 'flex', flexWrap: 'wrap', gap: space.xs, marginBottom: space.sm }}>
+          {card.tags.map((tag) => (
+            <span
+              key={tag}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                // The `xs` control with `label-m` type, like the pages' `Chip`s (Nov 30
+                // 2026; 22 tall at 12px, 8 in, until then).
+                height: control.xs,
+                padding: `0 ${space.md}`,
+                borderRadius: radius.full,
+                background: `color-mix(in srgb, ${color.text.primary} 10%, transparent)`,
+                color: color.text.secondary,
+                ...type['label-m'],
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {tag}
+            </span>
+          ))}
+        </span>
+      )}
       <span style={{ ...type['body-l'], fontWeight: 500, color: color.text.primary }}>{card.title}</span>
-      <span
-        style={{
-          ...type['body-m'],
-          // Secondary over the scrim, where muted would sink into the art.
-          color: onScrim ? color.text.secondary : color.text.muted,
-        }}
-      >
-        {card.subtitle}
-      </span>
+      {!compact && (
+        <span
+          style={{
+            ...type['body-m'],
+            // Secondary over the scrim, where muted would sink into the art.
+            color: onScrim ? color.text.secondary : color.text.muted,
+          }}
+        >
+          {card.subtitle}
+        </span>
+      )}
     </div>
   )
 }

@@ -4,19 +4,21 @@ import ThinkingChip from './ThinkingChip'
 
 /**
  * A field of Thinking States' chips, live, running off both sides in staggered
- * rows, on whatever the box behind it paints (the dark stage on the project page,
- * the card's raised surface on the home bento — the project's own `#34322f`
- * read out of place on the portfolio's near-black, Nov 6 2026): the home bento's card
- * (the default export) and the project page's hero (`ChipField` at a wider
- * `designWidth`). Laid out at `designWidth` and scaled as a whole with CSS
- * `zoom` to its box, like D2 Conflux's collage, so a phone's half-width card
- * shows the same field smaller rather than fewer, cramped pills. Fills its
- * positioned parent.
+ * rows on the project page's dark hero stage. Each chip is its icon and label
+ * alone, no pill, so the gaps between them do the separating. Laid out at
+ * `designWidth` and scaled as a whole with CSS `zoom` to its box, like D2
+ * Conflux's collage, so a narrower `designWidth` draws the chips larger (Nov 30
+ * 2026: 700 on a desktop, 340 on a phone, about 1.4× and 1× there). As many rows
+ * as the box shows whole, up to seven, centred. Fills its positioned parent.
  */
 
-const ROWS = 7
-/** A pill is ~150 design px with its gap; each row runs past both edges. */
-const PILL = 140
+/** At most this many rows, fewer when the box is too short to show them whole. */
+const MAX_ROWS = 7
+/** A chip's icon height, and the gap between rows, in design px. */
+const ROW = 16
+const ROW_GAP = 32
+/** A chip is ~100 design px plus its 36 gap; each row runs past both edges. */
+const PILL = 136
 
 /**
  * One chip a label first, so the field doesn't repeat a word until it runs out
@@ -44,7 +46,11 @@ export default function ChipField({ designWidth = 600 }: { designWidth?: number 
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: designWidth, height: 400 })
   const zoom = Math.max(1, size.width) / designWidth
+  // The canvases are drawn for the zoom, rounded up to a quarter step so a resize
+  // doesn't remount every chip on each pixel.
+  const density = Math.ceil(zoom * 4) / 4
   const perRow = Math.ceil((designWidth * 1.35) / PILL)
+  const rows = Math.max(1, Math.min(MAX_ROWS, Math.floor((size.height / zoom + ROW_GAP) / (ROW + ROW_GAP))))
 
   useLayoutEffect(() => {
     const el = box.current
@@ -65,16 +71,16 @@ export default function ChipField({ designWidth = 600 }: { designWidth?: number 
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
-          gap: 16,
+          gap: ROW_GAP,
         }}
       >
-        {Array.from({ length: ROWS }, (_, row) => (
-          <div key={row} style={{ display: 'flex', gap: 12, marginLeft: OFFSETS[row] * designWidth, flexShrink: 0 }}>
+        {Array.from({ length: rows }, (_, row) => (
+          <div key={row} style={{ display: 'flex', gap: 36, marginLeft: OFFSETS[row] * designWidth, flexShrink: 0 }}>
             {Array.from({ length: perRow }, (_, i) => {
               const chip = ORDER[(row * perRow + i) % ORDER.length]
               return (
                 <span key={i} style={{ flexShrink: 0 }}>
-                  <ThinkingChip chip={chip} />
+                  <ThinkingChip chip={chip} density={density} />
                 </span>
               )
             })}

@@ -197,18 +197,6 @@ export type GalleryArt = {
   size?: 'hero' | 'big'
 }
 
-/** Which shot goes where in `CurvedCluster`, as indexes into a `grid` section's `shots`. */
-export type ClusterSlots = {
-  /** The left-hand cards, above and below the left cut. */
-  left: readonly [number, number]
-  /** The right-hand cards, above and below the right cut. */
-  right: readonly [number, number]
-  /** The box on its own in the left cut; a wider shot runs out past the column's left edge. */
-  leftBetween: number
-  /** The box on its own in the right cut; a wider shot runs out past the column. */
-  rightBetween: number
-}
-
 /**
  * A row between the hero and the closing card, centered as a group in the
  * content column. All widths and gaps are px at the file's 1272px content
@@ -216,13 +204,6 @@ export type ClusterSlots = {
  */
 export type StorySection =
   | { kind: 'gallery'; heading: string; items: GalleryArt[] }
-  /** Images two to a row on the showcase's 16px gap, without copy — no3y Code's composer tiles. */
-  | {
-      kind: 'grid'
-      shots: ShowcaseImage[]
-      /** Lays six shots out as `CurvedCluster`'s uneven shape instead of stepped cards. */
-      cluster?: ClusterSlots
-    }
   /** Screenshots side by side, captions underneath — The Forge. */
   | { kind: 'columns'; gap: number; columns: StoryColumn[] }
   /** One screenshot beside its caption, vertically centered. */
@@ -261,6 +242,11 @@ export type StorySection =
       sidebarPlayground?: SidebarPlaygroundOption[]
       /** CSS clip around the media — background defaults to `--color-bg-tint`. */
       panel?: { background?: string }
+      /**
+       * The curved card's own fill in place of the page's opposite, and the theme its
+       * copy reads in on it (no3y Code's Petals card, in a green off the texture).
+       */
+      card?: { surface: string; theme: 'light' | 'dark'; only?: 'glass' | 'inlet' }
       /**
        * Runs the body at 18px on the primary ink instead of 16 on the secondary,
        * which is how the July D2 frame sets its one row.
@@ -341,28 +327,8 @@ export type ShowcaseImage = {
   src: string
   alt: string
   aspect: string
-  /** Smaller cuts of the bake (see `tileCuts`), so the browser never scales it far itself. */
+  /** Smaller cuts of the bake, so the browser never scales it far itself. */
   srcSet?: string
-}
-
-/**
- * A no3y Code component tile with its smaller cuts as `srcSet`. The bake is 3× the
- * tile's drawn width (the first number of its `aspect`), with 1.5× and 2× cuts beside
- * it named by their pixel width (`queue-1020.webp`). A card draws a tile at about 400
- * to 550 CSS px, so on a 2× screen the browser was scaling the 2040 bake down 2 to 2.5×
- * itself, which softens the UI's edges and type; with the cuts it scales by 1.3× at
- * most. Each cut is blended and dithered at its own size from resized layers
- * (`cuts9.mjs` in the capture scratch), never resized from the finished tile, which
- * would smear the dither that keeps the glass from banding. Re-cut all three when a
- * tile is re-baked.
- */
-function tileCuts(src: string, drawnWidth: number): string {
-  const base = src.replace(/\.webp$/, '')
-  return [1.5, 2]
-    .map((k) => Math.round(drawnWidth * k))
-    .map((width) => `${base}-${width}.webp ${width}w`)
-    .concat(`${src} ${drawnWidth * 3}w`)
-    .join(', ')
 }
 
 /** One chat screenshot in the community-feedback wall. */
@@ -440,6 +406,9 @@ export type Landing = {
    */
   sheet?: {
     icon: string
+    /** A logo lockup that takes the title's place (the title stays as a hidden heading): one file
+        for the light page, one for the dark, at the lockup's own `aspect`. */
+    lockup?: { light: string; dark: string; aspect: number }
     facts: { heading: string; items: string[] }[]
   }
   /**
@@ -459,16 +428,21 @@ export type Landing = {
   flow?: 'banded' | 'continuous'
   // Gaps and alignment are the shared project frame's (`layout.ts`), not per page.
   /**
-   * The wide opener under the intro — no3y Code. `video` and `shot` run the
-   * hero breakout, then `grid`, if set, runs two images to a row under them.
-   * `copy` is a section heading and body above the media, on the column's edge.
+   * no3y Code's opener: `copy` is the heading and body on the hero's tab, and `compare` the
+   * three-theme slider its design-system chapter shows. The hero picture itself is
+   * `ProjectCurved`'s `NO3Y_STORY_HERO`.
    */
   showcase?: {
-    /** A looping clip above `shot`, at the same width — no3y Code's hero video. */
-    video?: LandingVideo
-    shot?: ShowcaseImage
-    grid?: ShowcaseImage[]
-    /** A heading and body leading the media — no3y Code's "How I work". */
+    /**
+     * Aligned pictures with draggable dividers between them (`CompareSlider`): the new agent
+     * screen in Basic, Glass and Inlet, left to right.
+     */
+    compare?: {
+      layers: { src: string; srcSet?: string; label: string; theme: 'basic' | 'glass' | 'inlet' }[]
+      alt: string
+      aspect: string
+    }
+    /** The heading and body on the opener's tab — no3y Code's "What I wanted". */
     copy?: { heading: string; body: Prose }
   }
   /** The intro's copy and actions, then the hero media under it. */
@@ -914,6 +888,9 @@ export const projects: Record<string, Project> = {
       sheet: {
         // The app icon's leaves without its green tile (`app-icon.svg` keeps it).
         icon: '/work/no3y-code/app-mark.svg',
+        // Nov 26 2026: the lockup from the no3y code Figma file (1qVCaK2XuosbVJtYqa3n0n, 65:256, "Lockup · on
+        // light"): the noey pixel wordmark, the leaf mark, then code, its letters in each theme's text color.
+        lockup: { light: '/work/no3y-code/lockup-light.svg', dark: '/work/no3y-code/lockup-dark.svg', aspect: 964 / 180 },
         facts: [
           {
             heading: 'Tools',
@@ -936,21 +913,47 @@ export const projects: Record<string, Project> = {
       // Captures of the desktop app on the Glass theme, baked over the fluted
       // wallpaper.
       showcase: {
-        video: {
-          src: '/work/no3y-code/focus-mode-split.mp4',
-          poster: '/work/no3y-code/focus-mode-split-poster.jpg',
-          alt: 'Focus mode in no3y Code on the Glass theme: a working thread opens from the status-grouped sidebar, the sidebar collapses into tabs filtered to its project, and a second working thread is dragged onto it to split the view',
+        // The theme slider (Nov 15 2026; rebuilt Nov 24 2026): the new agent screen in Basic, Flat
+        // Glass and Inlet Black, split by two dividers the visitor drags (`CompareSlider`), shown in
+        // the design-system chapter. Since Nov 24 the
+        // Flat Glass layer is the story hero itself (hero-flat-solo, off custom 0456ab91b4 in Cinnabar Sans), and
+        // Basic (Darker Neutral) and Inlet Black were retaken to match it, off custom d01b458341: the
+        // same seed in the user's own names, no project picked so "Start something new" shows, the
+        // same typed prompt, the Petals grid, Inter 15 / sidebar 14 (inlet/takes/hero-theme-capture.mjs),
+        // each cut to the Flat Glass window's own silhouette and placed in its exact frame on the
+        // mirrored Jolly Petal (hero/hero-theme-solo.mjs), in ~/.t3-fork/scratch/no3y-capture/. The
+        // newer build words the last launchpad suggestion differently and has no Drafts row. Before:
+        // all three off 7f1fe1fc9e on the fluted wallpaper (hero-basic / -glass / -inlet).
+        compare: {
+          layers: [
+            {
+              theme: 'basic',
+              src: '/work/no3y-code/hero-compare-basic.webp',
+              srcSet: '/work/no3y-code/hero-compare-basic-1280.webp 1280w, /work/no3y-code/hero-compare-basic-1920.webp 1920w, /work/no3y-code/hero-compare-basic.webp 2560w, /work/no3y-code/hero-compare-basic-3840.webp 3840w',
+              label: 'Basic',
+            },
+            {
+              theme: 'glass',
+              src: '/work/no3y-code/hero-flat-solo.webp',
+              srcSet: '/work/no3y-code/hero-flat-solo-1280.webp 1280w, /work/no3y-code/hero-flat-solo-1920.webp 1920w, /work/no3y-code/hero-flat-solo.webp 2560w, /work/no3y-code/hero-flat-solo-3840.webp 3840w',
+              label: 'Flat Glass',
+            },
+            {
+              theme: 'inlet',
+              src: '/work/no3y-code/hero-compare-inlet.webp',
+              srcSet: '/work/no3y-code/hero-compare-inlet-1280.webp 1280w, /work/no3y-code/hero-compare-inlet-1920.webp 1920w, /work/no3y-code/hero-compare-inlet.webp 2560w, /work/no3y-code/hero-compare-inlet-3840.webp 3840w',
+              label: 'Inlet',
+            },
+          ],
+          alt: 'The new agent screen in no3y Code on the Jolly Petal background, split three ways: Basic in Darker Neutral on the left, Flat Glass in the middle and Inlet Black on the right, each showing the same new agent screen with the same sprints, coordinator and threads in the sidebar, with dividers to drag between them',
           aspect: '16 / 9',
         },
-        // The new-agent still that used to stand under the clip was dropped
-        // (Nov 4 2026): the clip shows the same window, so it read twice.
         copy: {
           heading: 'What I wanted',
           body: [
-            'As I moved into using LLMs and agentic coding tools more and more for design work, I wanted to design my own. I decided to fork an open source project that I really liked but couldn’t stand to look at it. When I made the fork there were a few key pillars I was thinking/wanted to improve.',
-            'How I work: I wanted more information at a glance for the different threads I was working in. Every other tool basically showed the title and the status. I wanted to know what project, what model, was it a worktree etc. I have actually abstracted more of that now because the models are just so good they don’t really get confused and I don’t care about some of that info anymore.',
-            'I focus on what I needed and wanted as a designer using this tool. I have multiple edits in my head at once and don’t wait turn by turn to do them. Sometimes I want the precision and ease of the Figma editor as well. Those inspired the focus mode and design mode.',
-            'The last thing I was really focused on was the style of the UI. I wanted to embrace the liquid glass trend with a touch of nostalgia on certain elements that felt old school iOS. There are a lot of micro UX improvements I made when it comes to seeing your usage, customizing the sidebar, starting new threads, local speech to text and more.',
+            'As I moved into using LLMs and agentic coding tools more and more for design work, I wanted to design my own. I forked an open source project that I liked functionally, but wanted to make huge improvements to UX and UI-wise.',
+            'First, how I actually work as a designer: I wanted more context at a glance across threads (project, model, worktree), though as models got better I abstracted a lot of that away into sprints. I also have multiple edits in my head at once instead of waiting turn by turn, and sometimes I still want the precision of Figma’s editor.',
+            'The other part was the UI and system itself. I wanted to embrace liquid glass with a touch of old-school iOS nostalgia, explore multiple themes and a real component library on the fly with agents, and sweat the everyday micro-UX: usage limits, customizing the sidebar, local dictation, and more.',
           ],
         },
       },
@@ -965,11 +968,44 @@ export const projects: Record<string, Project> = {
         ],
       },
       sections: [
+        // Petals, the fork's bots (Nov 15 2026; the page's second section, right under
+        // the opener, since Nov 16 2026): a faked run of the dev app (no
+        // model was prompted). Flat Glass here since Nov 23 2026, re-recorded Nov 24 2026 off custom 3bb4547bd1 in Inter (Interface 15px, Sidebar font size 14px), like the
+        // hero: the take is frame-stepped over CDP as before, over a native capture of the window's
+        // macOS sidebar glass taken once in the thread view (inlet/takes/flat-layer.mjs), on the Jolly
+        // Petal piece; it was Full Glass before. (The page's theme switch, which swapped in an Inlet take on the Cool
+        // fade backdrop, was removed Nov 26 2026.) Takes: inlet/takes/bot-return.mjs (THEME=glass FLAT=1), rendered
+        // by render-fast.mjs with macOS 27's lights (LIGHT_X=27.75,50.75,73.75 LIGHT_R=7 LIGHT_Y=21.75).
+        {
+          kind: 'feature',
+          gap: 80,
+          heading: 'Sprints',
+          body: [
+            'Sprints are how I group a chunk of work. I give a sprint the job, and it spins up threads in the right project to get it done. It keeps everything together, instead of one huge list in my sidebar when I’m working on a few things at once.',
+            'They can be short or long-standing. Some are quick, like fixing a few things that broke after a release, and they wrap up in an afternoon. Others stick around, like polishing the iOS app, and I keep coming back to them and adding work over days or weeks.',
+            'I still do a bit of both. For some sprints I let the sprint lead take over and just talk to it. For others I’m still in the individual threads, looking at the screenshots and checking the work.',
+            'I don’t have to wait for one thing to finish before asking for the next. If I think of another fix while it’s working, I just send it, and the sprint starts a second thread beside the first. Everything it started stays listed in the Threads panel, so I can see what’s working and what’s done.',
+            'When a thread needs me, its question shows up right in the sprint’s chat, and I can answer it there without opening the thread. When the work is done, the sprint opens the PR.',
+          ],
+          copyWidth: 700,
+          stack: true,
+          video: {
+            src: '/work/no3y-code/sprint-drop.mp4',
+            // 10-bit HEVC first where it plays (Nov 20 2026): 8-bit H.264 bands the dark glass's gradients.
+            // Since Nov 29 2026 the sprint clip (32 s) in place of the Petals clip: off custom 2a1080cf54 by
+            // inlet/takes/sprint-checkout.mjs (batches/sprint-checkout.sh), the hero's sidebar with "Checkout fixes"
+            // among its sprints. The Nov 27 Petals take (petals.mp4) is kept in inlet/out/petals-replaced-nov29/.
+            hevc: '/work/no3y-code/sprint-drop-hevc.mp4',
+            poster: '/work/no3y-code/sprint-drop-poster.jpg',
+            alt: 'A sprint in no3y Code on the Flat Glass theme: the Checkout fixes sprint finishes in the sidebar and is opened, showing the request to fix checkout UI that broke in the last release and the thread it started to fix the layout; a second message asks it to fix the promo code field on mobile, and a second thread starts beside the first; the layout thread asks where guest checkout should go, answered Above sign-in; the promo thread finishes, the sprint says it is opening a PR, and #437 turns ready to merge, the window on the Jolly Petal piece',
+            aspect: '16 / 9',
+          },
+        },
         {
           kind: 'feature',
           gap: 80,
           heading: 'Customize your sidebar',
-          body: 'There’s a few good layouts for sidebars in agent orchestration apps. The original was group by project, which is the most obvious way to stay organized with lots of agents. One new way emerging is no grouping at all, which focuses attention on what needs your attention by the state of the thread. The most recent UX I’m trying out is more ticket style: grouping by status.',
+          body: 'There are a few good layouts for sidebars in agent orchestration apps. The original was grouping by project, which is the most obvious way to stay organized with lots of agents. One new way emerging is no grouping at all, which focuses attention on what needs your attention by the state of the thread. The most recent UX I’m trying out is more ticket style: grouping by status.',
           copyWidth: 700,
           stack: true,
           // The sidebar itself, live: switch the grouping, toggle compact cards,
@@ -987,7 +1023,7 @@ export const projects: Record<string, Project> = {
             },
             {
               label: 'By status',
-              caption: 'Pinned, Needs input, Completed and Working, each with a count.',
+              caption: 'Needs input, Completed, Working and Idle, each under its own header.',
               grouping: 'status',
             },
             {
@@ -995,19 +1031,24 @@ export const projects: Record<string, Project> = {
               caption: 'One line per thread. Hover a card for its project, branch, and model.',
               compact: true,
             },
+            // The Petals list / grid options went with the replica's Petals section (Nov 30 2026).
           ],
         },
         {
           kind: 'feature',
           gap: 80,
           heading: 'Focus mode',
-          body: 'When I’m targeting one project in particular but doing multiple things in it. I rarely wait while an agent works, I am always thinking about what’s next and usually starting more threads in parallel. Collapsing the sidebar gives me horizontal tabs that let me focus on specific projects.',
+          body: 'Focus mode is for when I’m targeting one project but doing multiple things in it. I rarely wait while an agent works. I am always thinking about what’s next and usually starting more threads in parallel. Collapsing the sidebar gives me horizontal tabs that let me focus on specific projects.',
           copyWidth: 700,
           stack: true,
           video: {
-            src: '/work/no3y-code/focus-mode.mp4',
-            poster: '/work/no3y-code/focus-mode-poster.jpg',
-            alt: 'Focus mode in no3y Code on the Glass theme: the sidebar collapses into a row of thread tabs, switching tabs moves between working threads, and a second thread opens beside the first in a split view',
+            // Nov 24 2026: the drag-to-split take on Flat Glass (`inlet/takes/sidebar-split.mjs`, off
+            // custom 0456ab91b4, in Cinnabar Sans). A new name, so Basic and Inlet show it too rather than their older
+            // focus-mode takes, which are keyed on `focus-mode.mp4`.
+            src: '/work/no3y-code/focus-mode-drag.mp4',
+            hevc: '/work/no3y-code/focus-mode-drag-hevc.mp4',
+            poster: '/work/no3y-code/focus-mode-drag-poster.jpg',
+            alt: 'Focus mode in no3y Code on the Flat Glass theme: a lumen thread is dragged from the sidebar onto the open lumen thread to split the view, the sidebar collapses into a row of thread tabs, and the tabs filter to the lumen project',
             aspect: '16 / 9',
           },
         },
@@ -1015,82 +1056,37 @@ export const projects: Record<string, Project> = {
           kind: 'feature',
           gap: 80,
           heading: 'Quickly start a new agent in the same branch or worktree',
-          body: 'When making UI changes I often have multiple ideas at once or one right after another and I don’t want to wait for the previous turn to finish.',
+          body: 'When making UI changes, I often have multiple ideas at once or one right after another, and I don’t want to wait for the previous turn to finish.',
           copyWidth: 700,
           stack: true,
+          // Nov 25 2026: the split-drop feature drop on Flat Glass (`inlet/takes/split-drop.mjs`, off custom
+          // 94a057ca34, in Cinnabar): opens in on the working thread, pulls back, then the header's Split agent
+          // button opens a second agent on the same branch. Its own section in the story layout since then.
           video: {
-            src: '/work/no3y-code/split-agent.mp4',
-            poster: '/work/no3y-code/split-agent-poster.jpg',
-            alt: 'Split agent in no3y Code: a second agent opens beside a working thread, the sidebar pairs the two threads on one row, and one thread floats as a window over the chat',
+            src: '/work/no3y-code/split-agent-flat.mp4',
+            hevc: '/work/no3y-code/split-agent-flat-hevc.mp4',
+            poster: '/work/no3y-code/split-agent-flat-poster.jpg',
+            alt: 'Split agent in no3y Code on the Flat Glass theme: while a lumen thread builds the pricing cards, the Split agent button in its header opens a second agent beside it on the same branch, "add a save 20% badge to the annual toggle" is sent there, and the second agent finishes while the first keeps working',
             aspect: '16 / 9',
           },
-        },
-        // The component tiles. Baked off one wallpaper for a 2×N grid on a 16px
-        // gap, but shown since Nov 9 2026 on separate joined cards (`CurvedCluster`),
-        // so the picture no longer runs across them.
-        {
-          kind: 'grid',
-          shots: [
-            {
-              // The 680 × 380 tile re-baked as a banner for the box that stands alone,
-              // the composer scaled up to fill it on 48 of wallpaper all round. The
-              // box is drawn at the cards' scale, so it runs out past them, and its
-              // height is what leaves the card beside it room to join both neighbours.
-              src: '/work/no3y-code/collage/dictation-wide.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/dictation-wide.webp', 860),
-              alt: 'The composer while dictating, with a live level timeline beside cancel and confirm buttons',
-              aspect: '860 / 180',
-            },
-            {
-              src: '/work/no3y-code/collage/queue.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/queue.webp', 680),
-              alt: 'A follow-up message queued above the composer while the agent works, with edit, Steer and remove controls',
-              aspect: '680 / 380',
-            },
-            {
-              src: '/work/no3y-code/collage/usage.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/usage.webp', 680),
-              alt: 'The usage popover opened from the composer’s meter, showing session and weekly limits for Codex and Claude',
-              aspect: '680 / 380',
-            },
-            {
-              src: '/work/no3y-code/collage/question.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/question.webp', 680),
-              alt: 'An agent’s question shown in place of the composer, with two options and a field for a custom answer',
-              aspect: '680 / 380',
-            },
-            // Row three (Nov 9 2026), off the current build: the same wallpaper
-            // carried on below the 2×2, mirrored past its foot.
-            {
-              src: '/work/no3y-code/collage/model.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/model.webp', 680),
-              alt: 'The model menu open over the composer: a provider rail, the Claude models with Fable 5.1 checked, a reasoning slider set to High and an Ultracode toggle',
-              aspect: '680 / 380',
-            },
-            {
-              src: '/work/no3y-code/collage/threads.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/threads.webp', 860),
-              alt: 'Thread pills in the selected state: two sidebar cards, one needing input and one completed, beside two horizontal-bar tabs, one working and one needing input',
-              aspect: '860 / 228',
-            },
-          ],
-          // Usage and the model menu on the left with the thread pills in the box
-          // between them; queue and the agent question on the right with dictation
-          // between those.
-          cluster: { left: [2, 4], right: [1, 3], leftBetween: 5, rightBetween: 0 },
         },
         {
           kind: 'feature',
           gap: 80,
           heading: 'Scheduled tasks',
-          body: 'T3 Code already supported automations and scheduled tasks, and I wanted a simple UI to make them: name it, pick the project, write what the agent should do, and choose when it runs and with which model. All on one screen.',
+          body: 'T3 Code already supported automations and scheduled tasks, and I wanted a simple UI to make them: name the task, pick the project, write what the agent should do, and choose when it runs and with which model. All on one screen.',
           copyWidth: 700,
           stack: true,
-          shot: {
-            src: '/work/no3y-code/collage/scheduled.webp',
-            alt: 'Creating a scheduled task: a title, the project, agent instructions with worktree and branch, a weekday schedule, and the model',
-            aspect: '1272 / 620',
-            frame: 'plain',
+          // Nov 26 2026: the scheduled-drop feature drop on Flat Glass (`inlet/takes/scheduled-drop.mjs`, off custom
+          // 25984b41b7): New automation, its name and instructions typed, the GitHub PR opened trigger on lumen, then
+          // Create landing on the saved automation (the save is caught before the server, so no GitHub webhook is made).
+          // It replaced the Flat Glass still (scheduled-flat.webp), which Basic and Inlet's swaps are still keyed on.
+          video: {
+            src: '/work/no3y-code/scheduled-drop.mp4',
+            hevc: '/work/no3y-code/scheduled-drop-hevc.mp4',
+            poster: '/work/no3y-code/scheduled-drop-poster.jpg',
+            alt: 'Creating an automation in no3y Code on the Flat Glass theme: New automation, named "Design check on new PRs", with the instructions "check new prs for ui changes, screenshot them and flag anything off from our design tokens", the trigger set to GitHub PR opened on lumen, then Create automation lands on the saved automation',
+            aspect: '16 / 9',
           },
         },
         {
@@ -1104,10 +1100,15 @@ export const projects: Record<string, Project> = {
           ],
           copyWidth: 700,
           stack: true,
+          // Nov 25 2026: re-recorded on Flat Glass off custom 94a057ca34 (inlet/takes/design-mode.mjs, THEME=glass
+          // FLAT=1, the tab row's native glass band stretched to the take's 1600 window), rendered on the Jolly Petal
+          // piece with macOS 27's lights; H.264 CRF 21 and a 10-bit HEVC (CRF 23), lighter than Petals' since it's
+          // mostly flat UI. The Nov 16 3D Glass take was design-mode-glass.mp4.
           video: {
-            src: '/work/no3y-code/design-mode-glass.mp4',
-            poster: '/work/no3y-code/design-mode-glass-poster.jpg',
-            alt: 'Design mode in no3y Code on the Glass theme: the preview opens beside the thread, a button and a heading are edited in the properties panel, canvas mode previews the page at another size, and the changes attach to the composer for the agent',
+            src: '/work/no3y-code/design-mode-flat.mp4',
+            hevc: '/work/no3y-code/design-mode-flat-hevc.mp4',
+            poster: '/work/no3y-code/design-mode-flat-poster.jpg',
+            alt: 'Design mode in no3y Code on the Flat Glass theme: design mode turns on over the preview, the Start a scene button gets more padding and the heading is centered in the properties panel, canvas mode previews the page at MacBook 14 inch size, and the changes attach to the composer for the agent',
             aspect: '16 / 9',
           },
         },

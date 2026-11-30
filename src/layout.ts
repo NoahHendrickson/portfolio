@@ -172,6 +172,15 @@ export const RAIL_SPINE = 48
 export const HOME_BENTO: 'ruled' | 'rounded' = 'rounded'
 
 /**
+ * Which project list Hi runs (Nov 30 2026, on trial): `featured` puts five
+ * projects in a two-column bento at their usual size (no3y Code, the three
+ * Invisible studies, D2 Conflux) and the rest under them as small squares,
+ * three to a row; `bento` is every project in the staggered bento, drawn the
+ * `HOME_BENTO` way. `HOME_BENTO` only applies under `bento`.
+ */
+export const HOME_LAYOUT: 'featured' | 'bento' = 'featured'
+
+/**
  * Whether Hi's first screen carries the pixel texture (`HomeTexture`, Nov 11
  * 2026): the Texture tab's Landing preset, its edge coming in from the
  * window's right side (and, with `HOME_WORDMARK`, the "no3y" wordmark).
