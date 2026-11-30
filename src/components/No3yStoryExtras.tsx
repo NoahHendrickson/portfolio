@@ -54,7 +54,7 @@ function Wide({ large = false, children }: { large?: boolean; children: ReactNod
 }
 
 /**
- * Prototype B's framed bento (Nov 19 2026), after the Cinnabars page: one dark box round a cream
+ * The story layout's framed bento (Nov 19 2026), after the Cinnabars page: one dark box round a cream
  * surface (`Interlock`) that carries the copy, with the media cut out of it and standing on the
  * dark, the surface turning concave round each. The surface stays cream in both page themes; the
  * frame lightens on the dark page so the box still stands off it. Out of the text column, so the
@@ -97,7 +97,7 @@ export function BentoMedia({ children, style }: { children: ReactNode; style?: C
 }
 
 /**
- * Prototype B's parallel-workflow section (Nov 19 2026), a `Bento`: each feature's heading and
+ * The story layout's parallel-workflow section (Nov 19 2026), a `Bento`: each feature's heading and
  * explanation on the surface, its screenshot cut out of it. Two features run side by side, their
  * screenshots over a band of their copy; a `wide` one steps down under them, its screenshot on the
  * left and its copy on the right, so the band and that copy are one shape. One column on a phone.

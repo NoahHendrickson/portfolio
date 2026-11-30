@@ -197,18 +197,6 @@ export type GalleryArt = {
   size?: 'hero' | 'big'
 }
 
-/** Which shot goes where in `CurvedCluster`, as indexes into a `grid` section's `shots`. */
-export type ClusterSlots = {
-  /** The left-hand cards, above and below the left cut. */
-  left: readonly [number, number]
-  /** The right-hand cards, above and below the right cut. */
-  right: readonly [number, number]
-  /** The box on its own in the left cut; a wider shot runs out past the column's left edge. */
-  leftBetween: number
-  /** The box on its own in the right cut; a wider shot runs out past the column. */
-  rightBetween: number
-}
-
 /**
  * A row between the hero and the closing card, centered as a group in the
  * content column. All widths and gaps are px at the file's 1272px content
@@ -216,13 +204,6 @@ export type ClusterSlots = {
  */
 export type StorySection =
   | { kind: 'gallery'; heading: string; items: GalleryArt[] }
-  /** Images two to a row on the showcase's 16px gap, without copy — no3y Code's composer tiles. */
-  | {
-      kind: 'grid'
-      shots: ShowcaseImage[]
-      /** Lays six shots out as `CurvedCluster`'s uneven shape instead of stepped cards. */
-      cluster?: ClusterSlots
-    }
   /** Screenshots side by side, captions underneath — The Forge. */
   | { kind: 'columns'; gap: number; columns: StoryColumn[] }
   /** One screenshot beside its caption, vertically centered. */
@@ -280,8 +261,6 @@ export type StorySection =
     }
   /** A centered 688px heading + body block, standing between shots — D2 Stat Builder. */
   | { kind: 'copy'; heading: string; body: Prose }
-  /** no3y Code's design system: the Figma kit, its Storybook and the Code Connect between them (`No3yDesignSystem.tsx`). */
-  | { kind: 'designSystem' }
   /**
    * Heading and first-player copy over that shot, final-player copy over
    * the five-track shot, then a labelled row per timeline track — Crisp.
@@ -348,28 +327,8 @@ export type ShowcaseImage = {
   src: string
   alt: string
   aspect: string
-  /** Smaller cuts of the bake (see `tileCuts`), so the browser never scales it far itself. */
+  /** Smaller cuts of the bake, so the browser never scales it far itself. */
   srcSet?: string
-}
-
-/**
- * A no3y Code component tile with its smaller cuts as `srcSet`. The bake is 3× the
- * tile's drawn width (the first number of its `aspect`), with 1.5× and 2× cuts beside
- * it named by their pixel width (`queue-1020.webp`). A card draws a tile at about 400
- * to 550 CSS px, so on a 2× screen the browser was scaling the 2040 bake down 2 to 2.5×
- * itself, which softens the UI's edges and type; with the cuts it scales by 1.3× at
- * most. Each cut is blended and dithered at its own size from resized layers
- * (`cuts9.mjs` in the capture scratch), never resized from the finished tile, which
- * would smear the dither that keeps the glass from banding. Re-cut all three when a
- * tile is re-baked.
- */
-function tileCuts(src: string, drawnWidth: number): string {
-  const base = src.replace(/\.webp$/, '')
-  return [1.5, 2]
-    .map((k) => Math.round(drawnWidth * k))
-    .map((width) => `${base}-${width}.webp ${width}w`)
-    .concat(`${src} ${drawnWidth * 3}w`)
-    .join(', ')
 }
 
 /** One chat screenshot in the community-feedback wall. */
@@ -469,26 +428,21 @@ export type Landing = {
   flow?: 'banded' | 'continuous'
   // Gaps and alignment are the shared project frame's (`layout.ts`), not per page.
   /**
-   * The wide opener under the intro — no3y Code. `video` and `shot` run the
-   * hero breakout, then `grid`, if set, runs two images to a row under them.
-   * `copy` is a section heading and body above the media, on the column's edge.
+   * no3y Code's opener: `copy` is the heading and body on the hero's tab, and `compare` the
+   * three-theme slider its design-system chapter shows. The hero picture itself is
+   * `ProjectCurved`'s `NO3Y_STORY_HERO`.
    */
   showcase?: {
-    /** A looping clip above `shot`, at the same width — no3y Code's hero video. */
-    video?: LandingVideo
     /**
-     * Aligned pictures with draggable dividers between them (`CompareSlider`), in place of
-     * `video` — no3y Code's hero: the new agent screen in Basic, Glass and Inlet, left to right.
-     * Not swapped by the page's mockup switch, since it shows them all.
+     * Aligned pictures with draggable dividers between them (`CompareSlider`): the new agent
+     * screen in Basic, Glass and Inlet, left to right.
      */
     compare?: {
       layers: { src: string; srcSet?: string; label: string; theme: 'basic' | 'glass' | 'inlet' }[]
       alt: string
       aspect: string
     }
-    shot?: ShowcaseImage
-    grid?: ShowcaseImage[]
-    /** A heading and body leading the media — no3y Code's "How I work". */
+    /** The heading and body on the opener's tab — no3y Code's "What I wanted". */
     copy?: { heading: string; body: Prose }
   }
   /** The intro's copy and actions, then the hero media under it. */
@@ -960,8 +914,8 @@ export const projects: Record<string, Project> = {
       // wallpaper.
       showcase: {
         // The theme slider (Nov 15 2026; rebuilt Nov 24 2026): the new agent screen in Basic, Flat
-        // Glass and Inlet Black, split by two dividers the visitor drags (`CompareSlider`). Prototype
-        // B shows it in the design-system chapter; the other layout opens on it. Since Nov 24 the
+        // Glass and Inlet Black, split by two dividers the visitor drags (`CompareSlider`), shown in
+        // the design-system chapter. Since Nov 24 the
         // Flat Glass layer is the story hero itself (hero-flat-solo, off custom 0456ab91b4 in Cinnabar Sans), and
         // Basic (Darker Neutral) and Inlet Black were retaken to match it, off custom d01b458341: the
         // same seed in the user's own names, no project picked so "Start something new" shows, the
@@ -994,15 +948,12 @@ export const projects: Record<string, Project> = {
           alt: 'The new agent screen in no3y Code on the Jolly Petal background, split three ways: Basic in Darker Neutral on the left, Flat Glass in the middle and Inlet Black on the right, each showing the same new agent screen with the same sprints, coordinator and threads in the sidebar, with dividers to drag between them',
           aspect: '16 / 9',
         },
-        // The new-agent still that used to stand under the clip was dropped
-        // (Nov 4 2026): the clip shows the same window, so it read twice.
         copy: {
           heading: 'What I wanted',
           body: [
-            'As I moved into using LLMs and agentic coding tools more and more for design work, I wanted to design my own. I decided to fork an open source project that I really liked but couldn’t stand to look at it. When I made the fork there were a few key pillars I was thinking/wanted to improve.',
-            'How I work: I wanted more information at a glance for the different threads I was working in. Every other tool basically showed the title and the status. I wanted to know what project, what model, was it a worktree etc. I have actually abstracted more of that now because the models are just so good they don’t really get confused and I don’t care about some of that info anymore.',
-            'I focus on what I needed and wanted as a designer using this tool. I have multiple edits in my head at once and don’t wait turn by turn to do them. Sometimes I want the precision and ease of the Figma editor as well. Those inspired the focus mode and design mode.',
-            'The last thing I was really focused on was the style of the UI. I wanted to embrace the liquid glass trend with a touch of nostalgia on certain elements that felt old school iOS. There are a lot of micro UX improvements I made when it comes to seeing your usage, customizing the sidebar, starting new threads, local speech to text and more.',
+            'As I moved into using LLMs and agentic coding tools more and more for design work, I wanted to design my own. I forked an open source project that I liked functionally, but wanted to make huge improvements to UX and UI-wise.',
+            'First, how I actually work as a designer: I wanted more context at a glance across threads (project, model, worktree), though as models got better I abstracted a lot of that away into sprints. I also have multiple edits in my head at once instead of waiting turn by turn, and sometimes I still want the precision of Figma’s editor.',
+            'The other part was the UI and system itself. I wanted to embrace liquid glass with a touch of old-school iOS nostalgia, explore multiple themes and a real component library on the fly with agents, and sweat the everyday micro-UX: usage limits, customizing the sidebar, local dictation, and more.',
           ],
         },
       },
@@ -1049,18 +1000,6 @@ export const projects: Record<string, Project> = {
             alt: 'A sprint in no3y Code on the Flat Glass theme: the Checkout fixes sprint finishes in the sidebar and is opened, showing the request to fix checkout UI that broke in the last release and the thread it started to fix the layout; a second message asks it to fix the promo code field on mobile, and a second thread starts beside the first; the layout thread asks where guest checkout should go, answered Above sign-in; the promo thread finishes, the sprint says it is opening a PR, and #437 turns ready to merge, the window on the Jolly Petal piece',
             aspect: '16 / 9',
           },
-        },
-        // The themes (Nov 16 2026): copy only for now, a first draft for the user to rewrite. The
-        // theme names are the app's own labels (forkTheme.ts in the fork, at origin/custom 7f1fe1fc9e:
-        // Basic, Glass and Inlet; Westworld and the Neutrals were folded into Basic's tones).
-        {
-          kind: 'copy',
-          heading: 'Themes',
-          body: [
-            'no3y Code has three themes. Basic is the default, a plain look that comes in five tones from light to dark. Glass lets the wallpaper show through the window, and Inlet comes in six colors. Drag the dividers on the picture at the top to compare them, and use the theme switch, which follows you down the page, to change every mockup.',
-            'Keeping more than one theme around used to be a lot of work. Every new screen had to be built and checked in each one, and the themes you weren’t using would quietly fall behind. With AI doing most of that work, I can try a whole new UI style in the same app and keep the others working as the app changes. It also makes cleaning up easy: I used to have a few more themes, and folding them into Basic’s tones was a quick change instead of a project.',
-            'It also changes how I explore. Instead of mocking up a new look in Figma, I can build it for real, use it for a few days, and switch back if it doesn’t hold up. Glass and Inlet feel like two different apps, but they run on the same features underneath.',
-          ],
         },
         {
           kind: 'feature',
@@ -1131,60 +1070,6 @@ export const projects: Record<string, Project> = {
             aspect: '16 / 9',
           },
         },
-        // The component tiles. Baked off one wallpaper for a 2×N grid on a 16px
-        // gap, but shown since Nov 9 2026 on separate joined cards (`CurvedCluster`),
-        // so the picture no longer runs across them.
-        {
-          kind: 'grid',
-          shots: [
-            {
-              // The 680 × 380 tile re-baked as a banner for the box that stands alone,
-              // the composer scaled up to fill it on 48 of wallpaper all round. The
-              // box is drawn at the cards' scale, so it runs out past them, and its
-              // height is what leaves the card beside it room to join both neighbours.
-              src: '/work/no3y-code/collage/dictation-wide.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/dictation-wide.webp', 860),
-              alt: 'The composer while dictating, with a live level timeline beside cancel and confirm buttons',
-              aspect: '860 / 180',
-            },
-            {
-              src: '/work/no3y-code/collage/queue.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/queue.webp', 680),
-              alt: 'A follow-up message queued above the composer while the agent works, with edit, Steer and remove controls',
-              aspect: '680 / 380',
-            },
-            {
-              src: '/work/no3y-code/collage/usage.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/usage.webp', 680),
-              alt: 'The usage popover opened from the composer’s meter, showing session and weekly limits for Codex and Claude',
-              aspect: '680 / 380',
-            },
-            {
-              src: '/work/no3y-code/collage/question.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/question.webp', 680),
-              alt: 'An agent’s question shown in place of the composer, with two options and a field for a custom answer',
-              aspect: '680 / 380',
-            },
-            // Row three (Nov 9 2026), off the current build: the same wallpaper
-            // carried on below the 2×2, mirrored past its foot.
-            {
-              src: '/work/no3y-code/collage/model.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/model.webp', 680),
-              alt: 'The model menu open over the composer: a provider rail, the Claude models with Fable 5.1 checked, a reasoning slider set to High and an Ultracode toggle',
-              aspect: '680 / 380',
-            },
-            {
-              src: '/work/no3y-code/collage/threads.webp',
-              srcSet: tileCuts('/work/no3y-code/collage/threads.webp', 860),
-              alt: 'Thread pills in the selected state: two sidebar cards, one needing input and one completed, beside two horizontal-bar tabs, one working and one needing input',
-              aspect: '860 / 228',
-            },
-          ],
-          // Usage and the model menu on the left with the thread pills in the box
-          // between them; queue and the agent question on the right with dictation
-          // between those.
-          cluster: { left: [2, 4], right: [1, 3], leftBetween: 5, rightBetween: 0 },
-        },
         {
           kind: 'feature',
           gap: 80,
@@ -1227,7 +1112,6 @@ export const projects: Record<string, Project> = {
             aspect: '16 / 9',
           },
         },
-        { kind: 'designSystem' },
       ],
     },
     /*

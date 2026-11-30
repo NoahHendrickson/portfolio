@@ -1,17 +1,15 @@
 import { type ComponentProps, type ReactNode } from 'react'
 import SidebarPlayground from './No3ySidebar'
 import ArtGallery from './ArtGallery'
-import { CurvedCard, CurvedCluster, CurvedCopy, CurvedFacts, CurvedMedia, CurvedPanel, CurvedSteps } from './Curved'
+import { CurvedCard, CurvedCopy, CurvedFacts, CurvedMedia, CurvedPanel } from './Curved'
 import CompareSlider from './CompareSlider'
 import HeroVideo from './HeroVideo'
-import No3yDesignSystem from './No3yDesignSystem'
 import No3yDesignSystemStory from './No3yDesignSystemStory'
 import { ComposerShowcase, CopyBesideClip, ParallelWorkflowCard, PhoneShowcase, WorkflowCarousel, type ComposerStateItem, type PhoneScreen, type WorkflowFeature } from './No3yStoryExtras'
 import Reveal from './Reveal'
 import { SheetClip, SheetImg, SheetIntro, SheetPage } from './Sheet'
-import { radius, space } from '../design-system/tokens'
+import { space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { useNo3yPrototype } from '../hooks/useNo3yPrototype'
 import { CURVED_BODY_SIZE, CURVED_INNER, LEADING, TEXT_SOFT, accentTheme, curvedInset, sheetGap } from '../sheetStyle'
 import type { LandingShot, Project, StorySection } from '../data/projects'
 
@@ -35,7 +33,7 @@ import type { LandingShot, Project, StorySection } from '../data/projects'
 type Group = { copy?: Extract<StorySection, { kind: 'copy' }>; media: StorySection[]; section?: StorySection }
 
 const isMedia = (section: StorySection) =>
-  section.kind === 'shot' || section.kind === 'columns' || section.kind === 'grid' || section.kind === 'row'
+  section.kind === 'shot' || section.kind === 'columns' || section.kind === 'row'
 
 function groupSections(sections: StorySection[]): Group[] {
   const groups: Group[] = []
@@ -86,17 +84,6 @@ function Figure({ shot, caption }: { shot: LandingShot; caption: string | string
 function Media({ section }: { section: StorySection }) {
   const isMobile = useIsMobile()
   switch (section.kind) {
-    case 'grid':
-      // On a card with copy, the tiles sit two to a row on the 16px gap they were baked for.
-      return (
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: space.lg }}>
-          {section.shots.map((shot) => (
-            <Rounded key={shot.src} corner={radius.md}>
-              <Img shot={shot} />
-            </Rounded>
-          ))}
-        </div>
-      )
     case 'shot': {
       // A shot drawn narrower than its row (a font sheet, an icon strip) keeps that share, centred.
       const share = section.frame.width / section.width
@@ -147,8 +134,6 @@ function OwnSection({ section }: { section: StorySection }) {
   // gallery's `heading` stays as its accessible name.
   if (section.kind === 'gallery') return <ArtGallery heading={section.heading} items={section.items} />
 
-  if (section.kind === 'designSystem') return <No3yDesignSystem />
-
   if (section.kind !== 'feature') return null
 
   // The live sidebar keeps its own layout, copy and controls beside the stage.
@@ -175,8 +160,6 @@ function OwnSection({ section }: { section: StorySection }) {
   return <CurvedCard media={media} tone={tone} copy={<CurvedCopy heading={section.heading} body={section.body} />} />
 }
 
-const isCluster = (group: Group) => !group.section && !group.copy && group.media[0]?.kind === 'grid' && !!group.media[0].cluster
-
 function Block({ group }: { group: Group }) {
   const isMobile = useIsMobile()
   if (group.section) return <OwnSection section={group.section} />
@@ -187,20 +170,6 @@ function Block({ group }: { group: Group }) {
     return <CurvedPanel style={{ padding: curvedInset(isMobile), display: 'flex', flexDirection: 'column', gap: space.xl }}>{copy}</CurvedPanel>
   }
 
-  // A lone tile grid: its tiles on separate joined cards, as an uneven cluster or stepping down the column.
-  const [only] = group.media
-  if (only?.kind === 'grid') {
-    // A baked tile's `aspect` is its drawn size, which is what sets its scale beside the others.
-    const tiles = only.shots.map((shot) => {
-      const [width, height] = shot.aspect.split('/').map(Number)
-      return { key: shot.src, media: <Img shot={shot} />, width, height }
-    })
-    return only.cluster ? (
-      <CurvedCluster tiles={tiles} slots={only.cluster} />
-    ) : (
-      <CurvedSteps ratio={tiles[0].height / tiles[0].width} tiles={tiles} />
-    )
-  }
   return (
     <CurvedMedia>
       <MediaStack sections={group.media} />
@@ -208,13 +177,7 @@ function Block({ group }: { group: Group }) {
   )
 }
 
-const NO3Y_STORY_OPENER_BODY = [
-  'As I moved into using LLMs and agentic coding tools more and more for design work, I wanted to design my own. I forked an open source project that I liked functionally, but wanted to make huge improvements to UX and UI-wise.',
-  'First, how I actually work as a designer: I wanted more context at a glance across threads (project, model, worktree), though as models got better I abstracted a lot of that away into sprints. I also have multiple edits in my head at once instead of waiting turn by turn, and sometimes I still want the precision of Figma’s editor.',
-  'The other part was the UI and system itself. I wanted to embrace liquid glass with a touch of old-school iOS nostalgia, explore multiple themes and a real component library on the fly with agents, and sweat the everyday micro-UX: usage limits, customizing the sidebar, local dictation, and more.',
-]
-
-/** Prototype B's hero (Nov 22 2026): the new agent screen on Flat Glass (3D off), retaken Nov 25 2026 off custom a4881c2dce for the launchpad's new rows (the project now picked from the composer's chip), the composer empty on its placeholder and the draft unassigned (UNASSIGNED=1, a capture-only switch: the app's New agent now starts on No project), in Cinnabar Sans; before that off custom 0456ab91b4 in Cinnabar Sans, the fork's default interface font since #492 (Interface 15px, Sidebar font size 14px, the dev house look's; retaken Nov 24 2026 evening, after an Inter take off 3bb4547bd1 that morning; first taken off 84afbb479a),
+/** no3y Code's hero (Nov 22 2026): the new agent screen on Flat Glass (3D off), retaken Nov 25 2026 off custom a4881c2dce for the launchpad's new rows (the project now picked from the composer's chip), the composer empty on its placeholder and the draft unassigned (UNASSIGNED=1, a capture-only switch: the app's New agent now starts on No project), in Cinnabar Sans; before that off custom 0456ab91b4 in Cinnabar Sans, the fork's default interface font since #492 (Interface 15px, Sidebar font size 14px, the dev house look's; retaken Nov 24 2026 evening, after an Inter take off 3bb4547bd1 that morning; first taken off 84afbb479a),
     in the user's own names (the seed's SEED_PERSONAL=1: their projects' titles and icons, thread titles
     and Petals, D2 Conflux bot completed, Job hunt idle, Gym bro working),
     with the Petals in the sidebar's grid, compact cards, threads by status, the bead ring and the same
@@ -368,11 +331,10 @@ const NO3Y_IOS: PhoneScreen[] = [
  */
 const WORKFLOW_LAYOUT: 'carousel' | 'bentos' = 'carousel'
 
-/** Prototype B's cohesive story layout for `/work/no3y-code`, reusing the page's existing media and copy. */
+/** no3y Code's story layout (B, the only one since Nov 30 2026), reusing the page's media and copy. */
 function No3yStorySections({ sections, compare }: { sections: StorySection[]; compare?: ComponentProps<typeof CompareSlider> }) {
   const features = sections.filter((s): s is Extract<StorySection, { kind: 'feature' }> => s.kind === 'feature')
   const byHeading = (heading: string) => features.find((s) => s.heading === heading)
-  const grid = sections.find((s): s is Extract<StorySection, { kind: 'grid' }> => s.kind === 'grid')
 
   const sprints = byHeading('Sprints')
   const sidebar = byHeading('Customize your sidebar')
@@ -405,11 +367,9 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
     })
   }
 
-  // The composer close-ups (NO3Y_COMPOSER) stand in for the grid's Glass composer tiles, which the
-  // older cluster layout still uses. Each in its own tile, packed in rows by `ComposerShowcase`'s
-  // `COMPOSER_ROWS` (Nov 30 2026; two to a row in related pairs before).
-  const composerStates: ComposerStateItem[] = grid
-    ? [
+  // The composer close-ups (NO3Y_COMPOSER), each in its own tile, packed in rows by
+  // `ComposerShowcase`'s `COMPOSER_ROWS` (Nov 30 2026; two to a row in related pairs before).
+  const composerStates: ComposerStateItem[] = [
         {
           id: 'background',
           label: 'Background work',
@@ -453,7 +413,6 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
           media: <Img shot={NO3Y_COMPOSER.dictation} />,
         },
       ]
-    : []
 
   return (
     <>
@@ -492,11 +451,9 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
               <ParallelWorkflowCard features={[feature]} />
             </Reveal>
           ))}
-      {composerStates.length > 0 && (
-        <Reveal>
-          <ComposerShowcase states={composerStates} />
-        </Reveal>
-      )}
+      <Reveal>
+        <ComposerShowcase states={composerStates} />
+      </Reveal>
       <Reveal>
         <PhoneShowcase screens={NO3Y_IOS} />
       </Reveal>
@@ -511,16 +468,14 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
 
 export default function ProjectCurved({ project }: { project: Project }) {
   const isMobile = useIsMobile()
-  const no3yPrototype = useNo3yPrototype()
   const landing = project.landing
   if (!landing) return null
-  const isNo3yStory = project.slug === 'no3y-code' && no3yPrototype === 'story'
+  // no3y Code runs its own story layout (`No3yStorySections`); every other page groups its sections.
+  const isNo3y = project.slug === 'no3y-code'
   const { sheet, showcase, hero } = landing
   const facts = sheet?.facts ?? []
   const links = [...(hero.cta ? [{ label: hero.cta.label, href: hero.cta.href }] : []), ...(hero.links ?? [])]
-  const openerMedia = isNo3yStory ? (
-    // Prototype B (Nov 19 2026): one Basic still, the theme slider having moved to the design-system
-    // section. Basic is the fork's default, so it isn't switched with the page's theme pill.
+  const openerMedia = isNo3y ? (
     <img
       src={NO3Y_STORY_HERO.src}
       srcSet={NO3Y_STORY_HERO.srcSet}
@@ -532,40 +487,25 @@ export default function ProjectCurved({ project }: { project: Project }) {
       decoding="async"
       style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: NO3Y_STORY_HERO.aspect }}
     />
-  ) : showcase ? (
-    <>
-      {/* The hero isn't switched: it shows every theme on dividers of its own. */}
-      {showcase.compare && (
-        <CompareSlider layers={showcase.compare.layers} alt={showcase.compare.alt} aspect={showcase.compare.aspect} priority />
-      )}
-      {showcase.video && !showcase.compare && <Clip video={showcase.video} priority />}
-      {showcase.shot && <Img shot={showcase.shot} priority />}
-    </>
   ) : hero.video ? (
     <HeroVideo video={hero.video} maxWidth={hero.shotWidth ?? 1272} radius="0px" style={{ width: '100%' }} />
   ) : hero.shot ? (
     <SheetImg shot={{ src: hero.shot.src, alt: hero.shot.alt, aspect: hero.shot.aspect }} priority />
   ) : null
 
-  const openerCard =
+  // The opener sits on the column like the rest of the page (it ran wider, to 1320 and then 75% of
+  // the window, which read far too big).
+  const opener =
     openerMedia &&
     (showcase?.copy ? (
       <CurvedCard
         media={openerMedia}
-        copy={
-          <CurvedCopy
-            heading={showcase.copy.heading}
-            body={isNo3yStory ? NO3Y_STORY_OPENER_BODY : showcase.copy.body}
-          />
-        }
+        copy={<CurvedCopy heading={showcase.copy.heading} body={showcase.copy.body} />}
         side={facts.length > 0 ? <CurvedFacts facts={facts} /> : undefined}
       />
     ) : (
       <CurvedMedia>{openerMedia}</CurvedMedia>
     ))
-  // Prototype B's opener sits on the column like the rest of the page (it ran wider, to 1320 and then
-  // 75% of the window, which read far too big).
-  const opener = openerCard
 
   return (
     <div style={accentTheme(landing.accent)}>
@@ -582,15 +522,14 @@ export default function ProjectCurved({ project }: { project: Project }) {
           inset={0}
           bodySize={CURVED_BODY_SIZE}
         />
-        <div key={isNo3yStory ? 'story' : 'current'} style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
           {opener}
-          {isNo3yStory ? (
+          {isNo3y ? (
             <No3yStorySections sections={landing.sections} compare={showcase?.compare} />
           ) : (
             groupSections(landing.sections).map((group, i) =>
-              // With no opener the first block is the hero, which is there from the start. A
-              // cluster springs its cards in one by one itself.
-              (!opener && i === 0) || isCluster(group) ? (
+              // With no opener the first block is the hero, which is there from the start.
+              !opener && i === 0 ? (
                 <Block key={i} group={group} />
               ) : (
                 <Reveal key={i}>

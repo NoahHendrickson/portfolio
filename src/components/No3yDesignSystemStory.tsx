@@ -9,7 +9,7 @@ import { KitLiveStory } from './KitLiveStory'
 import { KIT_BORDER, KIT_BREAKOUT, KIT_TILE } from '../kitTile'
 
 /*
-  Prototype B's design-system chapter, on the page's curved cards (Nov 19 2026, reworked Nov 24):
+  no3y Code's design-system chapter, on the page's curved cards (Nov 19 2026, reworked Nov 24):
   1. `Building my agentic design system`: a card holding the page's three-theme slider (the new agent
      screen in Basic, Glass and Inlet), with the story on its tab (the three styles, and why scaling
      them needed a system), then under the tab, the card's full width, one card of steps: Maintenance,
