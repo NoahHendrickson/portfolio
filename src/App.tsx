@@ -29,6 +29,7 @@ import ProjectLanding from './components/ProjectLanding'
 import ProjectStory from './components/ProjectStory'
 import ThinkingStates from './components/ThinkingStates'
 import BrandGuidelines from './components/BrandGuidelines'
+import Cinnabars from './components/Cinnabars'
 import CinnabarSans from './components/CinnabarSans'
 import { projects } from './data/projects'
 import { useHomePrototype } from './hooks/useHomePrototype'
@@ -356,6 +357,11 @@ export default function App() {
   // The typeface and its Studio, on the curved cards; no `projects` entry.
   if (route === '/work/cinnabar-sans') {
     return <CinnabarSans />
+  }
+
+  // The iOS workout log, hand-built round its phone screenshots; no `projects` entry.
+  if (route === '/work/cinnabars') {
+    return <Cinnabars />
   }
 
   // Routes are pathnames like '/work/no3y-code'.
