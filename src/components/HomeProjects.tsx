@@ -378,8 +378,6 @@ const SQUARE_MAX = 338
 /** Between the small cards, and between the featured group and them. */
 const SQUARE_GAP = space.lg
 const GROUP_GAP = space['3xl']
-/** The small cards' corner: a step under the featured cards' 16. */
-const SQUARE_RADIUS = radius.lg
 /** Each column of the small grid a beat behind the one to its left. */
 const SQUARE_STAGGER = 60
 /**
@@ -644,8 +642,8 @@ function ProjectCard({
   /** Square, its ring too, which sits over the rules round it. */
   ruled?: boolean
   /**
-   * One of the `featured` layout's small squares: a smaller corner and a
-   * compact hover caption (topic pills and the title, no subtitle or View pill).
+   * One of the `featured` layout's small squares: the featured cards' corner
+   * with a compact hover caption (topic pills and the title, no subtitle or View pill).
    */
   small?: boolean
 }) {
@@ -654,7 +652,7 @@ function ProjectCard({
   // stand as art alone (Nov 5 2026); the link's label still names them.
   const phone = useMediaQuery(MOBILE_WIDTH_QUERY)
   const captionUnder = !peek && !phone
-  const corner = ruled ? '0px' : small ? SQUARE_RADIUS : CARD_RADIUS
+  const corner = ruled ? '0px' : CARD_RADIUS
 
   // How wide the art draws against the card, so `sizes` asks for enough pixels:
   // a cover crop draws past the card's sides when the card is narrower than
@@ -811,10 +809,10 @@ function ProjectCard({
                 justifyContent: 'space-between',
                 gap: space.lg,
                 padding: small ? space.md : `${space.md} ${space.md} ${space.md} ${space.lg}`,
-                // 12 against the card's 16: strictly concentric would be 4, which
-                // reads as squared off this close to the card's curve. The small
-                // cards' 8 inside their 12, the same step.
-                borderRadius: ruled ? 0 : small ? radius.md : radius.lg,
+                // 12 against the card's 16: strictly concentric would be 4 (8 on
+                // the small squares, inset 8), which reads as squared off this
+                // close to the card's curve.
+                borderRadius: ruled ? 0 : radius.lg,
                 background: `color-mix(in srgb, ${color.bg.primary} 80%, transparent)`,
                 backdropFilter: 'blur(12px)',
                 WebkitBackdropFilter: 'blur(12px)',
