@@ -360,6 +360,38 @@ html:has(.showcase-lightbox[open]) {
   }
 }
 
+/* A tap target of at least 40 × 40 on a phone, without changing how the
+   control looks: an invisible box centred on it, reaching past whichever side
+   is short (Nov 30 2026, the phone audit). The query is `MOBILE_QUERY`. Inline
+   positioning on the element wins over the `relative` here. */
+@media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
+  .hit-40 {
+    position: relative;
+  }
+  .hit-40::after {
+    content: '';
+    position: absolute;
+    top: min(0px, calc(50% - 20px));
+    bottom: min(0px, calc(50% - 20px));
+    left: min(0px, calc(50% - 20px));
+    right: min(0px, calc(50% - 20px));
+  }
+}
+
+/* iOS zooms the page into any field under 16px when it takes focus, and leaves
+   it zoomed. On touch the fields that ran smaller (Thinking States' label, the
+   no3y kit board's search, composer and "Your own answer") take 16 (Nov 30
+   2026, the phone audit); a mouse keeps their own sizes. */
+@media (pointer: coarse) {
+  .ts-label-input,
+  [data-kit-board] input,
+  [data-kit-board] textarea,
+  [data-kit-board] [contenteditable],
+  [data-kit-board] [contenteditable] * {
+    font-size: 16px !important;
+  }
+}
+
 /* The theme switch (`ThemeToggle`). It takes itself out of the page's
    cross-fade (`setTheme`) and animates live, or the cross-fade would ghost the
    cut-out in both places while it slides. */
@@ -942,6 +974,7 @@ html:has(.showcase-lightbox[open]) {
   border-radius: 24px;
 }
 .wf-dot {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -949,6 +982,16 @@ html:has(.showcase-lightbox[open]) {
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
+}
+/* At least 32 × 32 to tap, past the button's narrow box, without moving the
+   marks (Nov 30 2026, the phone audit). Neighbours overlap by a few px. */
+.wf-dot::after {
+  content: '';
+  position: absolute;
+  top: min(0px, calc(50% - 16px));
+  bottom: min(0px, calc(50% - 16px));
+  left: min(0px, calc(50% - 16px));
+  right: min(0px, calc(50% - 16px));
 }
 .wf-dot:focus-visible {
   outline: 2px solid var(--color-bg-cream);

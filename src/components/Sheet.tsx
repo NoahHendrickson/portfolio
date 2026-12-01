@@ -285,6 +285,7 @@ export function TextLink({ href, label }: { href: string; label: string }) {
   const [hovered, setHovered] = useState(false)
   const internal = href.startsWith('/')
   const props = {
+    className: 'hit-40',
     onMouseEnter: () => setHovered(true),
     onMouseLeave: () => setHovered(false),
     style: {

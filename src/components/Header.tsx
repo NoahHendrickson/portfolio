@@ -1,6 +1,7 @@
 import { ArrowLeft } from '@phosphor-icons/react'
 import TabBar, { type Tab } from './TabBar'
 import ContactMenu from './ContactMenu'
+import ThemeToggle from './ThemeToggle'
 import { VARIANTS } from '../design-system/buttonStyles'
 import { control, radius, space, type } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
@@ -55,8 +56,19 @@ export default function Header({
         }}
       >
         {leading === 'back' ? <BackLink /> : <TabBar active={active} />}
-        {/* On the same top as the leading pill, so the two sit on one line. */}
-        <div style={{ position: 'absolute', right: trailing, top: isMobile ? '12px' : '16px' }}>
+        {/* On the same top as the leading pill, so the two sit on one line. On a phone the
+            light / dark switch sits beside Contact rather than floating over the copy. */}
+        <div
+          style={{
+            position: 'absolute',
+            right: trailing,
+            top: isMobile ? '12px' : '16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: space.md,
+          }}
+        >
+          <ThemeToggle inline />
           <ContactMenu />
         </div>
       </div>
@@ -87,7 +99,7 @@ function BackLink() {
   return (
     <AppLink
       href="/work"
-      className="back-pill"
+      className="back-pill hit-40"
       style={{
         display: 'inline-flex',
         alignItems: 'center',

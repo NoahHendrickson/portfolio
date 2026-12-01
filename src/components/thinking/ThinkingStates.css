@@ -88,6 +88,14 @@
   background-clip: padding-box;
   cursor: pointer;
 }
+/* A phone's finger needs more than 24 (Nov 30 2026, the phone audit): 36, with
+   `hit-40` making up the rest. The query is `MOBILE_QUERY`. */
+@media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
+  .ts-swatch {
+    width: 36px;
+    height: 36px;
+  }
+}
 .ts-swatch[aria-pressed='true'] {
   box-shadow: 0 0 0 2px var(--color-bg-primary), 0 0 0 3px var(--color-text-primary);
 }

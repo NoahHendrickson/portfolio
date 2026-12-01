@@ -38,6 +38,13 @@ const SQUARE = 2
 const FRAME = 2
 const SEGMENT_W = 40
 const SEGMENT_H = 36
+/**
+ * On a phone the switch sits in the header row (beside Contact, or beside Hi's
+ * dropdown) as a side-by-side pair, 32 tall like the pills next to it, rather
+ * than floating over the text column (Nov 30 2026).
+ */
+const INLINE_W = 36
+const INLINE_H = 28
 /** On the rail's labels: its rows pad 12 in from the spine. */
 const DESKTOP_LEFT = RAIL_SPINE + 12
 /**
@@ -46,10 +53,9 @@ const DESKTOP_LEFT = RAIL_SPINE + 12
  * the bottom inset.
  */
 const PAGE_LEFT = 24
-const MOBILE_LEFT = 16
 const BOTTOM = 24
 
-function Glyph({ rows, active }: { rows: string[]; active: boolean }) {
+function Glyph({ rows, active, inline }: { rows: string[]; active: boolean; inline: boolean }) {
   const cols = rows[0].length
   return (
     <span
@@ -58,8 +64,8 @@ function Glyph({ rows, active }: { rows: string[]; active: boolean }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        width: SEGMENT_W,
-        height: SEGMENT_H,
+        width: inline ? INLINE_W : SEGMENT_W,
+        height: inline ? INLINE_H : SEGMENT_H,
       }}
     >
       <svg
@@ -84,31 +90,47 @@ function Glyph({ rows, active }: { rows: string[]; active: boolean }) {
  * the cut-out over the mode that's off, the current mode read as switched off.)
  * The sun sits over the moon, and the cut-out slides up or down on a change (`.theme-toggle-*` in `index.css`). A
  * click anywhere flips it.
+ *
+ * On a phone the fixed one steps aside: a 44 × 76 box in the bottom left sat
+ * over the text column, so `inline` renders it in the header row instead (the
+ * project pages' `Header`, Hi's dropdown row), sun beside moon, the cut-out
+ * sliding sideways.
  */
-export default function ThemeToggle() {
+export default function ThemeToggle({ inline = false }: { inline?: boolean }) {
   const theme = useSyncExternalStore(subscribeToTheme, getTheme)
   const isMobile = useIsMobile()
   const route = useSyncExternalStore(subscribeToRoute, getRoute)
-  const left = isMobile ? MOBILE_LEFT : route === '/' ? DESKTOP_LEFT : PAGE_LEFT
+  const left = route === '/' ? DESKTOP_LEFT : PAGE_LEFT
   const next = theme === 'dark' ? 'light' : 'dark'
+  // The floating one is desktop only; a phone shows the inline one in its header.
+  if (isMobile !== inline) return null
+  const segW = inline ? INLINE_W : SEGMENT_W
+  const segH = inline ? INLINE_H : SEGMENT_H
+  const hole = inline
+    ? `translateX(${theme === 'dark' ? segW : 0}px)`
+    : `translateY(${theme === 'dark' ? segH : 0}px)`
 
   return (
     <button
       type="button"
-      className="theme-toggle"
+      className={inline ? 'theme-toggle hit-40' : 'theme-toggle'}
       // Kept clear by the home texture's follow blob.
       data-texture-avoid="self"
       onClick={() => setTheme(next)}
       aria-label={`Switch to ${next} mode`}
       style={{
-        position: 'fixed',
-        left,
-        bottom: BOTTOM,
-        // Over the page's content, under the intro splash.
-        zIndex: 900,
+        ...(inline
+          ? { position: 'relative', flexShrink: 0 }
+          : {
+              position: 'fixed',
+              left,
+              bottom: BOTTOM,
+              // Over the page's content, under the intro splash.
+              zIndex: 900,
+            }),
         display: 'flex',
-        // Stacked: the sun over the moon.
-        flexDirection: 'column',
+        // Stacked on desktop, the sun over the moon; side by side in a phone's header.
+        flexDirection: inline ? 'row' : 'column',
         padding: FRAME,
         border: 'none',
         // The rail tabs' corner and fill.
@@ -124,16 +146,16 @@ export default function ThemeToggle() {
           position: 'absolute',
           top: FRAME,
           left: FRAME,
-          width: SEGMENT_W,
-          height: SEGMENT_H,
+          width: segW,
+          height: segH,
           // Concentric with the frame's 8.
           borderRadius: 'var(--radius-sm)',
           background: color.bg.primary,
-          transform: `translateY(${theme === 'dark' ? SEGMENT_H : 0}px)`,
+          transform: hole,
         }}
       />
-      <Glyph rows={SUN} active={theme === 'light'} />
-      <Glyph rows={MOON} active={theme === 'dark'} />
+      <Glyph rows={SUN} active={theme === 'light'} inline={inline} />
+      <Glyph rows={MOON} active={theme === 'dark'} inline={inline} />
     </button>
   )
 }

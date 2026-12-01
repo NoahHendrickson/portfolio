@@ -198,7 +198,7 @@ function Playground({ isMobile }: { isMobile: boolean }) {
                 <button
                   key={swatch}
                   type="button"
-                  className="ts-swatch"
+                  className="ts-swatch hit-40"
                   aria-label={swatch}
                   aria-pressed={color.toUpperCase() === swatch}
                   onClick={() => setColor(swatch)}

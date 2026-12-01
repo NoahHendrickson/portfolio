@@ -69,19 +69,21 @@ export default function WorkGate({
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: space.sm }}>
-            <label htmlFor="work-password" style={SHEET_HEADING}>
-              This one needs a password
-            </label>
+            <h1 style={SHEET_HEADING}>This one needs a password</h1>
             <p style={{ margin: 0, fontSize: '16px', lineHeight: SHEET_HEADING.lineHeight, color: TEXT_SOFT }}>
-              <a href={`mailto:${EMAIL}`} style={{ color: TEXT, textDecoration: 'underline', textUnderlineOffset: '3px' }}>
+              <a href={`mailto:${EMAIL}`} className="hit-40" style={{ color: TEXT, textDecoration: 'underline', textUnderlineOffset: '3px' }}>
                 Email me
               </a>{' '}
               and I’ll send it your way.
             </p>
           </div>
+          <label htmlFor="work-password" className="sr-only">
+            Password
+          </label>
           <input
             id="work-password"
             type="password"
+            placeholder="Password"
             value={input}
             onChange={(e) => {
               setInput(e.target.value)

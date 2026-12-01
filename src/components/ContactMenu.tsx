@@ -59,6 +59,7 @@ export default function ContactMenu() {
             onClick={toggle}
             aria-haspopup="menu"
             aria-expanded={isOpen}
+            className="hit-40"
             // 12 a side rather than 16, to match the Back pill (Nov 4 2026).
             style={{ paddingInline: space.md, position: 'relative', zIndex: 10, ...held }}
           >
