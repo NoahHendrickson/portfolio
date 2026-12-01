@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { TapToEnlarge } from './Lightbox'
 import CompareSlider from './CompareSlider'
 import { CurvedBlocks, CurvedCard, CurvedCopy, CurvedThemed } from './Curved'
 import { radius, space, type } from '../design-system/tokens'
@@ -236,8 +237,15 @@ function KitTileBox({ tile, pad, scale }: { tile: KitTile; pad?: number; scale?:
       {tile.story?.map((piece) => (
         <KitLiveStory key={piece.name} name={piece.name} label={piece.label ?? tile.label ?? piece.name} panel={piece.panel} scale={scale ?? piece.scale} />
       ))}
+      {/* On touch a picture tile opens in the lightbox at its 1x size, its UI text being ~7px on a phone. */}
       {tile.pieces?.map((piece) => (
-        <KitImg key={piece.id} piece={piece} />
+        <TapToEnlarge
+          key={piece.id}
+          image={{ src: `${KIT_DIR}/${piece.id}.webp`, alt: piece.alt, naturalWidth: piece.w }}
+          style={{ width: 'auto', maxWidth: '100%' }}
+        >
+          <KitImg piece={piece} />
+        </TapToEnlarge>
       ))}
     </div>
   )
@@ -251,6 +259,8 @@ function KitBoard() {
     <div
       role="group"
       aria-label="no3y Code components from the Figma kit, in Flat Glass"
+      // Its fields run 16px on touch (`[data-kit-board]` in index.css), so iOS doesn't zoom on focus.
+      data-kit-board=""
       style={{
         display: 'flex',
         flexDirection: 'column',

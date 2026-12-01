@@ -13,6 +13,7 @@ import { SheetClip } from './Sheet'
 import { IPhoneFrame } from './IPhoneFrame'
 import { getTheme, subscribeToTheme } from '../theme'
 import { KIT_BORDER, KIT_BREAKOUT, KIT_TILE } from '../kitTile'
+import { TapToEnlarge, type LightboxImage } from './Lightbox'
 
 export type WorkflowFeature = {
   id: string
@@ -33,6 +34,8 @@ export type ComposerStateItem = {
   label: string
   caption: string
   media: ReactNode
+  /** On touch and phone widths the shot opens in the lightbox at its 1x size (`TapToEnlarge`). */
+  enlarge?: LightboxImage
 }
 
 /** The bento's gutter and corners, as on the Cinnabars page: every corner 24, every notch 32. */
@@ -470,7 +473,8 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
                 onClick={() => go(i)}
                 onKeyDown={onTabKey}
                 className="wf-dot"
-                style={{ height: dotHeight, padding: `0 ${isMobile ? 10 : space.sm}` }}
+                // The px matters: a bare "0 10" was dropped, so a phone's dots touched with no room to tap.
+                style={{ height: dotHeight, padding: `0 ${isMobile ? '10px' : space.sm}` }}
               >
                 <span
                   ref={(el) => {
@@ -696,7 +700,9 @@ function ComposerTile({ item, beside, shotWidth, pad, style }: { item: ComposerS
       <span style={{ ...type['body-s'], color: TEXT_SOFT, lineHeight: LEADING }}>{item.caption}</span>
     </figcaption>
   )
-  const shot = <div style={{ width: shotWidth ?? '100%', maxWidth: '100%', alignSelf: beside ? 'end' : 'center', marginTop: beside ? undefined : 'auto' }}>{item.media}</div>
+  // On a phone a shot draws its UI text at about 7px, so a tap opens it at its own size (Nov 30 2026).
+  const media = item.enlarge ? <TapToEnlarge image={item.enlarge}>{item.media}</TapToEnlarge> : item.media
+  const shot = <div style={{ width: shotWidth ?? '100%', maxWidth: '100%', alignSelf: beside ? 'end' : 'center', marginTop: beside ? undefined : 'auto' }}>{media}</div>
   return (
     <figure
       // The tile is the app's dark panel in either page theme, so its copy reads the dark tokens.
@@ -755,7 +761,7 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP }}>
       <Interlock areas={['top']} columns="minmax(0, 1fr)">
-        <Piece area="top" pad={curvedInset(isMobile)}>
+        <Piece area="top" pad={curvedInset(isMobile)} style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
           <CurvedCopy
             heading="Inside the composer"
             body="Most of your day in an agent app happens inside one bar, so I sweated the micro-interactions around it: keeping an eye on background work, subagents and pull requests, picking models, checking usage limits, queuing follow-ups, answering clarifying questions inline, and dictating locally."

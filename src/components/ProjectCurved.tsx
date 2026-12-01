@@ -229,6 +229,14 @@ const NO3Y_STORY_HERO = {
 /** A composer close-up's srcSet: its 1020 and 1360 cuts and the 2040 (3x) bake, drawn 680 wide. */
 const composerCuts = (name: string) =>
   `/work/no3y-code/composer/${name}-1020.webp 1020w, /work/no3y-code/composer/${name}-1360.webp 1360w, /work/no3y-code/composer/${name}.webp 2040w`
+/** The lightbox's copy of a close-up (`TapToEnlarge`, touch only): the 3x bake at its 1x 680. */
+const composerEnlarge = (shot: { src: string; alt: string; aspect: string }) => ({
+  src: shot.src,
+  alt: shot.alt,
+  width: 2040,
+  height: Number(shot.aspect.split('/')[1]) * 3,
+  naturalWidth: 680,
+})
 const composerShot = (name: string, alt: string, height: number) => ({
   src: `/work/no3y-code/composer/${name}.webp`,
   srcSet: composerCuts(name),
@@ -375,42 +383,49 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
           label: 'Background work',
           caption: 'Dev servers and pull request watches keep running after a turn, one pill away.',
           media: <Img shot={NO3Y_COMPOSER.background} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.background),
         },
         {
           id: 'queue',
           label: 'Queue & steer',
           caption: 'Line up your next thought while the agent and its subagents work. Edit it, drop it, or steer mid-turn.',
           media: <Img shot={NO3Y_COMPOSER.queue} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.queue),
         },
         {
           id: 'model',
           label: 'Model & reasoning',
           caption: 'Provider tabs, searchable models, and each model’s reasoning effort right in its row.',
           media: <Img shot={NO3Y_COMPOSER.model} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.model),
         },
         {
           id: 'usage',
           label: 'Usage limits',
           caption: 'The ring in the corner shows how much of your session is left. Open it for every provider’s limits and when they reset.',
           media: <Img shot={NO3Y_COMPOSER.usage} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.usage),
         },
         {
           id: 'question',
           label: 'Agent questions',
           caption: 'Clarifying prompts replace the composer with quick picks and a custom fallback.',
           media: <Img shot={NO3Y_COMPOSER.question} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.question),
         },
         {
           id: 'pull-requests',
           label: 'Pull requests',
           caption: 'The thread’s PR sits on the composer, from draft to open, merged or closed.',
           media: <Img shot={NO3Y_COMPOSER.pullRequests} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.pullRequests),
         },
         {
           id: 'dictation',
           label: 'Local dictation',
           caption: 'Built-in speech-to-text with a live level meter right inside the input bar.',
           media: <Img shot={NO3Y_COMPOSER.dictation} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.dictation),
         },
       ]
 

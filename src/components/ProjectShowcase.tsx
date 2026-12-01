@@ -1,14 +1,12 @@
-import { useRef, useState } from 'react'
-import { X } from '@phosphor-icons/react'
+import { useState } from 'react'
+import Lightbox from './Lightbox'
 import ScrubbableClip from './ScrubbableClip'
 import { CurvedCard, CurvedChain, CurvedCopy, CurvedSoftInDark } from './Curved'
 import Reveal from './Reveal'
 import { SheetIntro, SheetPage } from './Sheet'
-import IconButton from '../design-system/IconButton'
-import { space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMediaQuery } from '../hooks/useMediaQuery'
-import { CURVED_BODY_SIZE, TEXT, TEXT_SOFT, accentTheme, sheetGap } from '../sheetStyle'
+import { CURVED_BODY_SIZE, TEXT_SOFT, accentTheme, sheetGap } from '../sheetStyle'
 import type { GalleryImage, LandingVideo, Project, ProjectShowcaseContent } from '../data/projects'
 
 /*
@@ -22,14 +20,12 @@ import type { GalleryImage, LandingVideo, Project, ProjectShowcaseContent } from
 /** The page: a short overview and the product captures, each over its copy. */
 export default function ProjectShowcase({ project, content }: { project: Project; content: ProjectShowcaseContent }) {
   const isMobile = useIsMobile()
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [selected, setSelected] = useState<GalleryImage>(content.hero)
+  const [selected, setSelected] = useState<GalleryImage | null>(null)
   const cta = project.landing?.hero.cta
   const evolution = content.evolution
 
   function enlarge(shot: GalleryImage) {
     setSelected(shot)
-    dialog.current?.showModal()
   }
 
   const theme = accentTheme(content.accent)
@@ -88,27 +84,7 @@ export default function ProjectShowcase({ project, content }: { project: Project
         </div>
         </CurvedSoftInDark>
 
-        <dialog
-          ref={dialog}
-          data-theme="dark"
-          className="showcase-lightbox"
-          aria-label="Screenshot detail"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) dialog.current?.close()
-          }}
-          style={{ margin: 'auto', padding: 0, border: 0, background: 'transparent', color: TEXT, maxWidth: '94vw', maxHeight: '94vh', overflow: 'visible' }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: space.md }}>
-            <IconButton label="Close screenshot" icon={<X weight="regular" />} size="lg" variant="secondary" onClick={() => dialog.current?.close()} />
-          </div>
-          <img
-            src={selected.src}
-            alt={selected.alt}
-            width={selected.width}
-            height={selected.height}
-            style={{ display: 'block', width: 'auto', height: 'auto', maxWidth: '94vw', maxHeight: '80vh' }}
-          />
-        </dialog>
+        <Lightbox image={selected} onClose={() => setSelected(null)} />
       </SheetPage>
     </div>
   )
