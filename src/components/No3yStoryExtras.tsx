@@ -790,35 +790,27 @@ const COMPOSER_ROWS: readonly { stack: string; beside: readonly string[]; stackS
 ]
 
 /** One close-up in its own tile, its label and caption inside it at the top, the shot on its floor. */
-/** A phone's two-across composer tiles: the gap between them and their padding. */
-const PHONE_COMPOSER_GAP = 8
-const PHONE_COMPOSER_PAD = 12
-/** On a phone the pull request pills, the widest and shortest shot, take the last row whole. */
-const PHONE_COMPOSER_WIDE = 'pull-requests'
 
 function ComposerTile({
   item,
   beside,
   shotWidth,
   pad,
-  small = false,
   style,
 }: {
   item: ComposerStateItem
   beside?: boolean
   shotWidth?: number
   pad: number
-  /** A phone's half tile: the caption a step smaller (13 / 12) and the label and shot closer. */
-  small?: boolean
   style?: CSSProperties
 }) {
   const caption = (
-    <figcaption style={{ display: 'flex', flexDirection: 'column', gap: small ? 2 : 3, minWidth: 0 }}>
-      <span style={{ ...type['label-m'], ...(small ? { fontSize: '13px' } : null), color: color.text.primary, lineHeight: LEADING }}>{item.label}</span>
-      <span style={{ ...type['body-s'], ...(small ? { fontSize: '12px' } : null), color: TEXT_SOFT, lineHeight: LEADING }}>{item.caption}</span>
+    <figcaption style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+      <span style={{ ...type['label-m'], color: color.text.primary, lineHeight: LEADING }}>{item.label}</span>
+      <span style={{ ...type['body-s'], color: TEXT_SOFT, lineHeight: LEADING }}>{item.caption}</span>
     </figcaption>
   )
-  // On a phone a shot draws its UI text at about 7px, so a tap opens it at its own size (Nov 30 2026).
+  // On a touch screen (a tablet: phones don't show the section) a tap opens a shot at its own size.
   const media = item.enlarge ? <TapToEnlarge image={item.enlarge}>{item.media}</TapToEnlarge> : item.media
   const shot = <div style={{ width: shotWidth ?? '100%', maxWidth: '100%', alignSelf: beside ? 'end' : 'center', marginTop: beside ? undefined : 'auto' }}>{media}</div>
   return (
@@ -836,7 +828,7 @@ function ComposerTile({
         overflow: 'hidden',
         ...(beside
           ? { display: 'grid', gridTemplateColumns: `minmax(${COMPOSER_CAPTION}px, 1fr) ${shotWidth}px`, columnGap: COMPOSER_CAPTION_GAP, alignItems: 'start' }
-          : { display: 'flex', flexDirection: 'column', gap: small ? space.md : space.xl }),
+          : { display: 'flex', flexDirection: 'column', gap: space.xl }),
         ...style,
       }}
     >
@@ -856,7 +848,6 @@ function ComposerTile({
  * cross-fading stage with a list of states beside it.
  */
 export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
-  const isMobile = useIsMobile()
   const boardRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(1416)
   useEffect(() => {
@@ -867,15 +858,15 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
     const observer = new ResizeObserver(read)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [isMobile])
+  }, [])
   if (states.length === 0) return null
   const byId = new Map(states.map((item) => [item.id, item]))
   const frame = COMPOSER_PAD * 2 + 2
   const scale = Math.min(1, (width - COMPOSER_GAP - frame * 2 - COMPOSER_CAPTION - COMPOSER_CAPTION_GAP) / (2 * COMPOSER_SHOT))
-  const collage = !isMobile && scale >= COMPOSER_MIN_SCALE
+  const collage = scale >= COMPOSER_MIN_SCALE
   const shotWidth = Math.floor(COMPOSER_SHOT * scale)
   const stackWidth = shotWidth + frame
-  const pad = isMobile ? 20 : COMPOSER_PAD
+  const pad = COMPOSER_PAD
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP }}>
       <SoloCard style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
@@ -884,7 +875,7 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
           body="Most of your day in an agent app happens inside one bar, so I sweated the micro-interactions around it: keeping an eye on background work, subagents and pull requests, picking models, checking usage limits, queuing follow-ups, answering clarifying questions inline, and dictating locally."
         />
       </SoloCard>
-      <div ref={boardRef} style={isMobile ? undefined : { width: KIT_BREAKOUT, marginLeft: `calc((100% - ${KIT_BREAKOUT}) / 2)` }}>
+      <div ref={boardRef} style={{ width: KIT_BREAKOUT, marginLeft: `calc((100% - ${KIT_BREAKOUT}) / 2)` }}>
         {collage ? (
           <div role="group" aria-label="The composer close-ups" style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP }}>
             {COMPOSER_ROWS.map((row) => {
@@ -913,20 +904,6 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
                 </div>
               )
             })}
-          </div>
-        ) : isMobile ? (
-          // A phone: two across (Nov 30 2026, the user's ask), each shot fitted to its half tile and a
-          // tap away from full size; the widest and shortest, the pull request pills, spans the last row.
-          <div role="group" aria-label="The composer close-ups" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: PHONE_COMPOSER_GAP }}>
-            {[...states.filter((item) => item.id !== PHONE_COMPOSER_WIDE), ...states.filter((item) => item.id === PHONE_COMPOSER_WIDE)].map((item, i, all) => (
-              <ComposerTile
-                key={item.id}
-                item={item}
-                pad={PHONE_COMPOSER_PAD}
-                small
-                style={i === all.length - 1 && all.length % 2 === 1 ? { gridColumn: '1 / -1' } : undefined}
-              />
-            ))}
           </div>
         ) : (
           <div

@@ -359,6 +359,7 @@ const WORKFLOW_LAYOUT: 'carousel' | 'bentos' = 'carousel'
 
 /** no3y Code's story layout (B, the only one since Nov 30 2026), reusing the page's media and copy. */
 function No3yStorySections({ sections, compare }: { sections: StorySection[]; compare?: ComponentProps<typeof CompareSlider> }) {
+  const isMobile = useIsMobile()
   const features = sections.filter((s): s is Extract<StorySection, { kind: 'feature' }> => s.kind === 'feature')
   const byHeading = (heading: string) => features.find((s) => s.heading === heading)
 
@@ -481,9 +482,13 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
               <ParallelWorkflowCard features={[feature]} />
             </Reveal>
           ))}
-      <Reveal>
-        <ComposerShowcase states={composerStates} />
-      </Reveal>
+      {/* Not on a phone (Nov 30 2026, the user's ask): the close-ups' UI text is too small to read
+          there, so the section is left out whole, its pictures never fetched. */}
+      {!isMobile && (
+        <Reveal>
+          <ComposerShowcase states={composerStates} />
+        </Reveal>
+      )}
       <Reveal>
         <PhoneShowcase screens={NO3Y_IOS} />
       </Reveal>
