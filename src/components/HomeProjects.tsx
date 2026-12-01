@@ -193,7 +193,7 @@ const TUNES: Record<string, Tune> = {
   // sits on the page, so it is the chips' teal, sky and violet at their mid steps, which read on both.
   '/work/thinking-states': { ring: ['#14b8a6', '#0ea5e9', '#8b5cf6'], shape: '3 / 2', fit: 'cover' },
   // The g alone, drawn for the card at its own 3 / 2. The ring is the magenta and white.
-  '/work/cinnabar-sans': { ring: ['#d6268f', '#ffffff'], shape: '3 / 2', fit: 'cover' },
+  '/work/cinnabar-sans': { ring: ['#771345', '#ffffff'], shape: '3 / 2', fit: 'cover' },
   // Made for the card at 4 / 5: the Today screen in an iPhone rising from the foot on electric blue.
   '/work/cinnabars': {
     ring: ['#2f5bff', '#f2f0eb'],

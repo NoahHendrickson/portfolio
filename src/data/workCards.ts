@@ -154,9 +154,9 @@ const onboarding: WorkCard = {
 
 const synapse: WorkCard = {
   href: '/work/invisible/synapse',
-  tags: ['0-to-1 launch', 'AI data tooling'],
-  title: 'Launching Synapse',
-  subtitle: 'Annotation platform for AI training',
+  tags: ['0-to-1 launch', 'AI data tooling', 'Design systems'],
+  title: 'Annotation Platform for AI Training',
+  subtitle: 'Launching the Synapse platform',
   // The file's card only ever came out at 2x, so it was rebuilt at 4x: the
   // task window from its vector frame (`293:18293`, the annotations platform
   // page) laid on the old card's purple, upscaled, at the old card's
@@ -188,7 +188,7 @@ const apply: WorkCard = {
  */
 const thinkingStates: WorkCard = {
   href: '/work/thinking-states',
-  tags: ['Motion design', 'AI-assisted design'],
+  tags: ['Motion design'],
   title: 'Thinking States',
   subtitle: 'Fun loading animations, made with Opus',
   art: {
@@ -218,8 +218,9 @@ const brand: WorkCard = {
 /**
  * Cinnabar Interface (`/work/cinnabar-sans`, Nov 25 2026; the route keeps the font's
  * old name so links hold): a hand-built page with no `projects` entry. The card is the
- * font's lowercase g at Medium, white, centred on the magenta (`card.svg`, Nov 30 2026,
- * back from a day on the page's hero, `g-stack.svg`, the g over its stacked shadow).
+ * font's lowercase g at Medium, white, centred on the page's plum `#771345` (`card-plum.svg`;
+ * the magenta `card.svg` until Nov 30 2026, when the user wanted the page's colour; before that a
+ * day on the page's hero, `g-stack.svg`, the g over its stacked shadow).
  */
 const cinnabar: WorkCard = {
   href: '/work/cinnabar-sans',
@@ -227,8 +228,8 @@ const cinnabar: WorkCard = {
   title: 'Cinnabar Interface',
   subtitle: 'My typeface, and the tool I built to edit it',
   art: {
-    src: '/work/cinnabar/card.svg',
-    alt: 'Cinnabar Interface: a white lowercase g on magenta',
+    src: '/work/cinnabar/card-plum.svg',
+    alt: 'Cinnabar Interface: a white lowercase g on plum',
   },
 }
 
