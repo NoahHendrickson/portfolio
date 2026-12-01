@@ -164,6 +164,11 @@
     .cfx-opt-coarse-narrow-hide {
       display: none;
     }
+    /* A phone's card has no room for Dream build's label beside the actions: it
+       was clipped to "Drea". It shuts to its icon, named by its aria-label. */
+    .cfx-opt-reveal-label[data-touch='always'] {
+      grid-template-columns: 0fr;
+    }
     .cfx-opt-footer {
       gap: 4px !important;
     }
@@ -273,6 +278,16 @@
 }
 .cfx-opt-tick[data-end='end']::after {
   left: 0;
+}
+
+/* A phone drops the ticks (Nov 30 2026, the phone audit): 10px labels a few px
+   apart are too small to tap, and the bar and number field still set a target.
+   The query is the site's `MOBILE_QUERY`. */
+@media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
+  .cfx-opt-ticks,
+  .cfx-opt-tick {
+    display: none !important;
+  }
 }
 
 /* ── Build card ──────────────────────────────────────────────────────────── */

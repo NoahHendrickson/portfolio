@@ -333,6 +333,7 @@ export default function BuildCard({
             <RevealAction
               style={{ marginRight: 'auto' }}
               touch="always"
+              ariaLabel="Dream build"
               icon={<SparklesIcon />}
               label={
                 <>
@@ -530,17 +531,20 @@ function RevealAction({
   label,
   touch = 'wide',
   pressed,
+  ariaLabel,
   style,
 }: {
   icon: ReactNode
   label: ReactNode
+  /** The button's name where `label` is markup that can shut or lose words. */
+  ariaLabel?: string
   touch?: 'always' | 'wide' | 'never'
   pressed?: boolean
   style?: CSSProperties
 }) {
   return (
     <span className="cfx-opt-reveal" style={{ display: 'inline-flex', ...style }}>
-      <button type="button" className="cfx-opt-btn cfx-opt-ring" aria-pressed={pressed} style={ACTION}>
+      <button type="button" className="cfx-opt-btn cfx-opt-ring" aria-pressed={pressed} aria-label={ariaLabel} style={ACTION}>
         {glyph}
         <span className="cfx-opt-reveal-label" data-touch={touch}>
           <span style={{ overflow: 'hidden' }}>
