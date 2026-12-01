@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowsOutSimple, X } from '@phosphor-icons/react'
 import IconButton from '../design-system/IconButton'
 import { space } from '../design-system/tokens'
@@ -44,7 +45,9 @@ export default function Lightbox({
   }, [image])
 
   const pan = image?.naturalWidth != null
-  return (
+  // Portalled to the body: a shot inside a zoomed tile (the kit board's phone grid) would hand its
+  // `zoom` down to the dialog, which the top layer doesn't undo.
+  return createPortal(
     <dialog
       ref={dialog}
       data-theme="dark"
@@ -106,7 +109,8 @@ export default function Lightbox({
           )}
         </>
       )}
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }
 

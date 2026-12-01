@@ -747,11 +747,32 @@ const COMPOSER_ROWS: readonly { stack: string; beside: readonly string[]; stackS
 ]
 
 /** One close-up in its own tile, its label and caption inside it at the top, the shot on its floor. */
-function ComposerTile({ item, beside, shotWidth, pad, style }: { item: ComposerStateItem; beside?: boolean; shotWidth?: number; pad: number; style?: CSSProperties }) {
+/** A phone's two-across composer tiles: the gap between them and their padding. */
+const PHONE_COMPOSER_GAP = 8
+const PHONE_COMPOSER_PAD = 12
+/** On a phone the pull request pills, the widest and shortest shot, take the last row whole. */
+const PHONE_COMPOSER_WIDE = 'pull-requests'
+
+function ComposerTile({
+  item,
+  beside,
+  shotWidth,
+  pad,
+  small = false,
+  style,
+}: {
+  item: ComposerStateItem
+  beside?: boolean
+  shotWidth?: number
+  pad: number
+  /** A phone's half tile: the caption a step smaller (13 / 12) and the label and shot closer. */
+  small?: boolean
+  style?: CSSProperties
+}) {
   const caption = (
-    <figcaption style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-      <span style={{ ...type['label-m'], color: color.text.primary, lineHeight: LEADING }}>{item.label}</span>
-      <span style={{ ...type['body-s'], color: TEXT_SOFT, lineHeight: LEADING }}>{item.caption}</span>
+    <figcaption style={{ display: 'flex', flexDirection: 'column', gap: small ? 2 : 3, minWidth: 0 }}>
+      <span style={{ ...type['label-m'], ...(small ? { fontSize: '13px' } : null), color: color.text.primary, lineHeight: LEADING }}>{item.label}</span>
+      <span style={{ ...type['body-s'], ...(small ? { fontSize: '12px' } : null), color: TEXT_SOFT, lineHeight: LEADING }}>{item.caption}</span>
     </figcaption>
   )
   // On a phone a shot draws its UI text at about 7px, so a tap opens it at its own size (Nov 30 2026).
@@ -772,7 +793,7 @@ function ComposerTile({ item, beside, shotWidth, pad, style }: { item: ComposerS
         overflow: 'hidden',
         ...(beside
           ? { display: 'grid', gridTemplateColumns: `minmax(${COMPOSER_CAPTION}px, 1fr) ${shotWidth}px`, columnGap: COMPOSER_CAPTION_GAP, alignItems: 'start' }
-          : { display: 'flex', flexDirection: 'column', gap: space.xl }),
+          : { display: 'flex', flexDirection: 'column', gap: small ? space.md : space.xl }),
         ...style,
       }}
     >
@@ -850,11 +871,25 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
               )
             })}
           </div>
+        ) : isMobile ? (
+          // A phone: two across (Nov 30 2026, the user's ask), each shot fitted to its half tile and a
+          // tap away from full size; the widest and shortest, the pull request pills, spans the last row.
+          <div role="group" aria-label="The composer close-ups" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: PHONE_COMPOSER_GAP }}>
+            {[...states.filter((item) => item.id !== PHONE_COMPOSER_WIDE), ...states.filter((item) => item.id === PHONE_COMPOSER_WIDE)].map((item, i, all) => (
+              <ComposerTile
+                key={item.id}
+                item={item}
+                pad={PHONE_COMPOSER_PAD}
+                small
+                style={i === all.length - 1 && all.length % 2 === 1 ? { gridColumn: '1 / -1' } : undefined}
+              />
+            ))}
+          </div>
         ) : (
           <div
             role="group"
             aria-label="The composer close-ups"
-            style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP, maxWidth: isMobile ? undefined : COMPOSER_SHOT + frame, marginInline: 'auto' }}
+            style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP, maxWidth: COMPOSER_SHOT + frame, marginInline: 'auto' }}
           >
             {states.map((item) => (
               <ComposerTile key={item.id} item={item} pad={pad} />

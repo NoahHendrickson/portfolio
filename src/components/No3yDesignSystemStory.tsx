@@ -252,7 +252,16 @@ function KitTileBox({ tile, pad, scale }: { tile: KitTile; pad?: number; scale?:
   )
 }
 
-/** The Figma board: `KIT_ROWS`, each row its tiles at the board's proportions; one column on a phone. */
+/**
+ * On a phone the board is two across, every tile at half scale (`PHONE_KIT_ZOOM`), in this order so
+ * the half tiles pair up with no gaps; the wide pieces (`PHONE_KIT_SPAN`) take a whole row.
+ */
+const PHONE_KIT_ORDER = ['picker', 'model', 'usage', 'threads', 'composer', 'background', 'pills', 'launchpad', 'sprint', 'hook', 'question', 'subagent', 'petals', 'answered'] as const
+const PHONE_KIT_SPAN = new Set<string>(['composer', 'hook', 'question', 'subagent', 'petals', 'answered'])
+const PHONE_KIT_ZOOM = 0.5
+const PHONE_KIT_GAP = 8
+
+/** The Figma board: `KIT_ROWS`, each row its tiles at the board's proportions; two across on a phone. */
 function KitBoard() {
   const isMobile = useIsMobile()
   const gap = isMobile ? 12 : 16
@@ -272,16 +281,29 @@ function KitBoard() {
         ...(isMobile ? {} : { zoom: KIT_SCALE, width: '100%', maxWidth: KIT_BOARD_MAX, marginInline: 'auto' }),
       }}
     >
-      {KIT_ROWS.map((row, r) => (
-        <div
-          key={r}
-          style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : row.map((tile) => `minmax(0, ${tile.w}fr)`).join(' '), gap }}
-        >
-          {row.map((tile) => (
-            <KitTileBox key={tile.id} tile={tile} />
-          ))}
+      {isMobile ? (
+        // A phone: one grid two tiles across (Nov 30 2026, the user's ask). Every tile lays out at twice
+        // its cell's width and is zoomed to half, so its pieces scale down as a picture, all at one scale;
+        // the widest (`PHONE_KIT_SPAN`) take a whole row, at the same scale.
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: PHONE_KIT_GAP }}>
+          {PHONE_KIT_ORDER.map((id) => {
+            const tile = kitTile(id)
+            return (
+              <div key={id} style={{ zoom: PHONE_KIT_ZOOM, display: 'grid', gridColumn: PHONE_KIT_SPAN.has(id) ? '1 / -1' : undefined }}>
+                <KitTileBox tile={tile} />
+              </div>
+            )
+          })}
         </div>
-      ))}
+      ) : (
+        KIT_ROWS.map((row, r) => (
+          <div key={r} style={{ display: 'grid', gridTemplateColumns: row.map((tile) => `minmax(0, ${tile.w}fr)`).join(' '), gap }}>
+            {row.map((tile) => (
+              <KitTileBox key={tile.id} tile={tile} />
+            ))}
+          </div>
+        ))
+      )}
     </div>
   )
 }
