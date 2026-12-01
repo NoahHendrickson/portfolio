@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import PhoneCrop from './PhoneCrop'
+import PhoneSwipe from './PhoneSwipe'
 import { TapToEnlarge } from './Lightbox'
 import type { PhoneCropRect } from '../phoneCrop'
 import { ChartLineUp, DeviceMobile, Lightning, type Icon } from '@phosphor-icons/react'
@@ -416,11 +417,20 @@ function Showcase() {
         <style>{SHOWCASE_KEYFRAMES}</style>
         {/* The profile step's form edge to edge, rather than the whole window small on the plate. */}
         <div className="onb-enter" style={{ position: 'relative', ...enter('rise', 0) }}>
-          <TapToEnlarge image={{ src: media.prototypeProfile, alt: SHOWCASE_ALT.profile, naturalWidth: PROTOTYPE_ENLARGE }}>
-            <PhoneCrop crop={PROTOTYPE_PHONE_CROP} aspect={PROTOTYPE_RATIO}>
-              <img src={media.prototypeProfile} alt={SHOWCASE_ALT.profile} style={{ display: 'block', width: '100%', aspectRatio: PROTOTYPE_ASPECT }} />
-            </PhoneCrop>
-          </TapToEnlarge>
+          {/* The whole step two screens wide (`PhoneSwipe`): the Meridial panel, then the form. */}
+          <PhoneSwipe
+            aspect={PROTOTYPE_RATIO}
+            label="The profile step, two screens wide: swipe for the form"
+            fallback={
+              <TapToEnlarge image={{ src: media.prototypeProfile, alt: SHOWCASE_ALT.profile, naturalWidth: PROTOTYPE_ENLARGE }}>
+                <PhoneCrop crop={PROTOTYPE_PHONE_CROP} aspect={PROTOTYPE_RATIO}>
+                  <img src={media.prototypeProfile} alt={SHOWCASE_ALT.profile} style={{ display: 'block', width: '100%', aspectRatio: PROTOTYPE_ASPECT }} />
+                </PhoneCrop>
+              </TapToEnlarge>
+            }
+          >
+            <img src={media.prototypeProfile} alt={SHOWCASE_ALT.profile} fetchPriority="high" style={{ display: 'block', width: '100%', aspectRatio: PROTOTYPE_ASPECT }} />
+          </PhoneSwipe>
         </div>
       </div>
     )

@@ -181,6 +181,13 @@ export const HOME_BENTO: 'ruled' | 'rounded' = 'rounded'
 export const HOME_LAYOUT: 'featured' | 'bento' = 'featured'
 
 /**
+ * How a project page's hero shows on a phone (Nov 30 2026, on trial): on, the whole picture runs
+ * two screens wide in a sideways scroller that snaps between its left and right halves
+ * (`PhoneSwipe`); off, the hand-set crop that fills one screen (`PhoneCrop`), a tap from the lightbox.
+ */
+export const PHONE_HERO_SWIPE = true
+
+/**
  * Whether Hi's first screen carries the pixel texture (`HomeTexture`, Nov 11
  * 2026): the Texture tab's Landing preset, its edge coming in from the
  * window's right side (and, with `HOME_WORDMARK`, the "no3y" wordmark).

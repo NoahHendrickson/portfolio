@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PhoneCrop from './PhoneCrop'
+import PhoneSwipe from './PhoneSwipe'
 import { TapToEnlarge } from './Lightbox'
 import { PHONE_ENLARGE_WIDTH, bandAround, type PhoneCropRect } from '../phoneCrop'
 import { CurvedCard, CurvedCopy } from './Curved'
@@ -54,6 +55,8 @@ const BLUEPRINT_WINDOWS: PhoneCropRect[] = [
   bandAround({ x: 0.06, y: 0.201, w: 0.431, h: 0.598 }, 1328 / 586),
   bandAround({ x: 0.509, y: 0.201, w: 0.431, h: 0.598 }, 1328 / 586),
 ]
+/** In the hero's swipe (`PhoneSwipe`), both windows on their band, so each half of it is one window. */
+const BLUEPRINT_SWIPE: PhoneCropRect = bandAround({ x: 0.06, y: 0.201, w: 0.88, h: 0.598 }, 1328 / 586, 2)
 /** On a phone, the library's top-left: the header, tooling and panel components. */
 const LIBRARY_PHONE_CROP: PhoneCropRect = { x: 0, y: 0, w: 0.52, h: 0.56 }
 
@@ -85,20 +88,29 @@ export default function InvisibleSynapse() {
           <CurvedCard
             bleed
             media={
-              <TapToEnlarge image={{ src: media.blueprint, alt: BLUEPRINT_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
-                {isMobile ? (
-                  // A phone stacks the two windows, each cropped off the picture to fill the width.
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    {BLUEPRINT_WINDOWS.map((crop, i) => (
-                      <PhoneCrop key={i} crop={crop} aspect={1328 / 586}>
-                        <SheetImg priority shot={{ src: media.blueprint, alt: i === 0 ? BLUEPRINT_ALT : '', aspect: '1328 / 586' }} />
-                      </PhoneCrop>
-                    ))}
-                  </div>
-                ) : (
-                  <SheetImg priority shot={{ src: media.blueprint, alt: BLUEPRINT_ALT, aspect: '1328 / 586' }} />
-                )}
-              </TapToEnlarge>
+              <PhoneSwipe
+                aspect={1328 / 586}
+                crop={BLUEPRINT_SWIPE}
+                label="The two task windows, one to a screen: swipe for the other"
+                fallback={
+                <TapToEnlarge image={{ src: media.blueprint, alt: BLUEPRINT_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
+                  {isMobile ? (
+                    // A phone stacks the two windows, each cropped off the picture to fill the width.
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      {BLUEPRINT_WINDOWS.map((crop, i) => (
+                        <PhoneCrop key={i} crop={crop} aspect={1328 / 586}>
+                          <SheetImg priority shot={{ src: media.blueprint, alt: i === 0 ? BLUEPRINT_ALT : '', aspect: '1328 / 586' }} />
+                        </PhoneCrop>
+                      ))}
+                    </div>
+                  ) : (
+                    <SheetImg priority shot={{ src: media.blueprint, alt: BLUEPRINT_ALT, aspect: '1328 / 586' }} />
+                  )}
+                </TapToEnlarge>
+                }
+              >
+                <SheetImg priority shot={{ src: media.blueprint, alt: BLUEPRINT_ALT, aspect: '1328 / 586' }} />
+              </PhoneSwipe>
             }
             copy={
               <CurvedCopy

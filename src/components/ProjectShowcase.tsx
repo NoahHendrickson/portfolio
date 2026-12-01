@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Lightbox, { type LightboxImage } from './Lightbox'
 import PhoneCrop from './PhoneCrop'
+import PhoneSwipe from './PhoneSwipe'
 import { useTapToEnlarge } from '../hooks/useTapToEnlarge'
 import { PHONE_ENLARGE_WIDTH, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import ScrubbableClip from './ScrubbableClip'
@@ -51,7 +52,24 @@ export default function ProjectShowcase({ project, content }: { project: Project
         <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
           <CurvedCard
             bleed
-            media={<Enlargeable shot={content.hero} onEnlarge={enlarge} priority />}
+            media={
+              <PhoneSwipe
+                aspect={content.hero.width / content.hero.height}
+                crop={CRISP_PHONE_CROPS[content.hero.src]}
+                label="The editor, two screens wide: swipe for the other side"
+                fallback={<Enlargeable shot={content.hero} onEnlarge={enlarge} priority />}
+              >
+                <img
+                  src={content.hero.src}
+                  alt={content.hero.alt}
+                  width={content.hero.width}
+                  height={content.hero.height}
+                  fetchPriority="high"
+                  decoding="async"
+                  style={{ display: 'block', width: '100%', height: 'auto' }}
+                />
+              </PhoneSwipe>
+            }
             copy={<CurvedCopy heading={content.heading} body={content.body} />}
           />
 

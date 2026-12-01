@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import PhoneCrop from './PhoneCrop'
+import PhoneSwipe from './PhoneSwipe'
 import { TapToEnlarge } from './Lightbox'
 import { PHONE_ENLARGE_WIDTH, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import { CurvedCard, CurvedCopy, CurvedMedia } from './Curved'
@@ -283,14 +284,17 @@ function Showcase() {
   )
 
   if (isMobile) {
+    const alt = 'Meridial Explore in a browser: a grid of project cards with Best match, Language and Expertise filters'
+    // The window two screens wide to swipe across (`PhoneSwipe`), cut just inside its baked edge.
     return (
-      <PhoneWindow
-        src={media.explore}
-        alt="Meridial Explore in a browser: a grid of project cards with Best match, Language and Expertise filters"
-        aspect={MEDIA_ASPECT.explore}
-        crop={EXPLORE_PHONE_CROP}
-        lazy={false}
-      />
+      <PhoneSwipe
+        aspect={ratioOf(MEDIA_ASPECT.explore)}
+        crop={EXPLORE_SWIPE}
+        label="Explore, two screens wide: swipe for the other side"
+        fallback={<PhoneWindow src={media.explore} alt={alt} aspect={MEDIA_ASPECT.explore} crop={EXPLORE_PHONE_CROP} lazy={false} />}
+      >
+        <img src={media.explore} alt={alt} fetchPriority="high" decoding="async" style={{ display: 'block', width: '100%', height: 'auto' }} />
+      </PhoneSwipe>
     )
   }
 
@@ -416,6 +420,9 @@ function PhoneWindow({ src, alt, aspect, crop, lazy = true }: { src: string; alt
     </TapToEnlarge>
   )
 }
+
+/** Explore in the hero's swipe: the whole window, cut `SHOT_INSET` inside its baked edge (2456 × 1707). */
+const EXPLORE_SWIPE: PhoneCropRect = { x: SHOT_INSET / 2456, y: SHOT_INSET / 1707, w: 1 - (2 * SHOT_INSET) / 2456, h: 1 - (2 * SHOT_INSET) / 1707 }
 
 /** Explore on a phone, in the hero and its own card: the title, search, sort and two columns of projects. */
 const EXPLORE_PHONE_CROP: PhoneCropRect = { x: 0.075, y: 0.1, w: 0.6, h: 0.62 }

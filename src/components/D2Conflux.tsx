@@ -4,6 +4,7 @@ import { TapToEnlarge } from './Lightbox'
 import { PHONE_ENLARGE_WIDTH, type PhoneCropRect } from '../phoneCrop'
 import { ArrowClockwise, ArrowLeft, ArrowRight, DotsThreeVertical, Plus, SlidersHorizontal, Star, X } from '@phosphor-icons/react'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedPanel } from './Curved'
+import PhoneSwipe from './PhoneSwipe'
 import Reveal from './Reveal'
 import ScrubbableClip from './ScrubbableClip'
 import BuildCard from './conflux/BuildCard'
@@ -100,16 +101,14 @@ export default function D2Conflux() {
             bleed
             media={
               <Browser path="/" title="Optimizer">
-                <D2Still crop={{ x: 0.27, y: 0, w: 0.56, h: 0.63 }}>
-<SheetImg
-                  priority
-                  shot={{
-                    src: `${ASSET}/optimizer.jpg`,
-                    alt: 'The stat optimizer: Warlock picked, Health, Grenade and Class targets set, Getaway Artist as the exotic, and the top build opened to its armor, mods, tuning and masterwork cost',
-                    aspect: '3200 / 1800',
-                  }}
-                />
-</D2Still>
+                <PhoneSwipe
+                  aspect={16 / 9}
+                  dots="over"
+                  label="The optimizer, two screens wide: swipe for the other side"
+                  fallback={<D2Still crop={{ x: 0.27, y: 0, w: 0.56, h: 0.63 }}>{OPTIMIZER_SHOT}</D2Still>}
+                >
+                  {OPTIMIZER_SHOT}
+                </PhoneSwipe>
               </Browser>
             }
             copy={
@@ -575,6 +574,18 @@ function FitItemTiles({
     </div>
   )
 }
+
+/** The opener's capture, the page's hero. */
+const OPTIMIZER_SHOT = (
+  <SheetImg
+    priority
+    shot={{
+      src: `${ASSET}/optimizer.jpg`,
+      alt: 'The stat optimizer: Warlock picked, Health, Grenade and Class targets set, Getaway Artist as the exotic, and the top build opened to its armor, mods, tuning and masterwork cost',
+      aspect: '3200 / 1800',
+    }}
+  />
+)
 
 /**
  * A full-window capture (3200 × 1800) that, on a phone, shows `crop` of it filling the window

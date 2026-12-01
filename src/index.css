@@ -1030,3 +1030,17 @@ html:has(.showcase-lightbox[open]) {
     transition: none;
   }
 }
+
+/* The phone hero's swipe (`PhoneSwipe`, Nov 30 2026): no scrollbar, and its two dots in the
+   carousel's marks, on the page's ink under it (the cream token flips with the theme) or white over
+   a frame's foot. */
+.phone-swipe::-webkit-scrollbar {
+  display: none;
+}
+.phone-swipe-dots .wf-dot[aria-pressed='true'] .wf-dot-mark {
+  width: 24px;
+  opacity: 1;
+}
+.phone-swipe-dots[data-over] .wf-dot-mark {
+  background: #fff;
+}

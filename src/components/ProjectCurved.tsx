@@ -1,7 +1,8 @@
 import { type ComponentProps, type ReactNode } from 'react'
 import PhoneCrop from './PhoneCrop'
+import PhoneSwipe from './PhoneSwipe'
 import { TapToEnlarge } from './Lightbox'
-import { NO3Y_HERO_CROP, NO3Y_WINDOW_CROP, PHONE_ENLARGE_WIDTH, cropAspect, ratioOf, type PhoneCropRect } from '../phoneCrop'
+import { NO3Y_HERO_CROP, NO3Y_HERO_SWIPE, NO3Y_WINDOW_CROP, PHONE_ENLARGE_WIDTH, cropAspect, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import SidebarPlayground from './No3ySidebar'
 import ArtGallery from './ArtGallery'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedMedia, CurvedPanel } from './Curved'
@@ -493,23 +494,36 @@ export default function ProjectCurved({ project }: { project: Project }) {
   const { sheet, showcase, hero } = landing
   const facts = sheet?.facts ?? []
   const links = [...(hero.cta ? [{ label: hero.cta.label, href: hero.cta.href }] : []), ...(hero.links ?? [])]
-  const openerMedia = isNo3y ? (
-    // On a phone the window fills the card (`PhoneCrop`), and a tap opens the whole picture.
-    <TapToEnlarge image={{ src: NO3Y_STORY_HERO.src, alt: NO3Y_STORY_HERO.alt, naturalWidth: PHONE_ENLARGE_WIDTH }}>
-    <PhoneCrop crop={NO3Y_HERO_CROP} aspect={16 / 9}>
+  const no3yHero = (sizes: string) => (
     <img
       src={NO3Y_STORY_HERO.src}
       srcSet={NO3Y_STORY_HERO.srcSet}
       // Eager, so the browser can't size it by its box: the column's width (CURVED_MAX's 1280 cap).
-      sizes="(max-width: 900px) 100vw, 1280px"
+      sizes={sizes}
       alt={NO3Y_STORY_HERO.alt}
       loading="eager"
       fetchPriority="high"
       decoding="async"
       style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: NO3Y_STORY_HERO.aspect }}
     />
-    </PhoneCrop>
-    </TapToEnlarge>
+  )
+  const openerMedia = isNo3y ? (
+    // On a phone the window runs two screens wide to swipe across (`PhoneSwipe`), or with the switch
+    // off fills the card (`PhoneCrop`) and a tap opens the whole picture.
+    <PhoneSwipe
+      aspect={16 / 9}
+      crop={NO3Y_HERO_SWIPE}
+      label="The new agent screen, two screens wide: swipe for the other side"
+      fallback={
+        <TapToEnlarge image={{ src: NO3Y_STORY_HERO.src, alt: NO3Y_STORY_HERO.alt, naturalWidth: PHONE_ENLARGE_WIDTH }}>
+          <PhoneCrop crop={NO3Y_HERO_CROP} aspect={16 / 9}>
+            {no3yHero('(max-width: 900px) 100vw, 1280px')}
+          </PhoneCrop>
+        </TapToEnlarge>
+      }
+    >
+      {no3yHero('260vw')}
+    </PhoneSwipe>
   ) : hero.video ? (
     <HeroVideo video={hero.video} maxWidth={hero.shotWidth ?? 1272} radius="0px" style={{ width: '100%' }} />
   ) : hero.shot ? (
