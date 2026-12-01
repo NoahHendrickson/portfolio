@@ -889,7 +889,6 @@ html:has(.showcase-lightbox[open]) {
   background: rgb(0 0 0 / 0.64);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
   backdrop-filter: blur(50px);
-  -webkit-backdrop-filter: blur(50px);
 }
 [data-kit-composer] [data-chat-composer-main-surface] {
   background: rgb(255 255 255 / 0.08);
