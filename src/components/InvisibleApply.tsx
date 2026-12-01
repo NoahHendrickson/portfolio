@@ -1,8 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import PhoneCrop from './PhoneCrop'
 import PhoneSwipe from './PhoneSwipe'
-import { TapToEnlarge } from './Lightbox'
-import { PHONE_ENLARGE_WIDTH, ratioOf, type PhoneCropRect } from '../phoneCrop'
+import { ratioOf, type PhoneCropRect } from '../phoneCrop'
 import { CurvedCard, CurvedCopy, CurvedMedia } from './Curved'
 import Reveal from './Reveal'
 import { SheetImg, SheetIntro, SheetPage } from './Sheet'
@@ -401,12 +400,10 @@ function MediaPanel({ src, alt, aspect, phoneCrop }: { src: string; alt: string;
 
 /**
  * On a phone a window drops the plate and shows `crop` of its capture edge to edge in the card
- * (`PhoneCrop`; each set off its own screen so what the copy talks about stays in), and a tap opens
- * the whole capture in the lightbox.
+ * (`PhoneCrop`; each set off its own screen so what the copy talks about stays in).
  */
 function PhoneWindow({ src, alt, aspect, crop, lazy = true }: { src: string; alt: string; aspect: string; crop: PhoneCropRect; lazy?: boolean }) {
   return (
-    <TapToEnlarge image={{ src, alt, naturalWidth: PHONE_ENLARGE_WIDTH }}>
       <PhoneCrop crop={crop} aspect={ratioOf(aspect)}>
         <img
           src={src}
@@ -417,7 +414,6 @@ function PhoneWindow({ src, alt, aspect, crop, lazy = true }: { src: string; alt
           style={{ display: 'block', width: '100%', height: 'auto' }}
         />
       </PhoneCrop>
-    </TapToEnlarge>
   )
 }
 

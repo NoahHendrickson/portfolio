@@ -1,7 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import PhoneCrop from './PhoneCrop'
-import { TapToEnlarge } from './Lightbox'
-import { PHONE_ENLARGE_WIDTH, type PhoneCropRect } from '../phoneCrop'
+import { type PhoneCropRect } from '../phoneCrop'
 import { ArrowClockwise, ArrowLeft, ArrowRight, DotsThreeVertical, Plus, SlidersHorizontal, Star, X } from '@phosphor-icons/react'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedPanel } from './Curved'
 import PhoneSwipe from './PhoneSwipe'
@@ -589,17 +588,13 @@ const OPTIMIZER_SHOT = (
 
 /**
  * A full-window capture (3200 × 1800) that, on a phone, shows `crop` of it filling the window
- * (`PhoneCrop`, each set off its own page so the part it's about stays in) and opens whole in the
- * lightbox on a tap. A desktop shows it as it is.
+ * (`PhoneCrop`, each set off its own page so the part it's about stays in). A desktop shows it as it is.
  */
-function D2Still({ crop, children }: { crop: PhoneCropRect; children: ReactElement<{ shot: { src: string; alt: string } }> }) {
-  const { src, alt } = children.props.shot
+function D2Still({ crop, children }: { crop: PhoneCropRect; children: ReactNode }) {
   return (
-    <TapToEnlarge image={{ src, alt, naturalWidth: PHONE_ENLARGE_WIDTH }}>
-      <PhoneCrop crop={crop} aspect={16 / 9}>
-        {children}
-      </PhoneCrop>
-    </TapToEnlarge>
+    <PhoneCrop crop={crop} aspect={16 / 9}>
+      {children}
+    </PhoneCrop>
   )
 }
 

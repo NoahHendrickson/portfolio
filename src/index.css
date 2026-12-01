@@ -154,28 +154,6 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-.showcase-image {
-  transition: transform 220ms ease, box-shadow 220ms ease;
-}
-
-.showcase-image:hover {
-  transform: translateY(-4px);
-}
-
-.showcase-image:focus-visible {
-  outline: 3px solid var(--color-bg-cream);
-  outline-offset: 6px;
-}
-
-.showcase-lightbox::backdrop {
-  background: rgba(15, 14, 14, 0.88);
-  backdrop-filter: blur(12px);
-}
-
-html:has(.showcase-lightbox[open]) {
-  overflow: hidden;
-}
-
 /* A showcase clip's scrubber (`ScrubbableClip`, on Crisp and D2 Conflux): a hairline along the clip's
    foot that thickens and grows a thumb on hover, focus or drag. The native
    range sits invisibly over a 32px strip and takes the input, so dragging,
@@ -245,16 +223,6 @@ html:has(.showcase-lightbox[open]) {
   }
   .clip-scrubber-thumb {
     transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .showcase-image {
-    transition: none;
-  }
-
-  .showcase-image:hover {
-    transform: none;
   }
 }
 

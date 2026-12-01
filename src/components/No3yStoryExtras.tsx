@@ -13,7 +13,6 @@ import { Runs } from './ProjectIntro'
 import type { Prose } from '../data/projects'
 import { getTheme, subscribeToTheme } from '../theme'
 import { KIT_BORDER, KIT_BREAKOUT, KIT_TILE } from '../kitTile'
-import { TapToEnlarge, type LightboxImage } from './Lightbox'
 
 export type WorkflowFeature = {
   id: string
@@ -33,8 +32,6 @@ export type ComposerStateItem = {
   id: string
   label: string
   media: ReactNode
-  /** On touch and phone widths the shot opens in the lightbox at its 1x size (`TapToEnlarge`). */
-  enlarge?: LightboxImage
 }
 
 /**
@@ -806,9 +803,7 @@ function ComposerTile({
   const caption = (
     <figcaption style={{ ...type['label-m'], color: color.text.primary, lineHeight: LEADING, minWidth: 0 }}>{item.label}</figcaption>
   )
-  // On a touch screen (a tablet: phones don't show the section) a tap opens a shot at its own size.
-  const media = item.enlarge ? <TapToEnlarge image={item.enlarge}>{item.media}</TapToEnlarge> : item.media
-  const shot = <div style={{ width: shotWidth ?? '100%', maxWidth: '100%', alignSelf: beside ? 'end' : 'center', marginTop: beside ? undefined : 'auto' }}>{media}</div>
+  const shot = <div style={{ width: shotWidth ?? '100%', maxWidth: '100%', alignSelf: beside ? 'end' : 'center', marginTop: beside ? undefined : 'auto' }}>{item.media}</div>
   return (
     <figure
       // The tile is the app's dark panel in either page theme, so its copy reads the dark tokens.

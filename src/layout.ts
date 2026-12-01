@@ -183,7 +183,7 @@ export const HOME_LAYOUT: 'featured' | 'bento' = 'featured'
 /**
  * How a project page's hero shows on a phone (Nov 30 2026, on trial): on, the whole picture runs
  * two screens wide in a sideways scroller that snaps between its left and right halves
- * (`PhoneSwipe`); off, the hand-set crop that fills one screen (`PhoneCrop`), a tap from the lightbox.
+ * (`PhoneSwipe`); off, the hand-set crop that fills one screen (`PhoneCrop`).
  */
 export const PHONE_HERO_SWIPE = true
 

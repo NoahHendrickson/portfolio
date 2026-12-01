@@ -58,6 +58,3 @@ export const NO3Y_WINDOW_CROP: PhoneCropRect = bandAround({ x: 0.116, y: 0.062, 
 export const NO3Y_HERO_CROP: PhoneCropRect = bandAround({ x: 0.122, y: 0.069, w: 0.756, h: 0.863 }, 16 / 9)
 /** The same window two screens wide, in the hero's swipe (`PhoneSwipe`). */
 export const NO3Y_HERO_SWIPE: PhoneCropRect = bandAround({ x: 0.122, y: 0.069, w: 0.756, h: 0.863 }, 16 / 9, 2)
-
-/** A wide mockup's width in the phone lightbox (`TapToEnlarge`): about a laptop's view of it, to pan. */
-export const PHONE_ENLARGE_WIDTH = 1100

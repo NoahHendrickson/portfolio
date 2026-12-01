@@ -1,7 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import PhoneCrop from './PhoneCrop'
 import PhoneSwipe from './PhoneSwipe'
-import { TapToEnlarge } from './Lightbox'
 import type { PhoneCropRect } from '../phoneCrop'
 import { ChartLineUp, DeviceMobile, Lightning, type Icon } from '@phosphor-icons/react'
 import Reveal from './Reveal'
@@ -22,8 +21,8 @@ import { isUnlocked } from '../workGate'
   the process's four steps and the key findings stand apart as cards of their own
   under the media they sit beside, and the process is split into two cards, its first half under the
   research board and its second under the journey map it describes.
-  After the design, three copy-only cards (no media yet): the design system,
-  the product copy (over a row of its three principles) and the taxonomy.
+  After the design, one copy-only card (no media yet) in three parts: the design
+  system, the product copy and the taxonomy.
 
   The page is the site's like every other, but what it shows takes its
   colour from the product it describes — Meridial's pale-blue panel, white
@@ -217,44 +216,19 @@ export default function InvisibleOnboarding() {
 
           <div id="design-system">
             <Reveal>
-              <CopyPanel>
-                <CurvedCopy
+              {/* One card, three parts: the design system, the product copy and the taxonomy. */}
+              <CopyPanel gap={space['3xl']}>
+                <CopyPart
                   heading="Owning the design system"
-                  body={[
-                    'I owned Meridial’s design system. I also worked with marketing on the brand, so I knew what it needed to feel like, and the product had to carry it as well as the marketing site did.',
-                    'I built the system on shadcn/ui. Our engineers already knew the components, and the brand came through in how we themed them, so the product and the marketing site read as one thing.',
-                  ]}
+                  body="We used shadcn for our component library. I created and managed Meridial’s design system and component library in Figma and contributed to the Storybook as well. I worked with marketing on the brand, and carried that design language into the product."
                 />
-              </CopyPanel>
-            </Reveal>
-          </div>
-
-          <div id="copy" style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
-            <Reveal>
-              <CopyPanel>
-                <CurvedCopy
+                <CopyPart
                   heading="Writing the product copy"
-                  body={[
-                    'I worked with product marketing on the copy across the flow. Some of the old copy set the wrong expectations, especially around verification, so we went through it screen by screen.',
-                    'We held every line to three things.',
-                  ]}
+                  body="I worked with product marketing on the copy across the flow. Some of the old copy set the wrong expectations, especially around verification, so we went through it screen by screen. We needed to get rid of internal jargon that had crept its way into the product."
                 />
-              </CopyPanel>
-            </Reveal>
-            <Reveal>
-              <Principles />
-            </Reveal>
-          </div>
-
-          <div id="taxonomy">
-            <Reveal>
-              <CopyPanel>
-                <CurvedCopy
+                <CopyPart
                   heading="Taxonomy"
-                  body={[
-                    'I also helped with the product’s taxonomy: the names we use for things. When the same thing goes by different names on different screens, people can’t tell whether it’s the same thing.',
-                    'Agreeing on one set of terms kept our messaging to users clear, in the product and in what marketing sent them.',
-                  ]}
+                  body="I worked closely with leadership, Eng and PMs to make sure our taxonomy was as simple and familiar as it could be. This was particularly challenging due to some constraints to remain legal and compliant. We worked with independent contractors during the huge boom of AI training projects. To people, this feels like applying to a job (no matter if you were engaging with us or our competitors) but we could not compliantly use those words. So it was a real challenge choosing the correct taxonomy to not confuse or deter people."
                 />
               </CopyPanel>
             </Reveal>
@@ -402,11 +376,10 @@ const enter = (name: 'rise' | 'pop', delay: number): CSSProperties => ({
  */
 /**
  * On a phone the prototype screens show their form (the right of the window, where both steps keep
- * it) filling the width, top to the Next button; a tap on the hero opens the whole window.
+ * it) filling the width, top to the Next button.
  */
 const PROTOTYPE_PHONE_CROP: PhoneCropRect = { x: 0.4, y: 0, w: 0.58, h: 0.96 }
 const PROTOTYPE_RATIO = 1620 / 1089
-const PROTOTYPE_ENLARGE = 900
 
 function Showcase() {
   const isMobile = useIsMobile()
@@ -423,11 +396,9 @@ function Showcase() {
             pad={8}
             label="The profile step, two screens wide: swipe for the form"
             fallback={
-              <TapToEnlarge image={{ src: media.prototypeProfile, alt: SHOWCASE_ALT.profile, naturalWidth: PROTOTYPE_ENLARGE }}>
                 <PhoneCrop crop={PROTOTYPE_PHONE_CROP} aspect={PROTOTYPE_RATIO}>
                   <img src={media.prototypeProfile} alt={SHOWCASE_ALT.profile} style={{ display: 'block', width: '100%', aspectRatio: PROTOTYPE_ASPECT }} />
                 </PhoneCrop>
-              </TapToEnlarge>
             }
           >
             <BrowserWindow src={media.prototypeProfile} alt={SHOWCASE_ALT.profile} />
@@ -666,7 +637,7 @@ function PrototypeViewer() {
           position: 'relative',
           overflow: 'hidden',
           background: PLATE,
-          padding: isMobile ? '20px 12px 12px' : '32px 32px 40px',
+          padding: isMobile ? '20px 0 12px' : '32px 32px 40px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -716,99 +687,103 @@ function PrototypeViewer() {
         </div>
 
         {/* On the pale plate at every theme, so it sets the product's ink. */}
-        <figcaption style={{ fontSize: '14px', lineHeight: LEADING, color: MERIDIAL.body, textAlign: 'center' }}>
+        <figcaption style={{ fontSize: '14px', lineHeight: LEADING, color: MERIDIAL.body, textAlign: 'center', padding: isMobile ? '0 12px' : 0 }}>
           {screens[current].caption}
         </figcaption>
 
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            maxWidth: `${PROTOTYPE_MAX}px`,
-            borderRadius: radius.lg,
-            overflow: 'hidden',
-            background: MERIDIAL.canvas,
-            boxShadow: WINDOW_SHADOW,
-          }}
-        >
-          {/* On a phone both steps show their form, cropped alike so the toggle swaps in place. */}
-          <PhoneCrop crop={PROTOTYPE_PHONE_CROP} aspect={PROTOTYPE_RATIO}>
-          <div style={{ display: 'grid' }}>
-          {screens.map((screen, index) => (
-            <img
-              key={screen.src}
-              src={screen.src}
-              alt={screen.alt}
-              loading="lazy"
-              decoding="async"
-              aria-hidden={current !== index}
-              style={{
-                gridArea: '1 / 1',
-                display: 'block',
-                width: '100%',
-                aspectRatio: PROTOTYPE_ASPECT,
-                opacity: current === index ? 1 : 0,
-                transition: 'opacity 280ms ease',
-              }}
-            />
-          ))}
-          </div>
-          </PhoneCrop>
+        {/* On a phone the window runs two screens wide in the heroes' swipe (`PhoneSwipe`), sliding over
+            the plate, which holds still; the toggle still swaps the step in place. Its dots sit on the
+            pale plate, so they take the light theme's ink. */}
+        <div data-theme="light" style={{ width: '100%', color: 'inherit' }}>
+          <PhoneSwipe
+            pad={8}
+            label="The prototype step, two screens wide: swipe for the other side"
+            fallback={
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <PrototypeWindow screens={screens} current={current} crop />
+              </div>
+            }
+          >
+            <PrototypeWindow screens={screens} current={current} />
+          </PhoneSwipe>
         </div>
       </div>
     </figure>
   )
 }
 
+/** The prototype's window: both screens in one grid cell, cross-fading to the `current` one. */
+function PrototypeWindow({
+  screens,
+  current,
+  crop = false,
+}: {
+  screens: { src: string; alt: string }[]
+  current: number
+  /** On a phone with the swipe off, both steps show their form, cropped alike so the toggle swaps in place. */
+  crop?: boolean
+}) {
+  const images = (
+    <div style={{ display: 'grid' }}>
+      {screens.map((screen, index) => (
+        <img
+          key={screen.src}
+          src={screen.src}
+          alt={screen.alt}
+          loading="lazy"
+          decoding="async"
+          aria-hidden={current !== index}
+          style={{
+            gridArea: '1 / 1',
+            display: 'block',
+            width: '100%',
+            aspectRatio: PROTOTYPE_ASPECT,
+            opacity: current === index ? 1 : 0,
+            transition: 'opacity 280ms ease',
+          }}
+        />
+      ))}
+    </div>
+  )
+  return (
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        maxWidth: `${PROTOTYPE_MAX}px`,
+        borderRadius: radius.lg,
+        overflow: 'hidden',
+        background: MERIDIAL.canvas,
+        boxShadow: WINDOW_SHADOW,
+      }}
+    >
+      {crop ? (
+        <PhoneCrop crop={PROTOTYPE_PHONE_CROP} aspect={PROTOTYPE_RATIO}>
+          {images}
+        </PhoneCrop>
+      ) : (
+        images
+      )}
+    </div>
+  )
+}
+
 /** A section with no media yet: its copy on a plain card. */
-function CopyPanel({ children }: { children: ReactNode }) {
+function CopyPanel({ children, gap = space.xl }: { children: ReactNode; gap?: string }) {
   const isMobile = useIsMobile()
   return (
-    <CurvedPanel style={{ padding: curvedInset(isMobile), display: 'flex', flexDirection: 'column', gap: space.xl }}>
+    <CurvedPanel style={{ padding: curvedInset(isMobile), display: 'flex', flexDirection: 'column', gap }}>
       {children}
     </CurvedPanel>
   )
 }
 
-/** What the product copy was held to, a row of cards under its section (stacked on a phone). */
-function Principles() {
-  const isMobile = useIsMobile()
-  const principles = [
-    {
-      title: 'Welcoming',
-      body: 'People were signing up to work with us. The copy should make them feel invited in, not screened out.',
-    },
-    {
-      title: 'Truthful',
-      body: 'Say what each step asks for and why, so nothing comes out of nowhere.',
-    },
-    {
-      title: 'Compliant',
-      body: 'Verification asks for ID and proof of address, so the copy around it was checked with Legal and Compliance.',
-    },
-  ]
+/** One part of a copy card that holds several: its heading over its paragraph. */
+function CopyPart({ heading, body }: { heading: string; body: string }) {
   return (
-    <ul
-      style={{
-        margin: 0,
-        padding: 0,
-        listStyle: 'none',
-        display: 'grid',
-        gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(3, minmax(0, 1fr))',
-        gap: isMobile ? space.md : space.xl,
-      }}
-    >
-      {principles.map(({ title, body }) => (
-        <CurvedPanel
-          as="li"
-          key={title}
-          style={{ padding: curvedInset(isMobile), display: 'flex', flexDirection: 'column', gap: space.md }}
-        >
-          <span style={{ ...SHEET_HEADING, fontSize: '18px', color: MERIDIAL.accent }}>{title}</span>
-          <span style={{ ...SHEET_BODY, fontSize: CURVED_BODY_SIZE, color: TEXT_SOFT }}>{body}</span>
-        </CurvedPanel>
-      ))}
-    </ul>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
+      <CurvedCopy heading={heading} body={body} />
+    </div>
   )
 }
 

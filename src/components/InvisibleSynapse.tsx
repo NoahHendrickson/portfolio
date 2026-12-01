@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import PhoneCrop from './PhoneCrop'
 import PhoneSwipe from './PhoneSwipe'
-import { TapToEnlarge } from './Lightbox'
-import { PHONE_ENLARGE_WIDTH, bandAround, type PhoneCropRect } from '../phoneCrop'
+import { bandAround, type PhoneCropRect } from '../phoneCrop'
 import { CurvedCard, CurvedCopy } from './Curved'
 import Reveal from './Reveal'
 import { SheetImg, SheetIntro, SheetPage } from './Sheet'
@@ -106,8 +105,7 @@ export default function InvisibleSynapse() {
                 backdrop={<img src={media.blueprintPlate} alt="" decoding="async" style={{ display: 'block', width: '100%', height: 'auto' }} />}
                 label="The two task windows, one to a screen: swipe for the other"
                 fallback={
-                <TapToEnlarge image={{ src: media.blueprint, alt: BLUEPRINT_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
-                  {isMobile ? (
+                  isMobile ? (
                     // A phone stacks the two windows, each cropped off the picture to fill the width.
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
                       {BLUEPRINT_WINDOWS.map((crop, i) => (
@@ -118,8 +116,7 @@ export default function InvisibleSynapse() {
                     </div>
                   ) : (
                     <SheetImg priority shot={{ src: media.blueprint, alt: BLUEPRINT_ALT, aspect: '1328 / 586' }} />
-                  )}
-                </TapToEnlarge>
+                  )
                 }
               >
                 <div style={{ position: 'relative' }}>
@@ -155,7 +152,6 @@ export default function InvisibleSynapse() {
             <CurvedCard
               bleed
               media={
-                <TapToEnlarge image={{ src: media.library, alt: LIBRARY_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
                 <PhoneCrop crop={LIBRARY_PHONE_CROP} aspect={(2554 - 2 * LIBRARY_INSET) / (1682 - 2 * LIBRARY_INSET)}>
                 <InsetImg
                   src={media.library}
@@ -165,7 +161,6 @@ export default function InvisibleSynapse() {
                   inset={LIBRARY_INSET}
                 />
                 </PhoneCrop>
-                </TapToEnlarge>
               }
               copy={
                 <CurvedCopy

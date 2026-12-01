@@ -1,7 +1,5 @@
 import Reveal from './Reveal'
 import PhoneCrop, { PhoneBleed } from './PhoneCrop'
-import { TapToEnlarge } from './Lightbox'
-import { PHONE_ENLARGE_WIDTH } from '../phoneCrop'
 import { SheetClip, SheetImg, SheetIntro, SheetPage } from './Sheet'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { CURVED_BODY_SIZE, sheetGap } from '../sheetStyle'
@@ -99,9 +97,8 @@ export default function CinnabarSans() {
         <div aria-hidden style={{ height: gap }} />
         <Reveal>
           <div style={bleed(STUDIO_BAND)}>
-            {/* On a phone, the set line and its kerning values fill the band; a tap opens the whole window. */}
+            {/* On a phone, the set line and its kerning values fill the band. */}
             <PhoneBleed>
-            <TapToEnlarge image={{ src: `${ASSET}/studio-kern.webp`, alt: KERN_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
             <PhoneCrop crop={{ x: 0.16, y: 0, w: 0.63, h: 1 }} aspect={3200 / 2000}>
             <SheetImg
               shot={{
@@ -111,7 +108,6 @@ export default function CinnabarSans() {
               }}
             />
             </PhoneCrop>
-            </TapToEnlarge>
             </PhoneBleed>
           </div>
         </Reveal>

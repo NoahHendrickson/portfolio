@@ -359,7 +359,7 @@ export type GalleryImage = {
   height: number
 }
 
-/** A gallery card: a still that opens in the lightbox, or a looping clip that plays in place. */
+/** A gallery card: a still, or a looping clip that plays in place. */
 export type ShowcaseCard = {
   heading: string
   body: string

@@ -1,8 +1,7 @@
 import { type ComponentProps, type ReactNode } from 'react'
 import PhoneCrop from './PhoneCrop'
 import PhoneSwipe from './PhoneSwipe'
-import { TapToEnlarge } from './Lightbox'
-import { NO3Y_HERO_CROP, NO3Y_WINDOW_CROP, PHONE_ENLARGE_WIDTH, ratioOf, type PhoneCropRect } from '../phoneCrop'
+import { NO3Y_HERO_CROP, NO3Y_WINDOW_CROP, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import SidebarPlayground from './No3ySidebar'
 import ArtGallery from './ArtGallery'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedMedia, CurvedPanel } from './Curved'
@@ -247,14 +246,6 @@ const NO3Y_HERO_LAYERS = {
 /** A composer close-up's srcSet: its 1020 and 1360 cuts and the 2040 (3x) bake, drawn 680 wide. */
 const composerCuts = (name: string) =>
   `/work/no3y-code/composer/${name}-1020.webp 1020w, /work/no3y-code/composer/${name}-1360.webp 1360w, /work/no3y-code/composer/${name}.webp 2040w`
-/** The lightbox's copy of a close-up (`TapToEnlarge`, touch only): the 3x bake at its 1x 680. */
-const composerEnlarge = (shot: { src: string; alt: string; aspect: string }) => ({
-  src: shot.src,
-  alt: shot.alt,
-  width: 2040,
-  height: Number(shot.aspect.split('/')[1]) * 3,
-  naturalWidth: 680,
-})
 const composerShot = (name: string, alt: string, height: number) => ({
   src: `/work/no3y-code/composer/${name}.webp`,
   srcSet: composerCuts(name),
@@ -366,43 +357,36 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
           id: 'background',
           label: 'Background work',
           media: <Img shot={NO3Y_COMPOSER.background} />,
-          enlarge: composerEnlarge(NO3Y_COMPOSER.background),
         },
         {
           id: 'queue',
           label: 'Queue & steer',
           media: <Img shot={NO3Y_COMPOSER.queue} />,
-          enlarge: composerEnlarge(NO3Y_COMPOSER.queue),
         },
         {
           id: 'model',
           label: 'Model & reasoning',
           media: <Img shot={NO3Y_COMPOSER.model} />,
-          enlarge: composerEnlarge(NO3Y_COMPOSER.model),
         },
         {
           id: 'usage',
           label: 'Usage limits',
           media: <Img shot={NO3Y_COMPOSER.usage} />,
-          enlarge: composerEnlarge(NO3Y_COMPOSER.usage),
         },
         {
           id: 'question',
           label: 'Agent questions',
           media: <Img shot={NO3Y_COMPOSER.question} />,
-          enlarge: composerEnlarge(NO3Y_COMPOSER.question),
         },
         {
           id: 'pull-requests',
           label: 'Pull requests',
           media: <Img shot={NO3Y_COMPOSER.pullRequests} />,
-          enlarge: composerEnlarge(NO3Y_COMPOSER.pullRequests),
         },
         {
           id: 'dictation',
           label: 'Local dictation',
           media: <Img shot={NO3Y_COMPOSER.dictation} />,
-          enlarge: composerEnlarge(NO3Y_COMPOSER.dictation),
         },
       ]
 
@@ -485,11 +469,9 @@ export default function ProjectCurved({ project }: { project: Project }) {
       backdrop={<img src={NO3Y_HERO_LAYERS.wall} alt="" decoding="async" style={{ display: 'block', width: '100%', height: '100%' }} />}
       label="The new agent screen, two screens wide: swipe for the other side"
       fallback={
-        <TapToEnlarge image={{ src: NO3Y_STORY_HERO.src, alt: NO3Y_STORY_HERO.alt, naturalWidth: PHONE_ENLARGE_WIDTH }}>
           <PhoneCrop crop={NO3Y_HERO_CROP} aspect={16 / 9}>
             {no3yHero('(max-width: 900px) 100vw, 1280px')}
           </PhoneCrop>
-        </TapToEnlarge>
       }
     >
       <img

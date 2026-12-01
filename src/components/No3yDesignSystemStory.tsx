@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
-import { TapToEnlarge } from './Lightbox'
 import { NO3Y_HERO_CROP } from '../phoneCrop'
 import CompareSlider from './CompareSlider'
 import { CurvedBlocks, CurvedCard, CurvedCopy, CurvedThemed } from './Curved'
@@ -238,15 +237,8 @@ function KitTileBox({ tile, pad, scale }: { tile: KitTile; pad?: number; scale?:
       {tile.story?.map((piece) => (
         <KitLiveStory key={piece.name} name={piece.name} label={piece.label ?? tile.label ?? piece.name} panel={piece.panel} scale={scale ?? piece.scale} />
       ))}
-      {/* On touch a picture tile opens in the lightbox at its 1x size, its UI text being ~7px on a phone. */}
       {tile.pieces?.map((piece) => (
-        <TapToEnlarge
-          key={piece.id}
-          image={{ src: `${KIT_DIR}/${piece.id}.webp`, alt: piece.alt, naturalWidth: piece.w }}
-          style={{ width: 'auto', maxWidth: '100%' }}
-        >
-          <KitImg piece={piece} />
-        </TapToEnlarge>
+        <KitImg key={piece.id} piece={piece} />
       ))}
     </div>
   )
