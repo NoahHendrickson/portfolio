@@ -10,9 +10,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { nearestDot } from '../carouselDots'
 import { CURVED_INNER, LEADING, SHEET_BODY, SHEET_HEADING, TEXT_SOFT, curvedInset, toParagraphs } from '../sheetStyle'
 import { Runs } from './ProjectIntro'
-import type { LandingVideo, Prose } from '../data/projects'
-import { SheetClip } from './Sheet'
-import { IPhoneFrame } from './IPhoneFrame'
+import type { Prose } from '../data/projects'
 import { getTheme, subscribeToTheme } from '../theme'
 import { KIT_BORDER, KIT_BREAKOUT, KIT_TILE } from '../kitTile'
 import { TapToEnlarge, type LightboxImage } from './Lightbox'
@@ -921,79 +919,3 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
   )
 }
 
-export type PhoneScreen = {
-  id: string
-  label: string
-  caption: string
-  /** A full iPhone screenshot (1206 × 2622 at 3x), with a half-width cut beside it. */
-  src: string
-  srcHalf: string
-  alt: string
-  /** A screen recording in place of the still (the still's `src` is then unused). */
-  video?: LandingVideo
-}
-
-/** The phones' widest, so the pair stays a calm size on a big screen; a phone stands one a little narrower. */
-const PHONE_MAX = 300
-const PHONE_MAX_MOBILE = 280
-
-/**
- * "On your phone" (Nov 26 2026): the iPhone app's thread screen and its model picker, captured off
- * a simulator build of the capture checkout paired to the offline mock studio (scene `ios-thread`).
- * Since Nov 30 2026 (the user's ask, for higher fidelity) each screen sits in a drawn iPhone Pro body
- * (`IPhoneFrame`: the rail, the black border, the Dynamic Island, the buttons and a soft shadow) on a
- * tinted stage inside the card, side by side (one column on a phone), with its label and caption
- * centred under it. A screen can be a recording (the model picker, in place of its two stills).
- */
-export function PhoneShowcase({ screens }: { screens: PhoneScreen[] }) {
-  const isMobile = useIsMobile()
-  if (screens.length === 0) return null
-  const phoneMax = isMobile ? PHONE_MAX_MOBILE : PHONE_MAX
-  return (
-    <SoloCard style={{ display: 'flex', flexDirection: 'column', gap: space['2xl'] }}>
-        <CurvedCopy
-          heading="On your phone"
-          body="The iPhone app carries the same threads. The pills over the composer show the pull request and the subagents at a glance, follow-ups queue while the agent works, and the model and its reasoning are one sheet away."
-        />
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : `repeat(${screens.length}, minmax(0, ${phoneMax}px))`,
-            justifyContent: 'center',
-            justifyItems: 'center',
-            columnGap: 'clamp(40px, 7vw, 96px)',
-            rowGap: space['3xl'],
-            padding: isMobile ? '32px 20px 28px' : '64px 48px 48px',
-            borderRadius: CURVED_INNER,
-            background: 'var(--color-bg-tint)',
-          }}
-        >
-          {screens.map((screen) => (
-            <figure key={screen.id} style={{ margin: 0, width: '100%', maxWidth: phoneMax, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: space.xl }}>
-              <IPhoneFrame>
-                {screen.video ? (
-                  <SheetClip video={screen.video} />
-                ) : (
-                  <img
-                    src={screen.src}
-                    srcSet={`${screen.srcHalf} 603w, ${screen.src} 1206w`}
-                    sizes={`auto, (max-width: 700px) 80vw, ${phoneMax}px`}
-                    alt={screen.alt}
-                    width={1206}
-                    height={2622}
-                    loading="lazy"
-                    decoding="async"
-                    style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                )}
-              </IPhoneFrame>
-              <figcaption style={{ display: 'flex', flexDirection: 'column', gap: 3, textAlign: 'center', maxWidth: 280 }}>
-                <span style={{ ...type['label-m'], color: color.text.primary, lineHeight: LEADING }}>{screen.label}</span>
-                <span style={{ ...type['body-s'], color: TEXT_SOFT, lineHeight: LEADING }}>{screen.caption}</span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-    </SoloCard>
-  )
-}

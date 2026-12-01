@@ -9,7 +9,7 @@ import { CurvedCard, CurvedCopy, CurvedFacts, CurvedMedia, CurvedPanel } from '.
 import CompareSlider from './CompareSlider'
 import HeroVideo from './HeroVideo'
 import No3yDesignSystemStory from './No3yDesignSystemStory'
-import { ComposerShowcase, ParallelWorkflowCard, PhoneShowcase, WorkflowCarousel, type ComposerStateItem, type PhoneScreen, type WorkflowFeature } from './No3yStoryExtras'
+import { ComposerShowcase, ParallelWorkflowCard, WorkflowCarousel, type ComposerStateItem, type WorkflowFeature } from './No3yStoryExtras'
 import Reveal from './Reveal'
 import { SheetClip, SheetImg, SheetIntro, SheetPage } from './Sheet'
 import { space } from '../design-system/tokens'
@@ -313,44 +313,6 @@ const NO3Y_COMPOSER = {
   ),
 }
 
-/** The iPhone app (Nov 26 2026), off a simulator build of the capture checkout (custom 25984b41b7)
-    paired to the offline mock studio's server, scene `ios-thread`: lumen's working checkout thread
-    with its #412 pill, two subagents and a queued follow-up, then a recording of the model picker
-    (Opus 5.5 picked, its effort raised to High; `ios/model-take.sh` in the capture folder), which
-    replaced the picker's and the slider's stills the same day. Files in `public/work/no3y-code/ios/`. */
-const IOS_DIR = '/work/no3y-code/ios'
-const phone = (id: string, label: string, caption: string, alt: string): PhoneScreen => ({
-  id,
-  label,
-  caption,
-  alt,
-  src: `${IOS_DIR}/${id}.webp`,
-  srcHalf: `${IOS_DIR}/${id}-603.webp`,
-})
-const NO3Y_IOS: PhoneScreen[] = [
-  phone(
-    'thread',
-    'A thread in flight',
-    'The pull request and the subagents sit over the composer, and a follow-up waits its turn in the queue.',
-    'The iPhone app in the Migrate checkout to server actions thread: the agent working on the checkout suite, the green #412 pill and a 2 subagents pill over the composer, and a Queued card holding "once it\'s green, split out the stripe step", with Fable 5.1 High and a stop button in the composer',
-  ),
-  {
-    ...phone(
-      'model-picker',
-      'Model & reasoning',
-      'Pick from your favorite models, then set the effort right in the model’s row.',
-      'The model sheet rising over the thread from the composer’s Fable 5.1 High chip: Opus 5.5 picked from the favorites, its effort chip turned into a slider and moved from Medium to High, saved, and the sheet closed, the composer now reading Opus 5.5 High',
-    ),
-    video: {
-      src: `${IOS_DIR}/model-picker.mp4`,
-      hevc: `${IOS_DIR}/model-picker-hevc.mp4`,
-      poster: `${IOS_DIR}/model-picker-poster.jpg`,
-      alt: 'The model sheet rising over the thread from the composer’s Fable 5.1 High chip: Opus 5.5 picked from the favorites, its effort chip turned into a slider and moved from Medium to High, saved, and the sheet closed, the composer now reading Opus 5.5 High',
-      aspect: '804 / 1748',
-    },
-  },
-]
-
 /**
  * Focus mode, Split agent and Scheduled tasks on the story layout: `carousel` (Nov 30 2026) is one
  * carousel of the three (`WorkflowCarousel`); `bentos` is a bento each, as from Nov 27.
@@ -489,9 +451,6 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
           <ComposerShowcase states={composerStates} />
         </Reveal>
       )}
-      <Reveal>
-        <PhoneShowcase screens={NO3Y_IOS} />
-      </Reveal>
       {designMode && (
         <Reveal>
           <OwnSection section={designMode} crop={NO3Y_WINDOW_CROP} />
