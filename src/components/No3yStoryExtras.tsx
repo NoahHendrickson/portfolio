@@ -8,7 +8,7 @@ import { color, control, space, type } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { nearestDot } from '../carouselDots'
-import { CURVED_INNER, LEADING, SHEET_BODY, SHEET_HEADING, TEXT_SOFT, curvedInset, toParagraphs } from '../sheetStyle'
+import { CURVED_INNER, LEADING, SHEET_BODY, SHEET_HEADING, curvedInset, toParagraphs } from '../sheetStyle'
 import { Runs } from './ProjectIntro'
 import type { Prose } from '../data/projects'
 import { getTheme, subscribeToTheme } from '../theme'
@@ -32,7 +32,6 @@ export type WorkflowFeature = {
 export type ComposerStateItem = {
   id: string
   label: string
-  caption: string
   media: ReactNode
   /** On touch and phone widths the shot opens in the lightbox at its 1x size (`TapToEnlarge`). */
   enlarge?: LightboxImage
@@ -766,7 +765,7 @@ const CLIP_ASPECT = '16 / 9'
 
 /** A close-up's 1x width: every one is the composer at the same 680 (see `composerShot`). */
 const COMPOSER_SHOT = 680
-/** The collage's tiles, in screen px: padding, the gap between tiles, and a beside tile's caption column. */
+/** The collage's tiles, in screen px: padding, the gap between tiles, and a beside tile's label column. */
 const COMPOSER_PAD = 24
 const COMPOSER_GAP = 12
 const COMPOSER_CAPTION = 260
@@ -787,8 +786,10 @@ const COMPOSER_ROWS: readonly { stack: string; beside: readonly string[]; stackS
   { beside: ['pull-requests', 'dictation'], stack: 'question', stackSide: 'right' },
 ]
 
-/** One close-up in its own tile, its label and caption inside it at the top, the shot on its floor. */
-
+/**
+ * One close-up in its own tile, its label inside it at the top, the shot on its floor. The label stands
+ * alone since Nov 30 2026 (the user's ask); a line of helper text sat under it until then.
+ */
 function ComposerTile({
   item,
   beside,
@@ -803,10 +804,7 @@ function ComposerTile({
   style?: CSSProperties
 }) {
   const caption = (
-    <figcaption style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-      <span style={{ ...type['label-m'], color: color.text.primary, lineHeight: LEADING }}>{item.label}</span>
-      <span style={{ ...type['body-s'], color: TEXT_SOFT, lineHeight: LEADING }}>{item.caption}</span>
-    </figcaption>
+    <figcaption style={{ ...type['label-m'], color: color.text.primary, lineHeight: LEADING, minWidth: 0 }}>{item.label}</figcaption>
   )
   // On a touch screen (a tablet: phones don't show the section) a tap opens a shot at its own size.
   const media = item.enlarge ? <TapToEnlarge image={item.enlarge}>{item.media}</TapToEnlarge> : item.media
@@ -865,15 +863,16 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
   const shotWidth = Math.floor(COMPOSER_SHOT * scale)
   const stackWidth = shotWidth + frame
   const pad = COMPOSER_PAD
+  // The intro's card runs out to the collage's breakout too (Nov 30 2026, the user's ask), so the two share edges.
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP, width: KIT_BREAKOUT, marginLeft: `calc((100% - ${KIT_BREAKOUT}) / 2)` }}>
       <SoloCard style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
         <CurvedCopy
           heading="Inside the composer"
           body="Most of your day in an agent app happens inside one bar, so I sweated the micro-interactions around it: keeping an eye on background work, subagents and pull requests, picking models, checking usage limits, queuing follow-ups, answering clarifying questions inline, and dictating locally."
         />
       </SoloCard>
-      <div ref={boardRef} style={{ width: KIT_BREAKOUT, marginLeft: `calc((100% - ${KIT_BREAKOUT}) / 2)` }}>
+      <div ref={boardRef}>
         {collage ? (
           <div role="group" aria-label="The composer close-ups" style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP }}>
             {COMPOSER_ROWS.map((row) => {
