@@ -7,6 +7,7 @@ import { Interlock, Piece } from './Interlock'
 import { color, control, space, type } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { nearestDot } from '../carouselDots'
 import { CURVED_INNER, LEADING, SHEET_BODY, SHEET_HEADING, TEXT_SOFT, curvedInset, toParagraphs } from '../sheetStyle'
 import { Runs } from './ProjectIntro'
 import type { LandingVideo, Prose } from '../data/projects'
@@ -222,7 +223,7 @@ const WHEEL_REST_MS = 220
 
 /** A slide's mark in the control row: a dot, and the shown one a dash. */
 const DOT = 8
-const DASH = 24
+const DASH = 20
 /** A dot's strength against the dash's full cream. */
 const DOT_OPACITY = 0.4
 
@@ -510,7 +511,17 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
 
         <ControlsTab fill={frame}>
           <CarouselArrow label="Previous" size={arrowSize} icon={<ArrowLeft />} off={index === 0} onClick={() => go(index - 1)} />
-          <div ref={dotsRef} role="tablist" aria-label="Slides" className="wf-dots" style={{ display: 'flex', alignItems: 'center' }}>
+          <div
+            ref={dotsRef}
+            role="tablist"
+            aria-label="Slides"
+            className="wf-dots"
+            onClick={(event) => {
+              const i = nearestDot(event)
+              if (i >= 0) go(i)
+            }}
+            style={{ display: 'flex', alignItems: 'center', height: dotHeight, padding: `0 ${space.xs}` }}
+          >
             {features.map((feature, i) => (
               <button
                 key={feature.id}
@@ -527,8 +538,7 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
                 onClick={() => go(i)}
                 onKeyDown={onTabKey}
                 className="wf-dot"
-                // The px matters: a bare "0 10" was dropped, so a phone's dots touched with no room to tap.
-                style={{ height: dotHeight, padding: `0 ${isMobile ? '10px' : space.sm}` }}
+                style={{ height: dotHeight }}
               >
                 <span
                   ref={(el) => {
@@ -616,7 +626,8 @@ function ControlsTab({ fill, children }: { fill: string; children: ReactNode }) 
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: space.md,
+        // The arrows sit tight to the dots (Nov 30 2026: spread out, the three didn't read as one control).
+        gap: space.xs,
         padding: `${TAB_PAD_Y}px ${BENTO_GAP * 2}px`,
       }}
     >

@@ -3,6 +3,7 @@ import { useIsMobile } from '../hooks/useIsMobile'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { PHONE_HERO_SWIPE } from '../layout'
 import { cropAspect, cropInner, type PhoneCropRect } from '../phoneCrop'
+import { nearestDot } from '../carouselDots'
 
 const SIDES = ['Left side', 'Right side'] as const
 
@@ -61,7 +62,15 @@ export default function PhoneSwipe({
   }
 
   const row = (
-    <div className="wf-dots phone-swipe-dots" data-over={dots === 'over' || undefined} style={{ display: 'flex', justifyContent: 'center' }}>
+    <div
+      className="wf-dots phone-swipe-dots"
+      data-over={dots === 'over' || undefined}
+      onClick={(event) => {
+        const i = nearestDot(event)
+        if (i >= 0) go(i)
+      }}
+      style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: 'fit-content', margin: '0 auto', height: 32, padding: '0 12px' }}
+    >
       {SIDES.map((name, i) => (
         <button
           key={name}
@@ -70,7 +79,7 @@ export default function PhoneSwipe({
           aria-label={name}
           aria-pressed={side === i}
           onClick={() => go(i)}
-          style={{ height: 24, padding: '0 10px' }}
+          style={{ height: '100%' }}
         >
           <span className="wf-dot-mark" />
         </button>
@@ -131,7 +140,7 @@ export default function PhoneSwipe({
       </div>
       {dots === 'over' ? (
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 8, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
-          <div style={{ pointerEvents: 'auto', padding: '0 8px', borderRadius: 999, background: 'rgb(0 0 0 / 0.45)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}>{row}</div>
+          <div style={{ pointerEvents: 'auto', borderRadius: 999, background: 'rgb(0 0 0 / 0.45)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}>{row}</div>
         </div>
       ) : (
         <div style={{ marginTop: 8 }}>{row}</div>
