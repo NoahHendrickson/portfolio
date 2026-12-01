@@ -129,7 +129,7 @@ export default function InvisibleOnboarding() {
         />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
-          <CurvedCard media={<Showcase />} copy={<ShowcaseResults />} side={<CurvedFacts facts={TOOLS_AND_SKILLS} />} />
+          <CurvedCard bleed media={<Showcase />} copy={<ShowcaseResults />} side={<CurvedFacts facts={TOOLS_AND_SKILLS} />} />
 
           <div id="problem">
             <Reveal>
@@ -196,6 +196,7 @@ export default function InvisibleOnboarding() {
           <div id="design">
             <Reveal>
               <CurvedCard
+                bleed
                 media={<PrototypeViewer />}
                 copy={
                   <CurvedCopy

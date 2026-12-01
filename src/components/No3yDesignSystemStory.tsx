@@ -821,6 +821,7 @@ export default function No3yDesignSystemStory({ compare }: { compare?: Component
       {around ? (
         <>
           <CurvedCard
+            bleed
             media={compare ? <CompareSlider {...compare} phoneCrop={NO3Y_HERO_CROP} /> : null}
             copy={<CurvedCopy heading="Building my agentic design system" body={STORY_INTRO} />}
           />
@@ -829,6 +830,7 @@ export default function No3yDesignSystemStory({ compare }: { compare?: Component
       ) : (
         <>
           <CurvedCard
+            bleed
             media={compare ? <CompareSlider {...compare} phoneCrop={NO3Y_HERO_CROP} /> : null}
             copy={<CurvedCopy heading="Building my agentic design system" body={STORY_INTRO} />}
             stack={<CurvedBlocks blocks={storyBlocks(<LintRules />)} joined wide />}

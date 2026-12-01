@@ -165,10 +165,10 @@ const BESIDE_BOX_ASPECT = '1.45'
  * A clip filling its box: never shorter than `box` (its own `aspect` by default; an in-flow spacer
  * holds it), and scaled up to cover the box when that, or what's beside it, sets it taller, its sides cropped.
  */
-function CoverClip({ aspect, box, children }: { aspect: string; box?: string; children: ReactNode }) {
+function CoverClip({ aspect, box, square = false, children }: { aspect: string; box?: string; square?: boolean; children: ReactNode }) {
   const ratio = aspect.replace(/\s/g, '')
   return (
-    <BentoMedia style={{ position: 'relative' }}>
+    <BentoMedia style={{ position: 'relative', ...(square ? { borderRadius: 0 } : {}) }}>
       <div style={{ aspectRatio: box ?? ratio }} />
       <div style={{ position: 'absolute', inset: 0, containerType: 'size', overflow: 'hidden' }}>
         <div
@@ -407,7 +407,14 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
         style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
       >
         {/* The frame hugs the slides; the controls hang under it on a tab (`ControlsTab`). */}
-        <div style={{ alignSelf: 'stretch', padding: BENTO_GAP, background: frame, borderRadius: BENTO_RADIUS + BENTO_GAP }}>
+        {/* On a phone the frame runs the screen's full width, square, with the clip edge to edge at its top. */}
+        <div
+          style={
+            isMobile
+              ? { alignSelf: 'stretch', width: '100vw', marginInline: 'calc(50% - 50vw)', paddingBottom: BENTO_GAP, background: frame }
+              : { alignSelf: 'stretch', padding: BENTO_GAP, background: frame, borderRadius: BENTO_RADIUS + BENTO_GAP }
+          }
+        >
           <div
             ref={viewportRef}
             className="wf-viewport"
@@ -425,7 +432,7 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
             onPointerDownCapture={() => {
               suppressClick.current = false
             }}
-            style={{ borderRadius: BENTO_RADIUS }}
+            style={{ borderRadius: isMobile ? 0 : BENTO_RADIUS }}
           >
             <div ref={trackRef} className="wf-track" style={{ gap: SLIDE_GAP }}>
               {features.map((feature, i) => {
@@ -624,6 +631,37 @@ function WorkflowSlide({ feature, isMobile }: { feature: WorkflowFeature; isMobi
   const shot = `${feature.id}-shot`
   const copy = `${feature.id}-copy`
   const areas = useMemo(() => (isMobile ? [shot, copy] : [`${shot} ${copy}`]), [isMobile, shot, copy])
+  // A phone: the clip the frame's full width with no corner, the copy on a card under it (Nov 30 2026).
+  if (isMobile) {
+    return (
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: BENTO_GAP }}>
+        <CoverClip aspect={feature.phoneAspect ?? feature.aspect ?? CLIP_ASPECT} square>
+          {feature.media}
+        </CoverClip>
+        <div
+          data-theme="light"
+          style={{
+            flex: 1,
+            margin: `0 ${BENTO_GAP}px`,
+            padding: curvedInset(true),
+            borderRadius: BENTO_RADIUS,
+            background: 'var(--color-bg-primary)',
+            color: 'var(--color-text-primary)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: space.md,
+          }}
+        >
+          <h2 style={{ ...SHEET_HEADING, ...SLIDE_HEADING_MOBILE }}>{feature.heading}</h2>
+          {toParagraphs(feature.body).map((paragraph, i) => (
+            <p key={i} style={{ ...SHEET_BODY, ...SLIDE_BODY_MOBILE }}>
+              {typeof paragraph === 'string' ? paragraph : <Runs runs={paragraph} />}
+            </p>
+          ))}
+        </div>
+      </div>
+    )
+  }
   return (
     <Interlock
       areas={areas}

@@ -26,3 +26,14 @@ export default function PhoneCrop({
     </div>
   )
 }
+
+/**
+ * On a phone, runs its child the full width of the screen, past the page's gutter, with no box,
+ * corner or border round it (Nov 30 2026): a mockup in a rounded card had its corners clipped by
+ * the card's. Its parent must sit centred on the screen. A desktop gets the child as it is.
+ */
+export function PhoneBleed({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  const isMobile = useIsMobile()
+  if (!isMobile) return <>{children}</>
+  return <div style={{ width: '100vw', marginInline: 'calc(50% - 50vw)', ...style }}>{children}</div>
+}

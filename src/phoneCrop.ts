@@ -31,13 +31,27 @@ export function ratioOf(aspect: string): number {
 }
 
 /**
- * The no3y Code captures share one frame (2560 × 1440): the window from about x 0.11 to 0.88 and
- * y 0.05 to 0.97 on the wallpaper, in the stills and through every clip once its camera has pulled
- * back (the zoomed stretches stay inside it). A phone shows the window alone, edge to edge.
+ * A window on a wallpaper is cropped to the window plus an even band of the wallpaper round it,
+ * about 8px a side on a 390 phone (`bandAround`), so its own corners and shadow show and no sliver
+ * of wallpaper is left at only one edge (Nov 30 2026: a crop just inside the window put the card's
+ * corners over its traffic lights, and left uneven slivers top and bottom).
  */
-export const NO3Y_WINDOW_CROP: PhoneCropRect = { x: 0.117, y: 0.05, w: 0.764, h: 0.91 }
-/** The hero and the theme slider's three pictures (one frame): the window at x 0.121 to 0.875, y 0.069 to 0.93. */
-export const NO3Y_HERO_CROP: PhoneCropRect = { x: 0.121, y: 0.069, w: 0.754, h: 0.861 }
+const BAND = 8 / 390
+/** `win` is the window's box as shares of the picture; `aspect` the picture's width / height. */
+export function bandAround(win: PhoneCropRect, aspect: number): PhoneCropRect {
+  const bx = (BAND * win.w) / (1 - 2 * BAND)
+  const by = bx * aspect
+  return { x: win.x - bx, y: win.y - by, w: win.w + 2 * bx, h: win.h + 2 * by }
+}
+
+/**
+ * The no3y Code clips share one frame (2560 × 1440): the window at x 0.116 to 0.884, y 0.062 to
+ * 0.938 once each clip's camera has pulled back, measured off 24 frames across each (the zoomed
+ * stretches stay inside it).
+ */
+export const NO3Y_WINDOW_CROP: PhoneCropRect = bandAround({ x: 0.116, y: 0.062, w: 0.768, h: 0.876 }, 16 / 9)
+/** The hero and the theme slider's three pictures (one frame): the window at x 0.122 to 0.878, y 0.069 to 0.932. */
+export const NO3Y_HERO_CROP: PhoneCropRect = bandAround({ x: 0.122, y: 0.069, w: 0.756, h: 0.863 }, 16 / 9)
 
 /** A wide mockup's width in the phone lightbox (`TapToEnlarge`): about a laptop's view of it, to pan. */
 export const PHONE_ENLARGE_WIDTH = 1100

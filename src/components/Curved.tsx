@@ -1,6 +1,7 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ElementType, type ReactNode } from 'react'
 import { Runs } from './ProjectIntro'
 import Reveal from './Reveal'
+import { PhoneBleed } from './PhoneCrop'
 import { Chip } from './Sheet'
 import { radius, radiusPx, space, spacePx } from '../design-system/tokens'
 import { useFullyInView, useInView } from '../hooks/useInView'
@@ -189,6 +190,7 @@ export function CurvedCard({
   stackBelow = false,
   holdClip = false,
   tone,
+  bleed = false,
 }: {
   media: ReactNode
   copy: ReactNode
@@ -200,6 +202,11 @@ export function CurvedCard({
   holdClip?: boolean
   /** A fill of the card's own, and the theme its copy reads in on it. */
   tone?: { surface: string; theme: Theme }
+  /**
+   * A mockup: on a phone it leaves the card and runs the screen's full width with no corner, the
+   * card holding only the copy, square-topped and straight under it (Nov 30 2026).
+   */
+  bleed?: boolean
 }) {
   const isMobile = useIsMobile()
   const cardDefault = useCardTheme()
@@ -233,6 +240,24 @@ export function CurvedCard({
   )
 
   // No room for tabs on a phone: one rounded card, the copy under the media.
+  if (isMobile && bleed) {
+    const pad = curvedInset(true)
+    return (
+      <section ref={rootRef} data-theme={cardTheme} style={{ ...vars, display: 'flex', flexDirection: 'column', gap: spacePx.md }}>
+        <div>
+          <PhoneBleed>
+            <PlayGate.Provider value={mayPlay}>{media}</PlayGate.Provider>
+          </PhoneBleed>
+          <div style={{ background: SURFACE, borderRadius: `0 0 ${OUTER} ${OUTER}`, padding: pad, display: 'flex', flexDirection: 'column', gap: space.xl }}>
+            {copy}
+          </div>
+        </div>
+        {side && sideCard}
+        {stack}
+      </section>
+    )
+  }
+
   if (isMobile) {
     const pad = curvedInset(true)
     return (
@@ -299,11 +324,28 @@ export function CurvedCard({
  * on the card, its copy on a tab, and the next step's media hanging straight off that
  * tab's foot, the surface turning concave where the tab meets it.
  */
-export function CurvedChain({ steps }: { steps: { key: string; media: ReactNode; copy: ReactNode }[] }) {
+export function CurvedChain({ steps, bleed = false }: { steps: { key: string; media: ReactNode; copy: ReactNode }[]; bleed?: boolean }) {
   const isMobile = useIsMobile()
   const { theme: cardTheme, vars } = useCardTheme()
   const box = (media: ReactNode) => <div style={{ borderRadius: CURVED_INNER, overflow: 'hidden' }}>{media}</div>
   const last = steps.length - 1
+
+  // A phone with `bleed`: each step's media the screen's full width, its copy on a card straight under it.
+  if (isMobile && bleed) {
+    const pad = curvedInset(true)
+    return (
+      <section data-theme={cardTheme} style={{ ...vars, display: 'flex', flexDirection: 'column', gap: spacePx.md }}>
+        {steps.map((step) => (
+          <div key={step.key}>
+            <PhoneBleed>{step.media}</PhoneBleed>
+            <div style={{ background: SURFACE, borderRadius: `0 0 ${OUTER} ${OUTER}`, padding: pad, display: 'flex', flexDirection: 'column', gap: space.xl }}>
+              {step.copy}
+            </div>
+          </div>
+        ))}
+      </section>
+    )
+  }
 
   if (isMobile) {
     const pad = curvedInset(true)
@@ -374,7 +416,10 @@ export function CurvedPanel({
 }
 
 /** Media with no copy of its own, on a plain card: for when the page's intro carries its words. */
-export function CurvedMedia({ children }: { children: ReactNode }) {
+export function CurvedMedia({ children, bleed = false }: { children: ReactNode; bleed?: boolean }) {
+  const isMobile = useIsMobile()
+  // A mockup runs the phone's full width, with no card round it.
+  if (isMobile && bleed) return <PhoneBleed>{children}</PhoneBleed>
   return (
     <CurvedPanel style={{ padding: MEDIA_INSET }}>
       <div style={{ borderRadius: CURVED_INNER, overflow: 'hidden' }}>{children}</div>

@@ -108,7 +108,7 @@ export default function InvisibleApply() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
           {/* The intro carries the hero's words, so it is a card with no tab. */}
-          <CurvedMedia>
+          <CurvedMedia bleed>
             <Showcase />
           </CurvedMedia>
 
@@ -173,6 +173,7 @@ export default function InvisibleApply() {
 
           <Reveal>
             <CurvedCard
+              bleed
               media={
                 <MediaPanel
                   phoneCrop={{ x: 0.08, y: 0.08, w: 0.86, h: 0.6 }}
@@ -193,6 +194,7 @@ export default function InvisibleApply() {
 
           <Reveal>
             <CurvedCard
+              bleed
               media={
                 <MediaPanel
                   phoneCrop={EXPLORE_PHONE_CROP}
@@ -214,9 +216,10 @@ export default function InvisibleApply() {
 
           <Reveal>
             <CurvedCard
+              bleed
               media={
                 <MediaPanel
-                  phoneCrop={{ x: 0.44, y: 0.1, w: 0.56, h: 0.62 }}
+                  phoneCrop={{ x: 0.468, y: 0.1, w: 0.527, h: 0.62 }}
                   src={media.detail}
                   alt="Explore split view in a browser: project list on the left, application progress and job details on the right"
                   aspect={MEDIA_ASPECT.detail}
@@ -236,6 +239,7 @@ export default function InvisibleApply() {
 
           <Reveal>
             <CurvedCard
+              bleed
               media={
                 <MediaPanel
                   phoneCrop={{ x: 0.2, y: 0.18, w: 0.6, h: 0.66 }}
@@ -414,7 +418,7 @@ function PhoneWindow({ src, alt, aspect, crop, lazy = true }: { src: string; alt
 }
 
 /** Explore on a phone, in the hero and its own card: the title, search, sort and two columns of projects. */
-const EXPLORE_PHONE_CROP: PhoneCropRect = { x: 0.02, y: 0.1, w: 0.66, h: 0.62 }
+const EXPLORE_PHONE_CROP: PhoneCropRect = { x: 0.075, y: 0.1, w: 0.6, h: 0.62 }
 
 /** A headed part inside one tab's copy, spaced off the part above. */
 function Part({ heading, children }: { heading: string; children: ReactNode }) {

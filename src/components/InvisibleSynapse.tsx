@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import PhoneCrop from './PhoneCrop'
 import { TapToEnlarge } from './Lightbox'
-import { PHONE_ENLARGE_WIDTH, type PhoneCropRect } from '../phoneCrop'
+import { PHONE_ENLARGE_WIDTH, bandAround, type PhoneCropRect } from '../phoneCrop'
 import { CurvedCard, CurvedCopy } from './Curved'
 import Reveal from './Reveal'
 import { SheetImg, SheetIntro, SheetPage } from './Sheet'
@@ -49,10 +49,10 @@ const BLUEPRINT_ALT =
   'Two RLHF task windows side by side: a Step 1 tooltip on the prompt composer, a Step 2 tooltip on annotating a pair of model responses'
 const LIBRARY_ALT =
   'The Figma component library: header, tooling group and panel components beside the prompt, response and review-response sets, over a board of task composites'
-/** On a phone, each task window on its own (Step 1's, then Step 2's), stacked. */
+/** On a phone, each task window on its own (Step 1's, then Step 2's) on an even band of its gradient, stacked. */
 const BLUEPRINT_WINDOWS: PhoneCropRect[] = [
-  { x: 0.055, y: 0.15, w: 0.44, h: 0.7 },
-  { x: 0.5, y: 0.15, w: 0.46, h: 0.7 },
+  bandAround({ x: 0.06, y: 0.201, w: 0.431, h: 0.598 }, 1328 / 586),
+  bandAround({ x: 0.509, y: 0.201, w: 0.431, h: 0.598 }, 1328 / 586),
 ]
 /** On a phone, the library's top-left: the header, tooling and panel components. */
 const LIBRARY_PHONE_CROP: PhoneCropRect = { x: 0, y: 0, w: 0.52, h: 0.56 }
@@ -83,11 +83,12 @@ export default function InvisibleSynapse() {
             paragraph under the blueprint, which opens the page as its hero.
           */}
           <CurvedCard
+            bleed
             media={
               <TapToEnlarge image={{ src: media.blueprint, alt: BLUEPRINT_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
                 {isMobile ? (
                   // A phone stacks the two windows, each cropped off the picture to fill the width.
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {BLUEPRINT_WINDOWS.map((crop, i) => (
                       <PhoneCrop key={i} crop={crop} aspect={1328 / 586}>
                         <SheetImg priority shot={{ src: media.blueprint, alt: i === 0 ? BLUEPRINT_ALT : '', aspect: '1328 / 586' }} />
@@ -109,6 +110,7 @@ export default function InvisibleSynapse() {
 
           <Reveal>
             <CurvedCard
+              bleed
               media={
                 <TapToEnlarge image={{ src: media.library, alt: LIBRARY_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
                 <PhoneCrop crop={LIBRARY_PHONE_CROP} aspect={(2554 - 2 * LIBRARY_INSET) / (1682 - 2 * LIBRARY_INSET)}>

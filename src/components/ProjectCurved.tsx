@@ -163,7 +163,7 @@ function OwnSection({ section, crop }: { section: StorySection; crop?: PhoneCrop
   const media = clipOrShot && crop && ratio ? <PhoneCrop crop={crop} aspect={ratioOf(ratio)}>{clipOrShot}</PhoneCrop> : clipOrShot
   // A card's own fill can be held to one mockup theme (Petals' green was Inlet's); the page is Glass now.
   const tone = section.card && (!section.card.only || section.card.only === 'glass') ? section.card : undefined
-  return <CurvedCard media={media} tone={tone} copy={<CurvedCopy heading={section.heading} body={section.body} />} />
+  return <CurvedCard bleed={!!crop} media={media} tone={tone} copy={<CurvedCopy heading={section.heading} body={section.body} />} />
 }
 
 function Block({ group }: { group: Group }) {
@@ -522,6 +522,7 @@ export default function ProjectCurved({ project }: { project: Project }) {
     openerMedia &&
     (showcase?.copy ? (
       <CurvedCard
+        bleed={isNo3y}
         media={openerMedia}
         copy={<CurvedCopy heading={showcase.copy.heading} body={showcase.copy.body} />}
         side={facts.length > 0 ? <CurvedFacts facts={facts} /> : undefined}

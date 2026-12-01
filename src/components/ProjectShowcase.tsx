@@ -50,6 +50,7 @@ export default function ProjectShowcase({ project, content }: { project: Project
         <CurvedSoftInDark>
         <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
           <CurvedCard
+            bleed
             media={<Enlargeable shot={content.hero} onEnlarge={enlarge} priority />}
             copy={<CurvedCopy heading={content.heading} body={content.body} />}
           />
@@ -58,6 +59,7 @@ export default function ProjectShowcase({ project, content }: { project: Project
           {evolution && (
             <Reveal>
               <CurvedChain
+                bleed
                 steps={evolution.steps.map((step) => ({
                   key: step.label,
                   media: <Enlargeable shot={step.shot} onEnlarge={enlarge} />,
@@ -80,6 +82,7 @@ export default function ProjectShowcase({ project, content }: { project: Project
           {content.cards.map((card) => (
             <Reveal key={card.heading}>
               <CurvedCard
+                bleed
                 holdClip
                 media={card.video ? <ShowcaseClip video={card.video} /> : <Enlargeable shot={card.shot} onEnlarge={enlarge} />}
                 copy={<CurvedCopy heading={card.heading} body={card.body} />}
@@ -96,16 +99,14 @@ export default function ProjectShowcase({ project, content }: { project: Project
 }
 
 /**
- * On a phone each capture zooms onto the editor window (`PhoneCrop`): the clips' windows, read off
- * frames across each whole clip so its camera's close-ups stay in; the overview without its letterbox
- * bars. The timeline passes are left whole (they open in the lightbox).
+ * On a phone every capture runs the screen's full width with no corner (`bleed`), so a still with
+ * its window's corners baked onto a dark ground is cut just inside them (the editor's ~10px, the V2
+ * timeline's 16). The clips show their whole frame: their camera moves between framings (a desktop
+ * with a menu bar, close-ups, a zoom badge), so no one crop leaves an even band of wallpaper.
  */
 const CRISP_PHONE_CROPS: Record<string, PhoneCropRect | undefined> = {
-  '/work/crisp/editor-overview.jpg': { x: 0.1, y: 0, w: 0.79, h: 1 },
-  '/work/crisp/ai-polish.mp4': { x: 0.12, y: 0.04, w: 0.78, h: 0.91 },
-  '/work/crisp/pin-viewport.mp4': { x: 0.06, y: 0.05, w: 0.88, h: 0.93 },
-  '/work/crisp/speed-up.mp4': { x: 0.11, y: 0.03, w: 0.77, h: 0.9 },
-  '/work/crisp/making-clips.mp4': { x: 0.11, y: 0.04, w: 0.83, h: 0.94 },
+  '/work/crisp/editor-overview.jpg': { x: 0.01, y: 0.016, w: 0.98, h: 0.968 },
+  '/work/crisp/timeline.webp': { x: 0.007, y: 0.031, w: 0.986, h: 0.938 },
 }
 
 /** A still that opens in the lightbox, filling its card's media box, which rounds it. */

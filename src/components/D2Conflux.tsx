@@ -97,6 +97,7 @@ export default function D2Conflux() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
           <CurvedCard
+            bleed
             media={
               <Browser path="/" title="Optimizer">
                 <D2Still crop={{ x: 0.27, y: 0, w: 0.56, h: 0.63 }}>
@@ -139,6 +140,7 @@ export default function D2Conflux() {
 
           <Reveal>
             <CurvedCard
+              bleed
               media={
                 <Browser path="/" title="Optimizer">
                   <Clip
@@ -161,6 +163,7 @@ export default function D2Conflux() {
 
           <Reveal>
             <CurvedCard
+              bleed
               media={
                 <Browser path="/armor" title="Armor">
                   <D2Still crop={{ x: 0.1, y: 0, w: 0.56, h: 0.6 }}>
@@ -190,9 +193,10 @@ export default function D2Conflux() {
               same 2560 × 1440 window at 2×, with Fatebringer (Timelost) on its most popular roll.
             */}
             <CurvedCard
+              bleed
               media={
                 <Browser path="/weapons" title="Weapons">
-                  <D2Still crop={{ x: 0.3, y: 0, w: 0.48, h: 0.62 }}>
+                  <D2Still crop={{ x: 0.318, y: 0, w: 0.462, h: 0.62 }}>
 <SheetImg
                     shot={{
                       src: `${ASSET}/weapon-search.jpg`,
@@ -214,6 +218,7 @@ export default function D2Conflux() {
 
           <Reveal>
             <CurvedCard
+              bleed
               media={
                 <Browser path="/loadouts" title="Loadouts">
                   <D2Still crop={{ x: 0.335, y: 0.07, w: 0.52, h: 0.6 }}>
