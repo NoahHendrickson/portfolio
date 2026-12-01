@@ -30,7 +30,8 @@ import Reveal from './Reveal'
  *
  * Since Nov 30 2026 (`HOME_LAYOUT`, on trial) only five projects run in the
  * bento (`FEATURED_PLACEMENT`); the rest follow as small squares, four to a
- * row, each with its own square crop (`SQUARE_TUNES`).
+ * row, each with its own square crop (`SQUARE_TUNES`). On a phone all of them
+ * run two across on one 12 gap (`PHONE_GAP`).
  */
 
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)'
@@ -378,6 +379,8 @@ const SQUARE_MAX = 338
 /** Between the small cards, and between the featured group and them. */
 const SQUARE_GAP = space.lg
 const GROUP_GAP = space['3xl']
+/** Every gap on a phone, where all the projects run two across. */
+const PHONE_GAP = space.md
 /** Each column of the small grid a beat behind the one to its left. */
 const SQUARE_STAGGER = 60
 /**
@@ -396,8 +399,8 @@ export default function HomeProjects() {
 }
 
 /**
- * The five featured projects in the two-column bento (one column on a phone,
- * in `CARDS` order), then every other project as a small square, four to a
+ * The five featured projects in the two-column bento (on a phone too, on a
+ * 12 gap, each column's last card stretching so the two end level), then every other project as a small square, four to a
  * row so the eight fill two rows (three on a narrower screen, two on a
  * phone), each springing in on its own.
  */
@@ -406,33 +409,31 @@ function FeaturedProjects() {
   const single = useMediaQuery(MOBILE_WIDTH_QUERY)
   const narrow = useMediaQuery(SQUARE_THREE_QUERY)
 
-  const card = ({ card, tune }: Placed, delay = 0) => (
-    <Reveal key={card.href} delay={delay} scale={CARD_GROW_FROM}>
-      <ProjectCard card={card} tune={tune} peek={canHover} />
+  const card = ({ card, tune }: Placed, delay = 0, fill = false) => (
+    <Reveal key={card.href} delay={delay} scale={CARD_GROW_FROM} grow={fill}>
+      <ProjectCard card={card} tune={tune} peek={canHover} fill={fill} />
     </Reveal>
   )
   const perRow = single ? 2 : narrow ? 3 : 4
+  // A phone runs every project two across on one gap (Nov 30 2026): the featured
+  // five keep their staggered columns, the last card of each stretching so both
+  // end level, and the squares follow on the same gap, so it reads as one grid.
+  const gap = single ? PHONE_GAP : GAP
 
   return (
-    <section aria-label="Projects" style={{ display: 'flex', flexDirection: 'column', gap: GROUP_GAP }}>
-      {single ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: GAP }}>
-          {FEATURED_CARDS.map((c) => card({ card: c, tune: featuredTuneFor(c) }))}
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: GAP, alignItems: 'start' }}>
-          {FEATURED_COLUMNS.map((col, i) => (
-            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: GAP, minWidth: 0 }}>
-              {col.map((placed) => card(placed, i * COLUMN_STAGGER))}
-            </div>
-          ))}
-        </div>
-      )}
+    <section aria-label="Projects" style={{ display: 'flex', flexDirection: 'column', gap: single ? PHONE_GAP : GROUP_GAP }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap, alignItems: single ? 'stretch' : 'start' }}>
+        {FEATURED_COLUMNS.map((col, i) => (
+          <div key={i} style={{ display: 'flex', flexDirection: 'column', gap, minWidth: 0 }}>
+            {col.map((placed, j) => card(placed, i * COLUMN_STAGGER, single && j === col.length - 1))}
+          </div>
+        ))}
+      </div>
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))`,
-          gap: SQUARE_GAP,
+          gap: single ? PHONE_GAP : SQUARE_GAP,
           alignItems: 'start',
         }}
       >
@@ -635,10 +636,13 @@ function ProjectCard({
   peek,
   ruled = false,
   small = false,
+  fill = false,
 }: {
   card: WorkCard
   tune: Tune
   peek: boolean
+  /** Grow past its shape to fill its column (the last card of a column on a phone), cropping more. */
+  fill?: boolean
   /** Square, its ring too, which sits over the rules round it. */
   ruled?: boolean
   /**
@@ -662,7 +666,7 @@ function ProjectCard({
       ? Math.max(1, ratio(art.aspect) / ratio(tune.shape)) * (tune.zoom ?? 1)
       : tune.width / 100
   const sizes = art.srcSet
-    ? `${MOBILE_WIDTH_QUERY} ${Math.round((ruled || small ? 50 : 100) * spread)}vw, ${Math.round((small ? SQUARE_MAX : COLUMN_MAX) * spread)}px`
+    ? `${MOBILE_WIDTH_QUERY} ${Math.round((ruled || small || HOME_LAYOUT === 'featured' ? 50 : 100) * spread)}vw, ${Math.round((small ? SQUARE_MAX : COLUMN_MAX) * spread)}px`
     : undefined
 
   const artBox: React.CSSProperties =
@@ -706,10 +710,11 @@ function ProjectCard({
         borderRadius: corner,
         // Touch puts the caption under the art, inside the cell.
         paddingBottom: ruled && captionUnder ? space.lg : undefined,
+        flex: fill ? 1 : undefined,
       }}
     >
       {/* The art and, behind it, the hover ring (`.home-project-ring` in `index.css`). */}
-      <div style={{ position: 'relative' }}>
+      <div style={{ position: 'relative', ...(fill ? { flex: 1, display: 'flex', flexDirection: 'column' } : {}) }}>
         {RING_STYLE === 'cream' ? (
           <span
             aria-hidden
@@ -758,6 +763,7 @@ function ProjectCard({
             overflow: 'hidden',
             borderRadius: corner,
             aspectRatio: tune.shape,
+            flex: fill ? 1 : undefined,
             background: tune.fit === 'inset' ? tune.bg : color.bg.raised,
           }}
         >

@@ -11,10 +11,13 @@ export default function Reveal({
   children,
   delay = 0,
   scale,
+  grow = false,
 }: {
   children: ReactNode
   delay?: number
   scale?: number
+  /** Fill the rest of a flex column, its child stretched with it (Hi's phone bento). */
+  grow?: boolean
 }) {
   const [ref, shown] = useInView<HTMLDivElement>()
 
@@ -27,6 +30,7 @@ export default function Reveal({
         {
           transitionDelay: delay ? `${delay}ms` : undefined,
           '--reveal-scale': scale,
+          ...(grow ? { flex: 1, display: 'flex', flexDirection: 'column' } : {}),
         } as React.CSSProperties
       }
     >
