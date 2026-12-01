@@ -24,6 +24,8 @@ import { isUnlocked } from '../workGate'
 */
 const media = {
   blueprint: '/work/invisible/synapse/blueprint.jpg',
+  /** The blueprint with its two windows filled in from the wallpaper round them (the phone swipe's ground). */
+  blueprintPlate: '/work/invisible/synapse/blueprint-plate.jpg',
   library: '/work/invisible/synapse/library.webp',
 } as const
 
@@ -57,6 +59,14 @@ const BLUEPRINT_WINDOWS: PhoneCropRect[] = [
 ]
 /** In the hero's swipe (`PhoneSwipe`), both windows on their band, so each half of it is one window. */
 const BLUEPRINT_SWIPE: PhoneCropRect = bandAround({ x: 0.06, y: 0.201, w: 0.88, h: 0.598 }, 1328 / 586, 2)
+/**
+ * Each task window alone, clipped out of the blueprint to its own box (2656 × 1172 export: x 160 to
+ * 1304 and 1352 to 2496, y 236 to 936, 10 px corners), so it can slide over the still wallpaper.
+ */
+const BLUEPRINT_PANES = [
+  'inset(20.137% 50.904% 20.137% 6.024% round 0.3765% / 0.8532%)',
+  'inset(20.137% 6.024% 20.137% 50.904% round 0.3765% / 0.8532%)',
+]
 /** On a phone, the library's top-left: the header, tooling and panel components. */
 const LIBRARY_PHONE_CROP: PhoneCropRect = { x: 0, y: 0, w: 0.52, h: 0.56 }
 
@@ -91,6 +101,9 @@ export default function InvisibleSynapse() {
               <PhoneSwipe
                 aspect={1328 / 586}
                 crop={BLUEPRINT_SWIPE}
+                // The windows slide over the wallpaper, which holds still: the windows are the blueprint
+                // clipped to their own boxes, the wallpaper the blueprint with them filled in.
+                backdrop={<img src={media.blueprintPlate} alt="" decoding="async" style={{ display: 'block', width: '100%', height: 'auto' }} />}
                 label="The two task windows, one to a screen: swipe for the other"
                 fallback={
                 <TapToEnlarge image={{ src: media.blueprint, alt: BLUEPRINT_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
@@ -109,7 +122,25 @@ export default function InvisibleSynapse() {
                 </TapToEnlarge>
                 }
               >
-                <SheetImg priority shot={{ src: media.blueprint, alt: BLUEPRINT_ALT, aspect: '1328 / 586' }} />
+                <div style={{ position: 'relative' }}>
+                  {BLUEPRINT_PANES.map((clip, i) => (
+                    <img
+                      key={clip}
+                      src={media.blueprint}
+                      alt={i === 0 ? BLUEPRINT_ALT : ''}
+                      fetchPriority="high"
+                      decoding="async"
+                      style={{
+                        display: 'block',
+                        width: '100%',
+                        height: 'auto',
+                        aspectRatio: '1328 / 586',
+                        clipPath: clip,
+                        ...(i ? { position: 'absolute', inset: 0 } : {}),
+                      }}
+                    />
+                  ))}
+                </div>
               </PhoneSwipe>
             }
             copy={

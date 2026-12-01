@@ -417,9 +417,10 @@ function Showcase() {
         <style>{SHOWCASE_KEYFRAMES}</style>
         {/* The profile step's form edge to edge, rather than the whole window small on the plate. */}
         <div className="onb-enter" style={{ position: 'relative', ...enter('rise', 0) }}>
-          {/* The whole step two screens wide (`PhoneSwipe`): the Meridial panel, then the form. */}
+          {/* The whole step two screens wide (`PhoneSwipe`), the Meridial panel then the form, its window sliding over the plate, which holds still. */}
           <PhoneSwipe
-            aspect={PROTOTYPE_RATIO}
+            plate={PLATE}
+            pad={8}
             label="The profile step, two screens wide: swipe for the form"
             fallback={
               <TapToEnlarge image={{ src: media.prototypeProfile, alt: SHOWCASE_ALT.profile, naturalWidth: PROTOTYPE_ENLARGE }}>
@@ -429,7 +430,7 @@ function Showcase() {
               </TapToEnlarge>
             }
           >
-            <img src={media.prototypeProfile} alt={SHOWCASE_ALT.profile} fetchPriority="high" style={{ display: 'block', width: '100%', aspectRatio: PROTOTYPE_ASPECT }} />
+            <BrowserWindow src={media.prototypeProfile} alt={SHOWCASE_ALT.profile} />
           </PhoneSwipe>
         </div>
       </div>

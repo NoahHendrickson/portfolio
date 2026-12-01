@@ -2,7 +2,7 @@ import { type ComponentProps, type ReactNode } from 'react'
 import PhoneCrop from './PhoneCrop'
 import PhoneSwipe from './PhoneSwipe'
 import { TapToEnlarge } from './Lightbox'
-import { NO3Y_HERO_CROP, NO3Y_HERO_SWIPE, NO3Y_WINDOW_CROP, PHONE_ENLARGE_WIDTH, cropAspect, ratioOf, type PhoneCropRect } from '../phoneCrop'
+import { NO3Y_HERO_CROP, NO3Y_WINDOW_CROP, PHONE_ENLARGE_WIDTH, cropAspect, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import SidebarPlayground from './No3ySidebar'
 import ArtGallery from './ArtGallery'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedMedia, CurvedPanel } from './Curved'
@@ -231,6 +231,17 @@ const NO3Y_STORY_HERO = {
   srcSet: '/work/no3y-code/hero-flat-solo-1280.webp 1280w, /work/no3y-code/hero-flat-solo-1920.webp 1920w, /work/no3y-code/hero-flat-solo.webp 2560w, /work/no3y-code/hero-flat-solo-3840.webp 3840w',
   alt: 'The new agent screen in no3y Code on the Flat Glass theme: the sidebar with three sprints (Loadout page redo, iOS app polish, Export presets), one coordinator (Release bug bash) and the threads grouped by status in compact cards (one needs input, two completed, two working), and the empty glass composer with Choose a project on its project chip, over a card of suggestions to start something new, on the Jolly Petal background, the window standing on the same piece mirrored',
   aspect: '16 / 9',
+}
+
+/**
+ * The hero split for the phone swipe (Nov 30 2026): the window with its drops on transparency, and the
+ * wallpaper alone, both cut to `NO3Y_HERO_SWIPE` of the 2560 frame (1976 × 1283 at 292, 79). Laid back
+ * together they match the hero within a level.
+ */
+const NO3Y_HERO_LAYERS = {
+  window: '/work/no3y-code/hero-flat-window.webp',
+  wall: '/work/no3y-code/hero-flat-wall.webp',
+  aspect: 1976 / 1283,
 }
 
 /** A composer close-up's srcSet: its 1020 and 1360 cuts and the 2040 (3x) bake, drawn 680 wide. */
@@ -510,9 +521,11 @@ export default function ProjectCurved({ project }: { project: Project }) {
   const openerMedia = isNo3y ? (
     // On a phone the window runs two screens wide to swipe across (`PhoneSwipe`), or with the switch
     // off fills the card (`PhoneCrop`) and a tap opens the whole picture.
+    // The window (with its drops) slides over the wallpaper, which holds still: two layers off the
+    // hero's own sources, each cut to the swipe's crop (`hero-flat-layers.mjs` in the capture folder).
     <PhoneSwipe
-      aspect={16 / 9}
-      crop={NO3Y_HERO_SWIPE}
+      aspect={NO3Y_HERO_LAYERS.aspect}
+      backdrop={<img src={NO3Y_HERO_LAYERS.wall} alt="" decoding="async" style={{ display: 'block', width: '100%', height: '100%' }} />}
       label="The new agent screen, two screens wide: swipe for the other side"
       fallback={
         <TapToEnlarge image={{ src: NO3Y_STORY_HERO.src, alt: NO3Y_STORY_HERO.alt, naturalWidth: PHONE_ENLARGE_WIDTH }}>
@@ -522,7 +535,13 @@ export default function ProjectCurved({ project }: { project: Project }) {
         </TapToEnlarge>
       }
     >
-      {no3yHero('260vw')}
+      <img
+        src={NO3Y_HERO_LAYERS.window}
+        alt={NO3Y_STORY_HERO.alt}
+        fetchPriority="high"
+        decoding="async"
+        style={{ display: 'block', width: '100%', height: '100%' }}
+      />
     </PhoneSwipe>
   ) : hero.video ? (
     <HeroVideo video={hero.video} maxWidth={hero.shotWidth ?? 1272} radius="0px" style={{ width: '100%' }} />
