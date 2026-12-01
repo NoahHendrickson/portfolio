@@ -40,6 +40,22 @@ export type ComposerStateItem = {
   enlarge?: LightboxImage
 }
 
+/**
+ * One card of copy (and what goes with it) on the story's surface; on a phone the same content plain on
+ * the page, in its own theme, with no card (Nov 30 2026: cards read as glued on there).
+ */
+function SoloCard({ style, children }: { style?: CSSProperties; children: ReactNode }) {
+  const isMobile = useIsMobile()
+  if (isMobile) return <div style={style}>{children}</div>
+  return (
+    <Interlock areas={['top']} columns="minmax(0, 1fr)">
+      <Piece area="top" pad={curvedInset(false)} style={style}>
+        {children}
+      </Piece>
+    </Interlock>
+  )
+}
+
 /** The bento's gutter and corners, as on the Cinnabars page: every corner 24, every notch 32. */
 const BENTO_GAP = 8
 const BENTO_RADIUS = 24
@@ -631,21 +647,19 @@ function WorkflowSlide({ feature, isMobile }: { feature: WorkflowFeature; isMobi
   const shot = `${feature.id}-shot`
   const copy = `${feature.id}-copy`
   const areas = useMemo(() => (isMobile ? [shot, copy] : [`${shot} ${copy}`]), [isMobile, shot, copy])
-  // A phone: the clip the frame's full width with no corner, the copy on a card under it (Nov 30 2026).
+  // A phone: the clip the frame's full width with no corner, the copy plain on the band under it (Nov 30 2026).
   if (isMobile) {
     return (
       <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: BENTO_GAP }}>
         <CoverClip aspect={feature.phoneAspect ?? feature.aspect ?? CLIP_ASPECT} square>
           {feature.media}
         </CoverClip>
+        {/* The copy plain on the dark band, on the page's gutter, with no card of its own. */}
         <div
-          data-theme="light"
+          data-theme="dark"
           style={{
             flex: 1,
-            margin: `0 ${BENTO_GAP}px`,
-            padding: curvedInset(true),
-            borderRadius: BENTO_RADIUS,
-            background: 'var(--color-bg-primary)',
+            padding: `${space.md} ${curvedInset(true)}px ${space.xl}`,
             color: 'var(--color-text-primary)',
             display: 'flex',
             flexDirection: 'column',
@@ -800,14 +814,12 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
   const pad = isMobile ? 20 : COMPOSER_PAD
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP }}>
-      <Interlock areas={['top']} columns="minmax(0, 1fr)">
-        <Piece area="top" pad={curvedInset(isMobile)} style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
-          <CurvedCopy
-            heading="Inside the composer"
-            body="Most of your day in an agent app happens inside one bar, so I sweated the micro-interactions around it: keeping an eye on background work, subagents and pull requests, picking models, checking usage limits, queuing follow-ups, answering clarifying questions inline, and dictating locally."
-          />
-        </Piece>
-      </Interlock>
+      <SoloCard style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
+        <CurvedCopy
+          heading="Inside the composer"
+          body="Most of your day in an agent app happens inside one bar, so I sweated the micro-interactions around it: keeping an eye on background work, subagents and pull requests, picking models, checking usage limits, queuing follow-ups, answering clarifying questions inline, and dictating locally."
+        />
+      </SoloCard>
       <div ref={boardRef} style={isMobile ? undefined : { width: KIT_BREAKOUT, marginLeft: `calc((100% - ${KIT_BREAKOUT}) / 2)` }}>
         {collage ? (
           <div role="group" aria-label="The composer close-ups" style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP }}>
@@ -883,8 +895,7 @@ export function PhoneShowcase({ screens }: { screens: PhoneScreen[] }) {
   if (screens.length === 0) return null
   const phoneMax = isMobile ? PHONE_MAX_MOBILE : PHONE_MAX
   return (
-    <Interlock areas={['top']} columns="minmax(0, 1fr)">
-      <Piece area="top" pad={curvedInset(isMobile)} style={{ display: 'flex', flexDirection: 'column', gap: space['2xl'] }}>
+    <SoloCard style={{ display: 'flex', flexDirection: 'column', gap: space['2xl'] }}>
         <CurvedCopy
           heading="On your phone"
           body="The iPhone app carries the same threads. The pills over the composer show the pull request and the subagents at a glance, follow-ups queue while the agent works, and the model and its reasoning are one sheet away."
@@ -928,7 +939,6 @@ export function PhoneShowcase({ screens }: { screens: PhoneScreen[] }) {
             </figure>
           ))}
         </div>
-      </Piece>
-    </Interlock>
+    </SoloCard>
   )
 }
