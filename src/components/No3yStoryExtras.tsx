@@ -6,7 +6,6 @@ import { CurvedCopy } from './Curved'
 import { Interlock, Piece } from './Interlock'
 import { color, control, space, type } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { useMediaQuery } from '../hooks/useMediaQuery'
 import { CURVED_INNER, LEADING, SHEET_BODY, SHEET_HEADING, TEXT_SOFT, curvedInset, toParagraphs } from '../sheetStyle'
 import { Runs } from './ProjectIntro'
 import type { LandingVideo, Prose } from '../data/projects'
@@ -44,7 +43,7 @@ const FRAME = { light: '#171615', dark: '#2c2b28' } as const
 
 /** Out of the text column to the brand and Cinnabars pages' width, 48 clear of the window either side. */
 const WIDE = { max: 1560, edge: 48 }
-/** A step bigger (Sprints, Nov 30 2026): to 1800, 24 clear of the window either side. */
+/** A step bigger (the carousel; Sprints' bento until Nov 30 2026): to 1800, 24 clear of the window either side. */
 const WIDE_LARGE = { max: 1800, edge: 24 }
 
 function Wide({ large = false, children }: { large?: boolean; children: ReactNode }) {
@@ -150,16 +149,8 @@ export function ParallelWorkflowCard({ features }: { features: WorkflowFeature[]
 }
 
 /**
- * Side by side from here up; narrower, the clip runs across the bento over its copy. Under it the
- * copy column gets too narrow and too tall for the clip to fill its side without cropping into the
- * window (Sprints' window has 12.5% of wallpaper either side, and the crop is ~19% at 1440).
- */
-const BESIDE_MIN = 1440
-/** The clip's share against the copy's 1: about 69 / 31, against Focus mode's 67 / 33. */
-const BESIDE_CLIP_FR = 2.2
-/**
- * Side by side, the clip's box is taller than its 16:9 (the user wanted the section clearly taller than
- * Focus mode's, Nov 30 2026): 1.45 crops about 9% off each side, inside the wallpaper the window has
+ * A carousel slide's clip box is taller than its 16:9 (first for Sprints' bento, which the user wanted
+ * clearly taller than Focus mode's, Nov 30 2026): 1.45 crops about 9% off each side, inside the wallpaper the window has
  * either side (12.5%), so the window draws ~23% bigger at the same width. Only the opening's 1.6x zoom
  * runs into the crop.
  */
@@ -191,35 +182,6 @@ function CoverClip({ aspect, box, children }: { aspect: string; box?: string; ch
   )
 }
 
-/**
- * Sprints (Nov 30 2026): one feature in a wider bento (`large`), its copy on the left from the top
- * and its clip on the right filling the row, in a box taller than its 16:9 (`BESIDE_BOX_ASPECT`),
- * which sets the row; at 1440 the copy runs a touch taller and the clip covers that too. Below
- * `BESIDE_MIN` the clip runs across over the copy at its own 16:9; a phone the same.
- */
-export function CopyBesideClip({ id, heading, body, clip, aspect }: { id: string; heading: string; body: Prose; clip: ReactNode; aspect: string }) {
-  const isMobile = useIsMobile()
-  const beside = useMediaQuery(`(min-width: ${BESIDE_MIN}px)`) && !isMobile
-  const shot = `${id}-shot`
-  const copy = `${id}-copy`
-  return (
-    <Bento
-      areas={beside ? [`${copy} ${shot}`] : [shot, copy]}
-      columns={beside ? `minmax(0, 1fr) minmax(0, ${BESIDE_CLIP_FR}fr)` : 'minmax(0, 1fr)'}
-      large
-    >
-      <Piece area={shot} bare>
-        <CoverClip aspect={aspect} box={beside ? BESIDE_BOX_ASPECT : undefined}>
-          {clip}
-        </CoverClip>
-      </Piece>
-      <Piece area={copy} pad={curvedInset(isMobile)} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', gap: space.lg }}>
-        <CurvedCopy heading={heading} body={body} />
-      </Piece>
-    </Bento>
-  )
-}
-
 /** The dark frame showing between two slides while they move. */
 const SLIDE_GAP = BENTO_GAP * 2
 /** A drag past this share of the slide's width turns it; a faster flick turns it sooner. */
@@ -246,7 +208,7 @@ const DOT_OPACITY = 0.4
  * place of a bento each. Every slide is the bento's wide step (the clip on the left, its copy on
  * the right at the foot; a phone stacks them), all in one dark frame, with the controls on a tab
  * hanging off its foot (`ControlsTab`; named tab pills in the frame before): previous, a dot per
- * slide, next. It runs out to Sprints' wider breakout (`WIDE_LARGE`). The shown
+ * slide, next. It runs out to the wider breakout (`WIDE_LARGE`). The shown
  * slide's dot is a dash, which eases across as the slide changes and follows a swipe as it happens.
  * Slides share the tallest one's height, the clip covering its box. A slide moves on touch (the
  * track follows the finger and snaps on release, by distance or a flick), on a trackpad's sideways
@@ -647,7 +609,7 @@ function CarouselArrow({
 
 /**
  * One slide: the clip on the left, its copy on the right at the foot. Since Nov 30 2026 (the user
- * wanted the clips bigger) it takes Sprints' proportions: the clip's 2.2 shares to the copy's 1 (it
+ * wanted the clips bigger) it took Sprints' bento's proportions: the clip's 2.2 shares to the copy's 1 (it
  * was 8 / 4), in a box taller than its 16:9 (`BESIDE_BOX_ASPECT`), covered, its sides cropped into
  * the wallpaper, so the window draws about a quarter bigger. Every slide covers whatever height the
  * tallest one sets.
@@ -690,7 +652,7 @@ function WorkflowSlide({ feature, isMobile }: { feature: WorkflowFeature; isMobi
 /**
  * The carousel's copy runs larger than the curved cards' 18 / 15 (Nov 30 2026, the user's ask), so it
  * reads beside the large clip: 28 headings and 18 body on a desktop, 22 / 16 on a phone. To give that
- * room the clip's share drops a little from Sprints' 2.2 to 2 (the copy column about 480 at a 14-inch
+ * room the clip's share drops a little from that 2.2 to 2 (the copy column about 480 at a 14-inch
  * laptop's 1512) and the copy is inset 40.
  */
 const SLIDE_CLIP_FR = 2

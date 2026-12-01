@@ -5,7 +5,7 @@ import { CurvedCard, CurvedCopy, CurvedFacts, CurvedMedia, CurvedPanel } from '.
 import CompareSlider from './CompareSlider'
 import HeroVideo from './HeroVideo'
 import No3yDesignSystemStory from './No3yDesignSystemStory'
-import { ComposerShowcase, CopyBesideClip, ParallelWorkflowCard, PhoneShowcase, WorkflowCarousel, type ComposerStateItem, type PhoneScreen, type WorkflowFeature } from './No3yStoryExtras'
+import { ComposerShowcase, ParallelWorkflowCard, PhoneShowcase, WorkflowCarousel, type ComposerStateItem, type PhoneScreen, type WorkflowFeature } from './No3yStoryExtras'
 import Reveal from './Reveal'
 import { SheetClip, SheetImg, SheetIntro, SheetPage } from './Sheet'
 import { space } from '../design-system/tokens'
@@ -416,17 +416,11 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
 
   return (
     <>
-      {/* Sprints (Nov 30 2026, the user's ask): a bento like Focus mode's rather than a card with a tab,
-          turned round (copy left from the top, the clip right filling the row) and a step bigger. */}
-      {sprints?.video && (
+      {/* Sprints (Nov 30 2026, the user's ask): laid out like the opener's "What I wanted", the clip on a
+          curved card with the copy on its tab (a wide bento with the copy beside the clip before). */}
+      {sprints && (
         <Reveal>
-          <CopyBesideClip
-            id="sprints"
-            heading={sprints.heading}
-            body={sprints.body ?? ''}
-            clip={<Clip video={sprints.video} />}
-            aspect={sprints.video.aspect}
-          />
+          <OwnSection section={sprints} />
         </Reveal>
       )}
       <Reveal>
