@@ -13,6 +13,7 @@ import type { HomeTab } from '../homeTab'
 import { RAIL_SPINE } from '../layout'
 import { FACE_DOTS } from '../pixelFaces'
 import HungMenu, { MenuRow } from './HungMenu'
+import ThemeToggle from './ThemeToggle'
 
 const ORANGE = color.accent.default
 /** Spine, active pill and Work card — cream, same as the rest of the light surfaces. */
@@ -844,7 +845,10 @@ export default function HomeRail({
     const activeLabel = TABS.find((tab) => tab.id === active)?.label ?? TABS[0].label
     // Hung from the trigger like Contact's menu on the project pages (Nov 15 2026):
     // one accent shape, flush with the trigger's left side, the faces in the rows' ink.
+    // The light / dark switch sits at the row's right (Nov 30 2026), where the fixed one
+    // in the corner covered the copy.
     return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch' }}>
       <HungMenu
         align="left"
         minWidth={220}
@@ -858,6 +862,7 @@ export default function HomeRail({
             aria-haspopup="menu"
             aria-expanded={isOpen}
             aria-label={`${activeLabel}. Open sections`}
+            className="hit-40"
             style={{ paddingInline: space.md, position: 'relative', zIndex: 10, ...held }}
           >
             {activeLabel}
@@ -881,6 +886,8 @@ export default function HomeRail({
           ))
         }
       </HungMenu>
+      <ThemeToggle inline />
+      </div>
     )
   }
 

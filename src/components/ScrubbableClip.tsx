@@ -1,4 +1,6 @@
 import { useContext, useEffect, useRef, type ComponentProps } from 'react'
+import PhoneCrop from './PhoneCrop'
+import type { PhoneCropRect } from '../phoneCrop'
 import { PlayGate } from '../hooks/playGate'
 import { usePlayWhenVisible } from '../hooks/usePlayWhenVisible'
 
@@ -18,8 +20,13 @@ import { usePlayWhenVisible } from '../hooks/usePlayWhenVisible'
 export default function ScrubbableClip({
   threshold,
   children,
+  phoneCrop,
   ...video
-}: Omit<ComponentProps<'video'>, 'ref'> & { threshold?: number }) {
+}: Omit<ComponentProps<'video'>, 'ref'> & {
+  threshold?: number
+  /** On a phone, the part of the clip to show (`PhoneCrop`); the seek bar stays across the frame's foot. */
+  phoneCrop?: { rect: PhoneCropRect; aspect: number }
+}) {
   const clipRef = useRef<HTMLVideoElement>(null)
   const scrubber = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -82,9 +89,11 @@ export default function ScrubbableClip({
 
   return (
     <div style={{ position: 'relative' }}>
-      <video ref={clipRef} loop muted playsInline preload="metadata" {...video}>
-        {children}
-      </video>
+      <PhoneCrop crop={phoneCrop?.rect} aspect={phoneCrop?.aspect ?? 1}>
+        <video ref={clipRef} loop muted playsInline preload="metadata" {...video}>
+          {children}
+        </video>
+      </PhoneCrop>
       <div ref={scrubber} className="clip-scrubber">
         <input
           ref={input}

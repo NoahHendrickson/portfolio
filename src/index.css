@@ -360,6 +360,38 @@ html:has(.showcase-lightbox[open]) {
   }
 }
 
+/* A tap target of at least 40 × 40 on a phone, without changing how the
+   control looks: an invisible box centred on it, reaching past whichever side
+   is short (Nov 30 2026, the phone audit). The query is `MOBILE_QUERY`. Inline
+   positioning on the element wins over the `relative` here. */
+@media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
+  .hit-40 {
+    position: relative;
+  }
+  .hit-40::after {
+    content: '';
+    position: absolute;
+    top: min(0px, calc(50% - 20px));
+    bottom: min(0px, calc(50% - 20px));
+    left: min(0px, calc(50% - 20px));
+    right: min(0px, calc(50% - 20px));
+  }
+}
+
+/* iOS zooms the page into any field under 16px when it takes focus, and leaves
+   it zoomed. On touch the fields that ran smaller (Thinking States' label, the
+   no3y kit board's search, composer and "Your own answer") take 16 (Nov 30
+   2026, the phone audit); a mouse keeps their own sizes. */
+@media (pointer: coarse) {
+  .ts-label-input,
+  [data-kit-board] input,
+  [data-kit-board] textarea,
+  [data-kit-board] [contenteditable],
+  [data-kit-board] [contenteditable] * {
+    font-size: 16px !important;
+  }
+}
+
 /* The theme switch (`ThemeToggle`). It takes itself out of the page's
    cross-fade (`setTheme`) and animates live, or the cross-fade would ghost the
    cut-out in both places while it slides. */
@@ -942,6 +974,7 @@ html:has(.showcase-lightbox[open]) {
   border-radius: 24px;
 }
 .wf-dot {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -949,6 +982,12 @@ html:has(.showcase-lightbox[open]) {
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
+}
+/* The marks sit 6 apart (Nov 30 2026: 16 to 20 apart they didn't read as one
+   control), so each button is its mark plus 3 a side. A tap between or round
+   them lands on the group, which hands it to the nearest dot (`nearestDot`). */
+.wf-dot {
+  padding: 0 3px;
 }
 .wf-dot:focus-visible {
   outline: 2px solid var(--color-bg-cream);
@@ -967,7 +1006,7 @@ html:has(.showcase-lightbox[open]) {
     opacity 480ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 .wf-dot[aria-selected='true'] .wf-dot-mark {
-  width: 24px;
+  width: 20px;
   opacity: 1;
 }
 .wf-dots[data-dragging] .wf-dot-mark {
@@ -986,4 +1025,18 @@ html:has(.showcase-lightbox[open]) {
   .wf-dot-mark {
     transition: none;
   }
+}
+
+/* The phone hero's swipe (`PhoneSwipe`, Nov 30 2026): no scrollbar, and its two dots in the
+   carousel's marks, on the page's ink under it (the cream token flips with the theme) or white over
+   a frame's foot. */
+.phone-swipe::-webkit-scrollbar {
+  display: none;
+}
+.phone-swipe-dots .wf-dot[aria-pressed='true'] .wf-dot-mark {
+  width: 20px;
+  opacity: 1;
+}
+.phone-swipe-dots[data-over] .wf-dot-mark {
+  background: #fff;
 }

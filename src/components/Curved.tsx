@@ -1,6 +1,7 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ElementType, type ReactNode } from 'react'
 import { Runs } from './ProjectIntro'
 import Reveal from './Reveal'
+import { PhoneBleed } from './PhoneCrop'
 import { Chip } from './Sheet'
 import { radius, radiusPx, space, spacePx } from '../design-system/tokens'
 import { useFullyInView, useInView } from '../hooks/useInView'
@@ -57,6 +58,29 @@ const SIDE_WIDTH = 340
 const tabWidth = (inset: number) => COPY_MEASURE + inset * 2
 
 const SoftInDark = createContext(false)
+
+/**
+ * Phones (Nov 30 2026): the cards and tabs read as glued on under full-bleed media, so on a phone the
+ * copy sits plain on the page, in the page's own theme, on its gutter: 20 under its media, the way
+ * designers' case-study pages read on a phone (rauno.me, emilkowal.ski, Linear's and Vercel's posts).
+ * Side facts and stacked blocks follow it, each set off by a hairline rather than a card of its own.
+ */
+const PHONE_COPY_GAP = 20
+const PHONE_ASIDE_GAP = 32
+const PHONE_RULE = '1px solid var(--color-border-subtle)'
+
+function PhoneCopy({ children }: { children: ReactNode }) {
+  return <div style={{ marginTop: PHONE_COPY_GAP, display: 'flex', flexDirection: 'column', gap: space.xl }}>{children}</div>
+}
+
+/** Plain copy set off from what's above it by a hairline (a side card's facts, a stacked block). */
+function PhoneAside({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  return (
+    <div style={{ marginTop: PHONE_ASIDE_GAP, paddingTop: space.xl, borderTop: PHONE_RULE, display: 'flex', flexDirection: 'column', gap: space.xl, ...style }}>
+      {children}
+    </div>
+  )
+}
 
 /**
  * For a page whose captures are themselves light and cream (Crisp), where a solid
@@ -189,6 +213,7 @@ export function CurvedCard({
   stackBelow = false,
   holdClip = false,
   tone,
+  bleed = false,
 }: {
   media: ReactNode
   copy: ReactNode
@@ -200,6 +225,11 @@ export function CurvedCard({
   holdClip?: boolean
   /** A fill of the card's own, and the theme its copy reads in on it. */
   tone?: { surface: string; theme: Theme }
+  /**
+   * A mockup: on a phone it runs the screen's full width with no corner, its copy plain on the page
+   * under it (Nov 30 2026).
+   */
+  bleed?: boolean
 }) {
   const isMobile = useIsMobile()
   const cardDefault = useCardTheme()
@@ -232,19 +262,21 @@ export function CurvedCard({
     </div>
   )
 
-  // No room for tabs on a phone: one rounded card, the copy under the media.
+  // A phone: the media (full bleed for a mockup, else on its own rounded box), then the copy plain on
+  // the page under it, in the page's theme, and any facts or blocks under a hairline. No card or tab.
   if (isMobile) {
-    const pad = curvedInset(true)
     return (
-      <section ref={rootRef} data-theme={cardTheme} style={{ ...vars, display: 'flex', flexDirection: 'column', gap: spacePx.md }}>
-        <div style={{ background: SURFACE, borderRadius: OUTER, padding: MEDIA_INSET }}>
-          {mediaBox}
-          <div style={{ padding: `${pad}px ${pad - MEDIA_INSET}px`, display: 'flex', flexDirection: 'column', gap: space.xl }}>
-            {copy}
-          </div>
-        </div>
-        {side && sideCard}
-        {stack}
+      <section ref={rootRef} style={{ display: 'flex', flexDirection: 'column' }}>
+        {bleed ? (
+          <PhoneBleed>
+            <PlayGate.Provider value={mayPlay}>{media}</PlayGate.Provider>
+          </PhoneBleed>
+        ) : (
+          mediaBox
+        )}
+        <PhoneCopy>{copy}</PhoneCopy>
+        {side && <PhoneAside>{side}</PhoneAside>}
+        {stack && <div style={{ marginTop: PHONE_ASIDE_GAP }}>{stack}</div>}
       </section>
     )
   }
@@ -299,30 +331,20 @@ export function CurvedCard({
  * on the card, its copy on a tab, and the next step's media hanging straight off that
  * tab's foot, the surface turning concave where the tab meets it.
  */
-export function CurvedChain({ steps }: { steps: { key: string; media: ReactNode; copy: ReactNode }[] }) {
+export function CurvedChain({ steps, bleed = false }: { steps: { key: string; media: ReactNode; copy: ReactNode }[]; bleed?: boolean }) {
   const isMobile = useIsMobile()
   const { theme: cardTheme, vars } = useCardTheme()
   const box = (media: ReactNode) => <div style={{ borderRadius: CURVED_INNER, overflow: 'hidden' }}>{media}</div>
   const last = steps.length - 1
 
+  // A phone: each step's media (full bleed with `bleed`), its copy plain on the page under it.
   if (isMobile) {
-    const pad = curvedInset(true)
     return (
-      <section data-theme={cardTheme} style={{ ...vars, display: 'flex', flexDirection: 'column' }}>
-        {steps.map((step, i) => (
-          <div
-            key={step.key}
-            style={{
-              background: SURFACE,
-              padding: MEDIA_INSET,
-              marginTop: i > 0 ? -1 : undefined,
-              borderRadius: `${i === 0 ? OUTER : 0} ${i === 0 ? OUTER : 0} ${i === last ? OUTER : 0} ${i === last ? OUTER : 0}`,
-            }}
-          >
-            {box(step.media)}
-            <div style={{ padding: `${pad}px ${pad - MEDIA_INSET}px`, display: 'flex', flexDirection: 'column', gap: space.xl }}>
-              {step.copy}
-            </div>
+      <section style={{ display: 'flex', flexDirection: 'column', gap: spacePx['3xl'] }}>
+        {steps.map((step) => (
+          <div key={step.key}>
+            {bleed ? <PhoneBleed>{step.media}</PhoneBleed> : box(step.media)}
+            <PhoneCopy>{step.copy}</PhoneCopy>
           </div>
         ))}
       </section>
@@ -366,6 +388,9 @@ export function CurvedPanel({
   children: ReactNode
 }) {
   const { theme: cardTheme, vars } = useCardTheme()
+  const isMobile = useIsMobile()
+  // A phone: no card, the content plain on the page on its gutter, in the page's theme.
+  if (isMobile) return <Tag style={{ ...style, background: 'none', borderRadius: 0, padding: 0 }}>{children}</Tag>
   return (
     <Tag data-theme={cardTheme} style={{ ...vars, background: SURFACE, borderRadius: OUTER, ...style }}>
       {children}
@@ -374,7 +399,11 @@ export function CurvedPanel({
 }
 
 /** Media with no copy of its own, on a plain card: for when the page's intro carries its words. */
-export function CurvedMedia({ children }: { children: ReactNode }) {
+export function CurvedMedia({ children, bleed = false }: { children: ReactNode; bleed?: boolean }) {
+  const isMobile = useIsMobile()
+  // A mockup runs the phone's full width, with no card round it.
+  if (isMobile && bleed) return <PhoneBleed>{children}</PhoneBleed>
+  if (isMobile) return <div style={{ borderRadius: CURVED_INNER, overflow: 'hidden' }}>{children}</div>
   return (
     <CurvedPanel style={{ padding: MEDIA_INSET }}>
       <div style={{ borderRadius: CURVED_INNER, overflow: 'hidden' }}>{children}</div>
@@ -402,11 +431,15 @@ export function CurvedCopy({
   children?: ReactNode
 }) {
   const Heading = level === 3 ? 'h3' : 'h2'
+  const isMobile = useIsMobile()
+  // Plain on a phone's page, the copy steps up a size to read like a case study's (20 / 16).
+  const heading_ = isMobile ? { ...HEADING, fontSize: '20px' } : HEADING
+  const body_ = isMobile ? { ...BODY, fontSize: '16px', lineHeight: 1.5 } : BODY
   return (
     <>
       {(heading || caption) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: space.xs }}>
-          {heading && <Heading style={HEADING}>{heading}</Heading>}
+          {heading && <Heading style={heading_}>{heading}</Heading>}
           {caption && <p style={{ ...BODY, fontSize: '14px', color: TEXT_SOFT }}>{caption}</p>}
         </div>
       )}
@@ -414,7 +447,7 @@ export function CurvedCopy({
         <div style={{ display: 'flex', flexDirection: 'column', gap: space.lg, maxWidth: COPY_MEASURE }}>
           {body &&
             toParagraphs(body).map((paragraph, i) => (
-              <p key={i} style={BODY}>
+              <p key={i} style={body_}>
                 {typeof paragraph === 'string' ? paragraph : <Runs runs={paragraph} />}
               </p>
             ))}
@@ -431,6 +464,9 @@ export function CurvedCopy({
  */
 export function CurvedThemed({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   const { theme, vars } = useCardTheme()
+  const isMobile = useIsMobile()
+  // A phone sets curved pieces plain on the page, in its own theme.
+  if (isMobile) return <div style={style}>{children}</div>
   return (
     <div data-theme={theme} style={{ ...vars, ...style }}>
       {children}
@@ -481,6 +517,19 @@ export function CurvedBlocks({
       level={3}
     />
   )
+  // A phone: plain blocks on the page, each under a hairline.
+  if (isMobile) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {blocks.map((block, i) => (
+          <PhoneAside key={block.heading} style={i === 0 ? { marginTop: 0 } : undefined}>
+            {copy(block)}
+            {block.extra}
+          </PhoneAside>
+        ))}
+      </div>
+    )
+  }
   if (joined) {
     return (
       <Reveal>

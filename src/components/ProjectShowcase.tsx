@@ -1,14 +1,16 @@
-import { useRef, useState } from 'react'
-import { X } from '@phosphor-icons/react'
+import { useState } from 'react'
+import Lightbox, { type LightboxImage } from './Lightbox'
+import PhoneCrop from './PhoneCrop'
+import PhoneSwipe from './PhoneSwipe'
+import { useTapToEnlarge } from '../hooks/useTapToEnlarge'
+import { PHONE_ENLARGE_WIDTH, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import ScrubbableClip from './ScrubbableClip'
 import { CurvedCard, CurvedChain, CurvedCopy, CurvedSoftInDark } from './Curved'
 import Reveal from './Reveal'
 import { SheetIntro, SheetPage } from './Sheet'
-import IconButton from '../design-system/IconButton'
-import { space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMediaQuery } from '../hooks/useMediaQuery'
-import { CURVED_BODY_SIZE, TEXT, TEXT_SOFT, accentTheme, sheetGap } from '../sheetStyle'
+import { CURVED_BODY_SIZE, TEXT_SOFT, accentTheme, sheetGap } from '../sheetStyle'
 import type { GalleryImage, LandingVideo, Project, ProjectShowcaseContent } from '../data/projects'
 
 /*
@@ -22,14 +24,14 @@ import type { GalleryImage, LandingVideo, Project, ProjectShowcaseContent } from
 /** The page: a short overview and the product captures, each over its copy. */
 export default function ProjectShowcase({ project, content }: { project: Project; content: ProjectShowcaseContent }) {
   const isMobile = useIsMobile()
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [selected, setSelected] = useState<GalleryImage>(content.hero)
+  const [selected, setSelected] = useState<LightboxImage | null>(null)
   const cta = project.landing?.hero.cta
   const evolution = content.evolution
 
+  // On a phone the lightbox shows the capture at about a laptop's size, to pan, rather than fitted.
+  const tapToEnlarge = useTapToEnlarge()
   function enlarge(shot: GalleryImage) {
-    setSelected(shot)
-    dialog.current?.showModal()
+    setSelected(tapToEnlarge ? { ...shot, naturalWidth: Math.min(shot.width, PHONE_ENLARGE_WIDTH) } : shot)
   }
 
   const theme = accentTheme(content.accent)
@@ -49,7 +51,25 @@ export default function ProjectShowcase({ project, content }: { project: Project
         <CurvedSoftInDark>
         <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
           <CurvedCard
-            media={<Enlargeable shot={content.hero} onEnlarge={enlarge} priority />}
+            bleed
+            media={
+              <PhoneSwipe
+                aspect={content.hero.width / content.hero.height}
+                crop={CRISP_PHONE_CROPS[content.hero.src]}
+                label="The editor, two screens wide: swipe for the other side"
+                fallback={<Enlargeable shot={content.hero} onEnlarge={enlarge} priority />}
+              >
+                <img
+                  src={content.hero.src}
+                  alt={content.hero.alt}
+                  width={content.hero.width}
+                  height={content.hero.height}
+                  fetchPriority="high"
+                  decoding="async"
+                  style={{ display: 'block', width: '100%', height: 'auto' }}
+                />
+              </PhoneSwipe>
+            }
             copy={<CurvedCopy heading={content.heading} body={content.body} />}
           />
 
@@ -57,6 +77,7 @@ export default function ProjectShowcase({ project, content }: { project: Project
           {evolution && (
             <Reveal>
               <CurvedChain
+                bleed
                 steps={evolution.steps.map((step) => ({
                   key: step.label,
                   media: <Enlargeable shot={step.shot} onEnlarge={enlarge} />,
@@ -79,6 +100,7 @@ export default function ProjectShowcase({ project, content }: { project: Project
           {content.cards.map((card) => (
             <Reveal key={card.heading}>
               <CurvedCard
+                bleed
                 holdClip
                 media={card.video ? <ShowcaseClip video={card.video} /> : <Enlargeable shot={card.shot} onEnlarge={enlarge} />}
                 copy={<CurvedCopy heading={card.heading} body={card.body} />}
@@ -88,30 +110,21 @@ export default function ProjectShowcase({ project, content }: { project: Project
         </div>
         </CurvedSoftInDark>
 
-        <dialog
-          ref={dialog}
-          data-theme="dark"
-          className="showcase-lightbox"
-          aria-label="Screenshot detail"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) dialog.current?.close()
-          }}
-          style={{ margin: 'auto', padding: 0, border: 0, background: 'transparent', color: TEXT, maxWidth: '94vw', maxHeight: '94vh', overflow: 'visible' }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: space.md }}>
-            <IconButton label="Close screenshot" icon={<X weight="regular" />} size="lg" variant="secondary" onClick={() => dialog.current?.close()} />
-          </div>
-          <img
-            src={selected.src}
-            alt={selected.alt}
-            width={selected.width}
-            height={selected.height}
-            style={{ display: 'block', width: 'auto', height: 'auto', maxWidth: '94vw', maxHeight: '80vh' }}
-          />
-        </dialog>
+        <Lightbox image={selected} onClose={() => setSelected(null)} tapToClose={tapToEnlarge} />
       </SheetPage>
     </div>
   )
+}
+
+/**
+ * On a phone every capture runs the screen's full width with no corner (`bleed`), so a still with
+ * its window's corners baked onto a dark ground is cut just inside them (the editor's ~10px, the V2
+ * timeline's 16). The clips show their whole frame: their camera moves between framings (a desktop
+ * with a menu bar, close-ups, a zoom badge), so no one crop leaves an even band of wallpaper.
+ */
+const CRISP_PHONE_CROPS: Record<string, PhoneCropRect | undefined> = {
+  '/work/crisp/editor-overview.jpg': { x: 0.01, y: 0.016, w: 0.98, h: 0.968 },
+  '/work/crisp/timeline.webp': { x: 0.007, y: 0.031, w: 0.986, h: 0.938 },
 }
 
 /** A still that opens in the lightbox, filling its card's media box, which rounds it. */
@@ -144,16 +157,18 @@ function Enlargeable({
         outlineOffset: '-6px',
       }}
     >
-      <img
-        src={shot.src}
-        alt={shot.alt}
-        width={shot.width}
-        height={shot.height}
-        loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : 'auto'}
-        decoding="async"
-        style={{ display: 'block', width: '100%', height: 'auto' }}
-      />
+      <PhoneCrop crop={CRISP_PHONE_CROPS[shot.src]} aspect={shot.width / shot.height}>
+        <img
+          src={shot.src}
+          alt={shot.alt}
+          width={shot.width}
+          height={shot.height}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          decoding="async"
+          style={{ display: 'block', width: '100%', height: 'auto' }}
+        />
+      </PhoneCrop>
     </button>
   )
 }
@@ -172,9 +187,16 @@ function ShowcaseClip({ video }: { video: LandingVideo }) {
   }
 
   return stillOnly ? (
-    <img src={video.poster} alt={video.alt} loading="lazy" decoding="async" style={fill} />
+    <PhoneCrop crop={CRISP_PHONE_CROPS[video.src]} aspect={ratioOf(video.aspect)}>
+      <img src={video.poster} alt={video.alt} loading="lazy" decoding="async" style={fill} />
+    </PhoneCrop>
   ) : (
-    <ScrubbableClip poster={video.poster} aria-label={video.alt} style={fill}>
+    <ScrubbableClip
+      poster={video.poster}
+      aria-label={video.alt}
+      style={fill}
+      phoneCrop={CRISP_PHONE_CROPS[video.src] && { rect: CRISP_PHONE_CROPS[video.src]!, aspect: ratioOf(video.aspect) }}
+    >
       {video.hevc && <source src={video.hevc} type='video/mp4; codecs="hvc1"' />}
       <source src={video.src} type="video/mp4" />
     </ScrubbableClip>

@@ -225,7 +225,7 @@ function StatRow({
         {/* 3px each side makes room for the bar's frame, 3px outside the well. */}
         <div style={{ padding: '0 3px' }}>
           <StatSlider label={label} value={value} cap={cap} onChange={change} />
-          <div style={{ position: 'relative', marginTop: 2, height: 16 }}>
+          <div className="cfx-opt-ticks" style={{ position: 'relative', marginTop: 2, height: 16 }}>
             {STAT_PRESET_TICKS.map((t) => (
               <Tick
                 key={t}

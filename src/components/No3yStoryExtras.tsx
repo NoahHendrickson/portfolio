@@ -6,13 +6,14 @@ import { CurvedCopy } from './Curved'
 import { Interlock, Piece } from './Interlock'
 import { color, control, space, type } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+import { nearestDot } from '../carouselDots'
 import { CURVED_INNER, LEADING, SHEET_BODY, SHEET_HEADING, TEXT_SOFT, curvedInset, toParagraphs } from '../sheetStyle'
 import { Runs } from './ProjectIntro'
-import type { LandingVideo, Prose } from '../data/projects'
-import { SheetClip } from './Sheet'
-import { IPhoneFrame } from './IPhoneFrame'
+import type { Prose } from '../data/projects'
 import { getTheme, subscribeToTheme } from '../theme'
 import { KIT_BORDER, KIT_BREAKOUT, KIT_TILE } from '../kitTile'
+import { TapToEnlarge, type LightboxImage } from './Lightbox'
 
 export type WorkflowFeature = {
   id: string
@@ -33,6 +34,24 @@ export type ComposerStateItem = {
   label: string
   caption: string
   media: ReactNode
+  /** On touch and phone widths the shot opens in the lightbox at its 1x size (`TapToEnlarge`). */
+  enlarge?: LightboxImage
+}
+
+/**
+ * One card of copy (and what goes with it) on the story's surface; on a phone the same content plain on
+ * the page, in its own theme, with no card (Nov 30 2026: cards read as glued on there).
+ */
+function SoloCard({ style, children }: { style?: CSSProperties; children: ReactNode }) {
+  const isMobile = useIsMobile()
+  if (isMobile) return <div style={style}>{children}</div>
+  return (
+    <Interlock areas={['top']} columns="minmax(0, 1fr)">
+      <Piece area="top" pad={curvedInset(false)} style={style}>
+        {children}
+      </Piece>
+    </Interlock>
+  )
 }
 
 /** The bento's gutter and corners, as on the Cinnabars page: every corner 24, every notch 32. */
@@ -149,21 +168,15 @@ export function ParallelWorkflowCard({ features }: { features: WorkflowFeature[]
 }
 
 /**
- * A carousel slide's clip box is taller than its 16:9 (first for Sprints' bento, which the user wanted
- * clearly taller than Focus mode's, Nov 30 2026): 1.45 crops about 9% off each side, inside the wallpaper the window has
- * either side (12.5%), so the window draws ~23% bigger at the same width. Only the opening's 1.6x zoom
- * runs into the crop.
- */
-const BESIDE_BOX_ASPECT = '1.45'
-
-/**
  * A clip filling its box: never shorter than `box` (its own `aspect` by default; an in-flow spacer
  * holds it), and scaled up to cover the box when that, or what's beside it, sets it taller, its sides cropped.
  */
-function CoverClip({ aspect, box, children }: { aspect: string; box?: string; children: ReactNode }) {
+function CoverClip({ aspect, box, square = false, children }: { aspect: string; box?: string; square?: boolean; children: ReactNode }) {
   const ratio = aspect.replace(/\s/g, '')
   return (
-    <BentoMedia style={{ position: 'relative' }}>
+    // `square` (a phone's slide) holds the box's own height: BentoMedia's 100% would stretch it towards
+    // the slide's, which differs with the copy under it, and the cover would then crop the window.
+    <BentoMedia style={{ position: 'relative', ...(square ? { borderRadius: 0, height: 'auto', flexShrink: 0 } : {}) }}>
       <div style={{ aspectRatio: box ?? ratio }} />
       <div style={{ position: 'absolute', inset: 0, containerType: 'size', overflow: 'hidden' }}>
         <div
@@ -182,6 +195,15 @@ function CoverClip({ aspect, box, children }: { aspect: string; box?: string; ch
   )
 }
 
+/**
+ * Under this frame width the carousel stacks each slide, its clip across the frame over its copy:
+ * beside it, the copy's column runs too narrow and the copy too tall for the clip's own 16:9, and the
+ * clip would be cropped to cover the taller row (measured Nov 30 2026: whole from a 1136 frame, a 1200
+ * window; 3 to 14% off each side between a 1086 and a 934 frame).
+ */
+const STACK_BELOW = 1130
+/** A little past the track's 480ms move: when a slide counts as landed if `transitionend` never came. */
+const SETTLE_FALLBACK_MS = 700
 /** The dark frame showing between two slides while they move. */
 const SLIDE_GAP = BENTO_GAP * 2
 /** A drag past this share of the slide's width turns it; a faster flick turns it sooner. */
@@ -199,7 +221,7 @@ const WHEEL_REST_MS = 220
 
 /** A slide's mark in the control row: a dot, and the shown one a dash. */
 const DOT = 8
-const DASH = 24
+const DASH = 20
 /** A dot's strength against the dash's full cream. */
 const DOT_OPACITY = 0.4
 
@@ -232,6 +254,23 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
   const drag = useRef<{ id: number; x: number; y: number; dx: number; axis: 'x' | 'y' | null; samples: { x: number; t: number }[] } | null>(null)
   const count = features.length
   const uid = useId()
+  // The slide whose clip may play: the shown one once the track has landed on it. The clip leaving
+  // pauses as the move starts; the one arriving starts (or starts over) only once it's in place, so
+  // its first fetch and frame never land mid-move. With no transition (reduced motion) that's at once.
+  const [settled, setSettled] = useState(0)
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)')
+  // A desktop window too narrow for the copy beside the clip stacks the clip over it, rather than let
+  // the copy set a taller row the clip would have to be cropped to cover.
+  const [stacked, setStacked] = useState(false)
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport || isMobile) return
+    const fit = () => setStacked(viewport.offsetWidth < STACK_BELOW)
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(viewport)
+    return () => observer.disconnect()
+  }, [isMobile])
 
   /** The track at a slide, shifted by `dx` px (a drag). */
   const placeTrack = useCallback((at: number, dx = 0) => {
@@ -266,11 +305,14 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
   useLayoutEffect(() => {
     indexRef.current = index
     placeTrack(index)
+    // In case the transition never reports (a background tab), the clip still starts once it would have landed.
+    const landed = window.setTimeout(() => setSettled(index), still ? 0 : SETTLE_FALLBACK_MS)
+    return () => window.clearTimeout(landed)
     if (focusPanel.current) {
       focusPanel.current = false
       panelRefs.current[index]?.focus({ preventScroll: true })
     }
-  }, [index, placeTrack])
+  }, [index, placeTrack, still])
 
   const go = useCallback(
     (to: number) => {
@@ -402,7 +444,14 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
         style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
       >
         {/* The frame hugs the slides; the controls hang under it on a tab (`ControlsTab`). */}
-        <div style={{ alignSelf: 'stretch', padding: BENTO_GAP, background: frame, borderRadius: BENTO_RADIUS + BENTO_GAP }}>
+        {/* On a phone the frame runs the screen's full width, square, with the clip edge to edge at its top. */}
+        <div
+          style={
+            isMobile
+              ? { alignSelf: 'stretch', width: '100vw', marginInline: 'calc(50% - 50vw)', paddingBottom: BENTO_GAP, background: frame }
+              : { alignSelf: 'stretch', padding: BENTO_GAP, background: frame, borderRadius: BENTO_RADIUS + BENTO_GAP }
+          }
+        >
           <div
             ref={viewportRef}
             className="wf-viewport"
@@ -420,9 +469,16 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
             onPointerDownCapture={() => {
               suppressClick.current = false
             }}
-            style={{ borderRadius: BENTO_RADIUS }}
+            style={{ borderRadius: isMobile ? 0 : BENTO_RADIUS }}
           >
-            <div ref={trackRef} className="wf-track" style={{ gap: SLIDE_GAP }}>
+            <div
+              ref={trackRef}
+              className="wf-track"
+              style={{ gap: SLIDE_GAP }}
+              onTransitionEnd={(event) => {
+                if (event.target === event.currentTarget && event.propertyName === 'transform') setSettled(indexRef.current)
+              }}
+            >
               {features.map((feature, i) => {
                 const active = i === index
                 return (
@@ -441,8 +497,8 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
                     onKeyDown={onSlideKey}
                     className="wf-slide"
                   >
-                    <PlayGate.Provider value={active}>
-                      <WorkflowSlide feature={feature} isMobile={isMobile} />
+                    <PlayGate.Provider value={active && (still || settled === i)}>
+                      <WorkflowSlide feature={feature} isMobile={isMobile} stacked={stacked} />
                     </PlayGate.Provider>
                   </div>
                 )
@@ -453,7 +509,17 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
 
         <ControlsTab fill={frame}>
           <CarouselArrow label="Previous" size={arrowSize} icon={<ArrowLeft />} off={index === 0} onClick={() => go(index - 1)} />
-          <div ref={dotsRef} role="tablist" aria-label="Slides" className="wf-dots" style={{ display: 'flex', alignItems: 'center' }}>
+          <div
+            ref={dotsRef}
+            role="tablist"
+            aria-label="Slides"
+            className="wf-dots"
+            onClick={(event) => {
+              const i = nearestDot(event)
+              if (i >= 0) go(i)
+            }}
+            style={{ display: 'flex', alignItems: 'center', height: dotHeight, padding: `0 ${space.xs}` }}
+          >
             {features.map((feature, i) => (
               <button
                 key={feature.id}
@@ -470,7 +536,7 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
                 onClick={() => go(i)}
                 onKeyDown={onTabKey}
                 className="wf-dot"
-                style={{ height: dotHeight, padding: `0 ${isMobile ? 10 : space.sm}` }}
+                style={{ height: dotHeight }}
               >
                 <span
                   ref={(el) => {
@@ -558,7 +624,8 @@ function ControlsTab({ fill, children }: { fill: string; children: ReactNode }) 
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: space.md,
+        // The arrows sit tight to the dots (Nov 30 2026: spread out, the three didn't read as one control).
+        gap: space.xs,
         padding: `${TAB_PAD_Y}px ${BENTO_GAP * 2}px`,
       }}
     >
@@ -608,39 +675,71 @@ function CarouselArrow({
 }
 
 /**
- * One slide: the clip on the left, its copy on the right at the foot. Since Nov 30 2026 (the user
- * wanted the clips bigger) it took Sprints' bento's proportions: the clip's 2.2 shares to the copy's 1 (it
- * was 8 / 4), in a box taller than its 16:9 (`BESIDE_BOX_ASPECT`), covered, its sides cropped into
- * the wallpaper, so the window draws about a quarter bigger. Every slide covers whatever height the
- * tallest one sets.
+ * One slide: the clip on the left, its copy on the right at the foot (`stacked`: the clip across the
+ * frame over its copy, on a desktop window too narrow for the two side by side). The clip box is the
+ * clip's own 16:9 (Nov 30 2026; a taller 1.45 box covered by the clip before, which cropped its sides
+ * and cut into the zoomed openings), so the whole frame shows at every width, a phone's included (the
+ * frame across the screen, the copy plain under it).
  */
-function WorkflowSlide({ feature, isMobile }: { feature: WorkflowFeature; isMobile: boolean }) {
+function WorkflowSlide({ feature, isMobile, stacked }: { feature: WorkflowFeature; isMobile: boolean; stacked: boolean }) {
   const shot = `${feature.id}-shot`
   const copy = `${feature.id}-copy`
-  const areas = useMemo(() => (isMobile ? [shot, copy] : [`${shot} ${copy}`]), [isMobile, shot, copy])
+  const areas = useMemo(() => (stacked ? [shot, copy] : [`${shot} ${copy}`]), [stacked, shot, copy])
+  // A phone: the clip the frame's full width with no corner, the copy plain on the band under it (Nov 30 2026).
+  if (isMobile) {
+    return (
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: BENTO_GAP }}>
+        <CoverClip aspect={feature.aspect ?? CLIP_ASPECT} square>
+          {feature.media}
+        </CoverClip>
+        {/* The copy plain on the dark band, on the page's gutter, with no card of its own. */}
+        <div
+          data-theme="dark"
+          style={{
+            flex: 1,
+            padding: `${space.md} ${curvedInset(true)}px ${space.xl}`,
+            color: 'var(--color-text-primary)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: space.md,
+          }}
+        >
+          <h2 style={{ ...SHEET_HEADING, ...SLIDE_HEADING_MOBILE }}>{feature.heading}</h2>
+          {toParagraphs(feature.body).map((paragraph, i) => (
+            <p key={i} style={{ ...SHEET_BODY, ...SLIDE_BODY_MOBILE }}>
+              {typeof paragraph === 'string' ? paragraph : <Runs runs={paragraph} />}
+            </p>
+          ))}
+        </div>
+      </div>
+    )
+  }
   return (
     <Interlock
       areas={areas}
-      columns={isMobile ? 'minmax(0, 1fr)' : `minmax(0, ${SLIDE_CLIP_FR}fr) minmax(0, 1fr)`}
-      rows={isMobile ? 'auto 1fr' : undefined}
+      columns={stacked ? 'minmax(0, 1fr)' : `minmax(0, ${SLIDE_CLIP_FR}fr) minmax(0, 1fr)`}
+      rows={stacked ? 'auto 1fr' : undefined}
       gap={BENTO_GAP}
       theme="light"
       radius={BENTO_RADIUS}
       bareRadius={BENTO_RADIUS}
     >
       <Piece area={shot} bare>
-        <CoverClip aspect={feature.aspect ?? CLIP_ASPECT} box={isMobile ? undefined : BESIDE_BOX_ASPECT}>
+        {/* The whole frame at its own ratio: the clips open on a 1.6x zoom running off the frame's own
+            left edge, so any side crop cut into what that zoom is on (Split agent's title, the
+            automation names). At rest the window has an even ~12% of wallpaper round it in the frame. */}
+        <CoverClip aspect={feature.aspect ?? CLIP_ASPECT}>
           {feature.media}
         </CoverClip>
       </Piece>
       <Piece
         area={copy}
-        pad={isMobile ? curvedInset(true) : SLIDE_PAD}
-        style={{ display: 'flex', flexDirection: 'column', justifyContent: isMobile ? 'flex-start' : 'flex-end', gap: isMobile ? space.md : space.lg }}
+        pad={SLIDE_PAD}
+        style={{ display: 'flex', flexDirection: 'column', justifyContent: stacked ? 'flex-start' : 'flex-end', gap: space.lg }}
       >
-        <h2 style={{ ...SHEET_HEADING, ...(isMobile ? SLIDE_HEADING_MOBILE : SLIDE_HEADING) }}>{feature.heading}</h2>
+        <h2 style={{ ...SHEET_HEADING, ...SLIDE_HEADING }}>{feature.heading}</h2>
         {toParagraphs(feature.body).map((paragraph, i) => (
-          <p key={i} style={{ ...SHEET_BODY, ...(isMobile ? SLIDE_BODY_MOBILE : SLIDE_BODY) }}>
+          <p key={i} style={{ ...SHEET_BODY, ...SLIDE_BODY }}>
             {typeof paragraph === 'string' ? paragraph : <Runs runs={paragraph} />}
           </p>
         ))}
@@ -651,11 +750,11 @@ function WorkflowSlide({ feature, isMobile }: { feature: WorkflowFeature; isMobi
 
 /**
  * The carousel's copy runs larger than the curved cards' 18 / 15 (Nov 30 2026, the user's ask), so it
- * reads beside the large clip: 28 headings and 18 body on a desktop, 22 / 16 on a phone. To give that
- * room the clip's share drops a little from that 2.2 to 2 (the copy column about 480 at a 14-inch
- * laptop's 1512) and the copy is inset 40.
+ * reads beside the large clip: 28 headings and 18 body, inset 40 (22 / 16 on a phone). The clip takes
+ * 2.4 shares to the copy's 1 (Nov 30 2026; 2 before, when its box was a cropped 1.45 rather than its
+ * own 16:9), so the window draws about as large as it did while the frame shows whole.
  */
-const SLIDE_CLIP_FR = 2
+const SLIDE_CLIP_FR = 2.4
 const SLIDE_PAD = 40
 const SLIDE_HEADING: CSSProperties = { fontSize: '28px', lineHeight: 1.2, letterSpacing: '-0.01em' }
 const SLIDE_HEADING_MOBILE: CSSProperties = { fontSize: '22px', lineHeight: 1.25 }
@@ -689,14 +788,29 @@ const COMPOSER_ROWS: readonly { stack: string; beside: readonly string[]; stackS
 ]
 
 /** One close-up in its own tile, its label and caption inside it at the top, the shot on its floor. */
-function ComposerTile({ item, beside, shotWidth, pad, style }: { item: ComposerStateItem; beside?: boolean; shotWidth?: number; pad: number; style?: CSSProperties }) {
+
+function ComposerTile({
+  item,
+  beside,
+  shotWidth,
+  pad,
+  style,
+}: {
+  item: ComposerStateItem
+  beside?: boolean
+  shotWidth?: number
+  pad: number
+  style?: CSSProperties
+}) {
   const caption = (
     <figcaption style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
       <span style={{ ...type['label-m'], color: color.text.primary, lineHeight: LEADING }}>{item.label}</span>
       <span style={{ ...type['body-s'], color: TEXT_SOFT, lineHeight: LEADING }}>{item.caption}</span>
     </figcaption>
   )
-  const shot = <div style={{ width: shotWidth ?? '100%', maxWidth: '100%', alignSelf: beside ? 'end' : 'center', marginTop: beside ? undefined : 'auto' }}>{item.media}</div>
+  // On a touch screen (a tablet: phones don't show the section) a tap opens a shot at its own size.
+  const media = item.enlarge ? <TapToEnlarge image={item.enlarge}>{item.media}</TapToEnlarge> : item.media
+  const shot = <div style={{ width: shotWidth ?? '100%', maxWidth: '100%', alignSelf: beside ? 'end' : 'center', marginTop: beside ? undefined : 'auto' }}>{media}</div>
   return (
     <figure
       // The tile is the app's dark panel in either page theme, so its copy reads the dark tokens.
@@ -732,7 +846,6 @@ function ComposerTile({ item, beside, shotWidth, pad, style }: { item: ComposerS
  * cross-fading stage with a list of states beside it.
  */
 export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
-  const isMobile = useIsMobile()
   const boardRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(1416)
   useEffect(() => {
@@ -743,26 +856,24 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
     const observer = new ResizeObserver(read)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [isMobile])
+  }, [])
   if (states.length === 0) return null
   const byId = new Map(states.map((item) => [item.id, item]))
   const frame = COMPOSER_PAD * 2 + 2
   const scale = Math.min(1, (width - COMPOSER_GAP - frame * 2 - COMPOSER_CAPTION - COMPOSER_CAPTION_GAP) / (2 * COMPOSER_SHOT))
-  const collage = !isMobile && scale >= COMPOSER_MIN_SCALE
+  const collage = scale >= COMPOSER_MIN_SCALE
   const shotWidth = Math.floor(COMPOSER_SHOT * scale)
   const stackWidth = shotWidth + frame
-  const pad = isMobile ? 20 : COMPOSER_PAD
+  const pad = COMPOSER_PAD
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP }}>
-      <Interlock areas={['top']} columns="minmax(0, 1fr)">
-        <Piece area="top" pad={curvedInset(isMobile)}>
-          <CurvedCopy
-            heading="Inside the composer"
-            body="Most of your day in an agent app happens inside one bar, so I sweated the micro-interactions around it: keeping an eye on background work, subagents and pull requests, picking models, checking usage limits, queuing follow-ups, answering clarifying questions inline, and dictating locally."
-          />
-        </Piece>
-      </Interlock>
-      <div ref={boardRef} style={isMobile ? undefined : { width: KIT_BREAKOUT, marginLeft: `calc((100% - ${KIT_BREAKOUT}) / 2)` }}>
+      <SoloCard style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
+        <CurvedCopy
+          heading="Inside the composer"
+          body="Most of your day in an agent app happens inside one bar, so I sweated the micro-interactions around it: keeping an eye on background work, subagents and pull requests, picking models, checking usage limits, queuing follow-ups, answering clarifying questions inline, and dictating locally."
+        />
+      </SoloCard>
+      <div ref={boardRef} style={{ width: KIT_BREAKOUT, marginLeft: `calc((100% - ${KIT_BREAKOUT}) / 2)` }}>
         {collage ? (
           <div role="group" aria-label="The composer close-ups" style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP }}>
             {COMPOSER_ROWS.map((row) => {
@@ -796,7 +907,7 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
           <div
             role="group"
             aria-label="The composer close-ups"
-            style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP, maxWidth: isMobile ? undefined : COMPOSER_SHOT + frame, marginInline: 'auto' }}
+            style={{ display: 'flex', flexDirection: 'column', gap: COMPOSER_GAP, maxWidth: COMPOSER_SHOT + frame, marginInline: 'auto' }}
           >
             {states.map((item) => (
               <ComposerTile key={item.id} item={item} pad={pad} />
@@ -808,81 +919,3 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
   )
 }
 
-export type PhoneScreen = {
-  id: string
-  label: string
-  caption: string
-  /** A full iPhone screenshot (1206 × 2622 at 3x), with a half-width cut beside it. */
-  src: string
-  srcHalf: string
-  alt: string
-  /** A screen recording in place of the still (the still's `src` is then unused). */
-  video?: LandingVideo
-}
-
-/** The phones' widest, so the pair stays a calm size on a big screen; a phone stands one a little narrower. */
-const PHONE_MAX = 300
-const PHONE_MAX_MOBILE = 280
-
-/**
- * "On your phone" (Nov 26 2026): the iPhone app's thread screen and its model picker, captured off
- * a simulator build of the capture checkout paired to the offline mock studio (scene `ios-thread`).
- * Since Nov 30 2026 (the user's ask, for higher fidelity) each screen sits in a drawn iPhone Pro body
- * (`IPhoneFrame`: the rail, the black border, the Dynamic Island, the buttons and a soft shadow) on a
- * tinted stage inside the card, side by side (one column on a phone), with its label and caption
- * centred under it. A screen can be a recording (the model picker, in place of its two stills).
- */
-export function PhoneShowcase({ screens }: { screens: PhoneScreen[] }) {
-  const isMobile = useIsMobile()
-  if (screens.length === 0) return null
-  const phoneMax = isMobile ? PHONE_MAX_MOBILE : PHONE_MAX
-  return (
-    <Interlock areas={['top']} columns="minmax(0, 1fr)">
-      <Piece area="top" pad={curvedInset(isMobile)} style={{ display: 'flex', flexDirection: 'column', gap: space['2xl'] }}>
-        <CurvedCopy
-          heading="On your phone"
-          body="The iPhone app carries the same threads. The pills over the composer show the pull request and the subagents at a glance, follow-ups queue while the agent works, and the model and its reasoning are one sheet away."
-        />
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : `repeat(${screens.length}, minmax(0, ${phoneMax}px))`,
-            justifyContent: 'center',
-            justifyItems: 'center',
-            columnGap: 'clamp(40px, 7vw, 96px)',
-            rowGap: space['3xl'],
-            padding: isMobile ? '32px 20px 28px' : '64px 48px 48px',
-            borderRadius: CURVED_INNER,
-            background: 'var(--color-bg-tint)',
-          }}
-        >
-          {screens.map((screen) => (
-            <figure key={screen.id} style={{ margin: 0, width: '100%', maxWidth: phoneMax, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: space.xl }}>
-              <IPhoneFrame>
-                {screen.video ? (
-                  <SheetClip video={screen.video} />
-                ) : (
-                  <img
-                    src={screen.src}
-                    srcSet={`${screen.srcHalf} 603w, ${screen.src} 1206w`}
-                    sizes={`auto, (max-width: 700px) 80vw, ${phoneMax}px`}
-                    alt={screen.alt}
-                    width={1206}
-                    height={2622}
-                    loading="lazy"
-                    decoding="async"
-                    style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                )}
-              </IPhoneFrame>
-              <figcaption style={{ display: 'flex', flexDirection: 'column', gap: 3, textAlign: 'center', maxWidth: 280 }}>
-                <span style={{ ...type['label-m'], color: color.text.primary, lineHeight: LEADING }}>{screen.label}</span>
-                <span style={{ ...type['body-s'], color: TEXT_SOFT, lineHeight: LEADING }}>{screen.caption}</span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </Piece>
-    </Interlock>
-  )
-}

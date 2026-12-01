@@ -39,6 +39,14 @@ const ORDER: Chip[] = (() => {
   return [...mixed, ...CHIPS.filter((chip) => !unique.includes(chip))]
 })()
 
+/**
+ * Under this box width (a phone) the field fades out at both sides, so the rows
+ * running off the edges read as running on rather than as chips cut mid-word
+ * (Nov 30 2026, the phone audit). A desktop's wider box keeps its hard edges.
+ */
+const FADE_UNDER = 600
+const EDGE_FADE = 'linear-gradient(to right, transparent, #000 16%, #000 84%, transparent)'
+
 /** Each row's sideways offset, as a share of the design width, so the rows stagger. */
 const OFFSETS = [-0.22, -0.05, -0.31, -0.12, -0.27, -0.02, -0.18]
 
@@ -61,7 +69,16 @@ export default function ChipField({ designWidth = 600 }: { designWidth?: number 
   }, [])
 
   return (
-    <div ref={box} aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+    <div
+      ref={box}
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        overflow: 'hidden',
+        ...(size.width < FADE_UNDER ? { maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE } : {}),
+      }}
+    >
       <div
         style={{
           width: designWidth,

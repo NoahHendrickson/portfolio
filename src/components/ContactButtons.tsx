@@ -49,6 +49,7 @@ export default function ContactButtons() {
       <Button
         variant="secondary"
         size="md"
+        className="hit-40"
         style={{ padding: `0 ${PILL_PAD}` }}
         aria-label={copied ? 'Email copied' : `Copy email, ${EMAIL}`}
         // The check in the label's own colour at regular weight: duotone's tint read as a blot behind it.
@@ -85,6 +86,7 @@ function LinkPill({ href, icon, children }: { href: string; icon: ReactNode; chi
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      className="hit-40"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{

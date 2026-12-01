@@ -1,11 +1,15 @@
 import { type ComponentProps, type ReactNode } from 'react'
+import PhoneCrop from './PhoneCrop'
+import PhoneSwipe from './PhoneSwipe'
+import { TapToEnlarge } from './Lightbox'
+import { NO3Y_HERO_CROP, NO3Y_WINDOW_CROP, PHONE_ENLARGE_WIDTH, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import SidebarPlayground from './No3ySidebar'
 import ArtGallery from './ArtGallery'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedMedia, CurvedPanel } from './Curved'
 import CompareSlider from './CompareSlider'
 import HeroVideo from './HeroVideo'
 import No3yDesignSystemStory from './No3yDesignSystemStory'
-import { ComposerShowcase, ParallelWorkflowCard, PhoneShowcase, WorkflowCarousel, type ComposerStateItem, type PhoneScreen, type WorkflowFeature } from './No3yStoryExtras'
+import { ComposerShowcase, ParallelWorkflowCard, WorkflowCarousel, type ComposerStateItem, type WorkflowFeature } from './No3yStoryExtras'
 import Reveal from './Reveal'
 import { SheetClip, SheetImg, SheetIntro, SheetPage } from './Sheet'
 import { space } from '../design-system/tokens'
@@ -127,7 +131,7 @@ function MediaStack({ sections }: { sections: StorySection[] }) {
 }
 
 /** The sections that stand as their own block. */
-function OwnSection({ section }: { section: StorySection }) {
+function OwnSection({ section, crop }: { section: StorySection; crop?: PhoneCropRect }) {
   const isMobile = useIsMobile()
 
   // The art carries its own frames, so it floats on the page with no card. The
@@ -154,10 +158,13 @@ function OwnSection({ section }: { section: StorySection }) {
     )
   }
 
-  const media = section.video ? <Clip video={section.video} /> : section.shot ? <Shot shot={section.shot} /> : null
+  const clipOrShot = section.video ? <Clip video={section.video} /> : section.shot ? <Shot shot={section.shot} /> : null
+  // On a phone a `crop` zooms the media onto its window (`PhoneCrop`).
+  const ratio = section.video?.aspect ?? section.shot?.aspect
+  const media = clipOrShot && crop && ratio ? <PhoneCrop crop={crop} aspect={ratioOf(ratio)}>{clipOrShot}</PhoneCrop> : clipOrShot
   // A card's own fill can be held to one mockup theme (Petals' green was Inlet's); the page is Glass now.
   const tone = section.card && (!section.card.only || section.card.only === 'glass') ? section.card : undefined
-  return <CurvedCard media={media} tone={tone} copy={<CurvedCopy heading={section.heading} body={section.body} />} />
+  return <CurvedCard bleed={!!crop} media={media} tone={tone} copy={<CurvedCopy heading={section.heading} body={section.body} />} />
 }
 
 function Block({ group }: { group: Group }) {
@@ -226,9 +233,28 @@ const NO3Y_STORY_HERO = {
   aspect: '16 / 9',
 }
 
+/**
+ * The hero split for the phone swipe (Nov 30 2026): the window with its drops on transparency, and the
+ * wallpaper alone, both cut to `NO3Y_HERO_SWIPE` of the 2560 frame (1976 × 1283 at 292, 79). Laid back
+ * together they match the hero within a level.
+ */
+const NO3Y_HERO_LAYERS = {
+  window: '/work/no3y-code/hero-flat-window.webp',
+  wall: '/work/no3y-code/hero-flat-wall.webp',
+  aspect: 1976 / 1283,
+}
+
 /** A composer close-up's srcSet: its 1020 and 1360 cuts and the 2040 (3x) bake, drawn 680 wide. */
 const composerCuts = (name: string) =>
   `/work/no3y-code/composer/${name}-1020.webp 1020w, /work/no3y-code/composer/${name}-1360.webp 1360w, /work/no3y-code/composer/${name}.webp 2040w`
+/** The lightbox's copy of a close-up (`TapToEnlarge`, touch only): the 3x bake at its 1x 680. */
+const composerEnlarge = (shot: { src: string; alt: string; aspect: string }) => ({
+  src: shot.src,
+  alt: shot.alt,
+  width: 2040,
+  height: Number(shot.aspect.split('/')[1]) * 3,
+  naturalWidth: 680,
+})
 const composerShot = (name: string, alt: string, height: number) => ({
   src: `/work/no3y-code/composer/${name}.webp`,
   srcSet: composerCuts(name),
@@ -287,44 +313,6 @@ const NO3Y_COMPOSER = {
   ),
 }
 
-/** The iPhone app (Nov 26 2026), off a simulator build of the capture checkout (custom 25984b41b7)
-    paired to the offline mock studio's server, scene `ios-thread`: lumen's working checkout thread
-    with its #412 pill, two subagents and a queued follow-up, then a recording of the model picker
-    (Opus 5.5 picked, its effort raised to High; `ios/model-take.sh` in the capture folder), which
-    replaced the picker's and the slider's stills the same day. Files in `public/work/no3y-code/ios/`. */
-const IOS_DIR = '/work/no3y-code/ios'
-const phone = (id: string, label: string, caption: string, alt: string): PhoneScreen => ({
-  id,
-  label,
-  caption,
-  alt,
-  src: `${IOS_DIR}/${id}.webp`,
-  srcHalf: `${IOS_DIR}/${id}-603.webp`,
-})
-const NO3Y_IOS: PhoneScreen[] = [
-  phone(
-    'thread',
-    'A thread in flight',
-    'The pull request and the subagents sit over the composer, and a follow-up waits its turn in the queue.',
-    'The iPhone app in the Migrate checkout to server actions thread: the agent working on the checkout suite, the green #412 pill and a 2 subagents pill over the composer, and a Queued card holding "once it\'s green, split out the stripe step", with Fable 5.1 High and a stop button in the composer',
-  ),
-  {
-    ...phone(
-      'model-picker',
-      'Model & reasoning',
-      'Pick from your favorite models, then set the effort right in the model’s row.',
-      'The model sheet rising over the thread from the composer’s Fable 5.1 High chip: Opus 5.5 picked from the favorites, its effort chip turned into a slider and moved from Medium to High, saved, and the sheet closed, the composer now reading Opus 5.5 High',
-    ),
-    video: {
-      src: `${IOS_DIR}/model-picker.mp4`,
-      hevc: `${IOS_DIR}/model-picker-hevc.mp4`,
-      poster: `${IOS_DIR}/model-picker-poster.jpg`,
-      alt: 'The model sheet rising over the thread from the composer’s Fable 5.1 High chip: Opus 5.5 picked from the favorites, its effort chip turned into a slider and moved from Medium to High, saved, and the sheet closed, the composer now reading Opus 5.5 High',
-      aspect: '804 / 1748',
-    },
-  },
-]
-
 /**
  * Focus mode, Split agent and Scheduled tasks on the story layout: `carousel` (Nov 30 2026) is one
  * carousel of the three (`WorkflowCarousel`); `bentos` is a bento each, as from Nov 27.
@@ -333,6 +321,7 @@ const WORKFLOW_LAYOUT: 'carousel' | 'bentos' = 'carousel'
 
 /** no3y Code's story layout (B, the only one since Nov 30 2026), reusing the page's media and copy. */
 function No3yStorySections({ sections, compare }: { sections: StorySection[]; compare?: ComponentProps<typeof CompareSlider> }) {
+  const isMobile = useIsMobile()
   const features = sections.filter((s): s is Extract<StorySection, { kind: 'feature' }> => s.kind === 'feature')
   const byHeading = (heading: string) => features.find((s) => s.heading === heading)
 
@@ -356,6 +345,9 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
     if (!section || !(section.video || section.shot)) continue
     // Scheduled is a clip since Nov 26 2026 (the scheduled-drop feature drop); a still still works.
     const media = section.video ? <Clip video={section.video} /> : <Shot shot={section.shot!} />
+    // The whole frame at every width, a phone's included (Nov 30 2026): each clip opens on a 1.6x zoom
+    // that runs off the frame's own left edge, and the poster is that opening, so a crop onto the window
+    // cut into what the zoom is on (Split agent's title, the automation names).
     workflowFeatures.push({
       id,
       heading: section.heading,
@@ -375,42 +367,49 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
           label: 'Background work',
           caption: 'Dev servers and pull request watches keep running after a turn, one pill away.',
           media: <Img shot={NO3Y_COMPOSER.background} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.background),
         },
         {
           id: 'queue',
           label: 'Queue & steer',
           caption: 'Line up your next thought while the agent and its subagents work. Edit it, drop it, or steer mid-turn.',
           media: <Img shot={NO3Y_COMPOSER.queue} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.queue),
         },
         {
           id: 'model',
           label: 'Model & reasoning',
           caption: 'Provider tabs, searchable models, and each model’s reasoning effort right in its row.',
           media: <Img shot={NO3Y_COMPOSER.model} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.model),
         },
         {
           id: 'usage',
           label: 'Usage limits',
           caption: 'The ring in the corner shows how much of your session is left. Open it for every provider’s limits and when they reset.',
           media: <Img shot={NO3Y_COMPOSER.usage} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.usage),
         },
         {
           id: 'question',
           label: 'Agent questions',
           caption: 'Clarifying prompts replace the composer with quick picks and a custom fallback.',
           media: <Img shot={NO3Y_COMPOSER.question} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.question),
         },
         {
           id: 'pull-requests',
           label: 'Pull requests',
           caption: 'The thread’s PR sits on the composer, from draft to open, merged or closed.',
           media: <Img shot={NO3Y_COMPOSER.pullRequests} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.pullRequests),
         },
         {
           id: 'dictation',
           label: 'Local dictation',
           caption: 'Built-in speech-to-text with a live level meter right inside the input bar.',
           media: <Img shot={NO3Y_COMPOSER.dictation} />,
+          enlarge: composerEnlarge(NO3Y_COMPOSER.dictation),
         },
       ]
 
@@ -420,7 +419,7 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
           curved card with the copy on its tab (a wide bento with the copy beside the clip before). */}
       {sprints && (
         <Reveal>
-          <OwnSection section={sprints} />
+          <OwnSection section={sprints} crop={NO3Y_WINDOW_CROP} />
         </Reveal>
       )}
       <Reveal>
@@ -445,15 +444,16 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
               <ParallelWorkflowCard features={[feature]} />
             </Reveal>
           ))}
-      <Reveal>
-        <ComposerShowcase states={composerStates} />
-      </Reveal>
-      <Reveal>
-        <PhoneShowcase screens={NO3Y_IOS} />
-      </Reveal>
+      {/* Not on a phone (Nov 30 2026, the user's ask): the close-ups' UI text is too small to read
+          there, so the section is left out whole, its pictures never fetched. */}
+      {!isMobile && (
+        <Reveal>
+          <ComposerShowcase states={composerStates} />
+        </Reveal>
+      )}
       {designMode && (
         <Reveal>
-          <OwnSection section={designMode} />
+          <OwnSection section={designMode} crop={NO3Y_WINDOW_CROP} />
         </Reveal>
       )}
     </>
@@ -469,18 +469,44 @@ export default function ProjectCurved({ project }: { project: Project }) {
   const { sheet, showcase, hero } = landing
   const facts = sheet?.facts ?? []
   const links = [...(hero.cta ? [{ label: hero.cta.label, href: hero.cta.href }] : []), ...(hero.links ?? [])]
-  const openerMedia = isNo3y ? (
+  const no3yHero = (sizes: string) => (
     <img
       src={NO3Y_STORY_HERO.src}
       srcSet={NO3Y_STORY_HERO.srcSet}
       // Eager, so the browser can't size it by its box: the column's width (CURVED_MAX's 1280 cap).
-      sizes="(max-width: 900px) 100vw, 1280px"
+      sizes={sizes}
       alt={NO3Y_STORY_HERO.alt}
       loading="eager"
       fetchPriority="high"
       decoding="async"
       style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: NO3Y_STORY_HERO.aspect }}
     />
+  )
+  const openerMedia = isNo3y ? (
+    // On a phone the window runs two screens wide to swipe across (`PhoneSwipe`), or with the switch
+    // off fills the card (`PhoneCrop`) and a tap opens the whole picture.
+    // The window (with its drops) slides over the wallpaper, which holds still: two layers off the
+    // hero's own sources, each cut to the swipe's crop (`hero-flat-layers.mjs` in the capture folder).
+    <PhoneSwipe
+      aspect={NO3Y_HERO_LAYERS.aspect}
+      backdrop={<img src={NO3Y_HERO_LAYERS.wall} alt="" decoding="async" style={{ display: 'block', width: '100%', height: '100%' }} />}
+      label="The new agent screen, two screens wide: swipe for the other side"
+      fallback={
+        <TapToEnlarge image={{ src: NO3Y_STORY_HERO.src, alt: NO3Y_STORY_HERO.alt, naturalWidth: PHONE_ENLARGE_WIDTH }}>
+          <PhoneCrop crop={NO3Y_HERO_CROP} aspect={16 / 9}>
+            {no3yHero('(max-width: 900px) 100vw, 1280px')}
+          </PhoneCrop>
+        </TapToEnlarge>
+      }
+    >
+      <img
+        src={NO3Y_HERO_LAYERS.window}
+        alt={NO3Y_STORY_HERO.alt}
+        fetchPriority="high"
+        decoding="async"
+        style={{ display: 'block', width: '100%', height: '100%' }}
+      />
+    </PhoneSwipe>
   ) : hero.video ? (
     <HeroVideo video={hero.video} maxWidth={hero.shotWidth ?? 1272} radius="0px" style={{ width: '100%' }} />
   ) : hero.shot ? (
@@ -493,6 +519,7 @@ export default function ProjectCurved({ project }: { project: Project }) {
     openerMedia &&
     (showcase?.copy ? (
       <CurvedCard
+        bleed={isNo3y}
         media={openerMedia}
         copy={<CurvedCopy heading={showcase.copy.heading} body={showcase.copy.body} />}
         side={facts.length > 0 ? <CurvedFacts facts={facts} /> : undefined}

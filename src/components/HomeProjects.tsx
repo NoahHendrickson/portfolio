@@ -30,7 +30,8 @@ import Reveal from './Reveal'
  *
  * Since Nov 30 2026 (`HOME_LAYOUT`, on trial) only five projects run in the
  * bento (`FEATURED_PLACEMENT`); the rest follow as small squares, four to a
- * row, each with its own square crop (`SQUARE_TUNES`).
+ * row, each with its own square crop (`SQUARE_TUNES`). On a phone all of them
+ * are squares in one even grid, two across on a 12 gap (`PHONE_GAP`).
  */
 
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)'
@@ -365,6 +366,25 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/how-to-pc': { shape: '1 / 1', fit: 'inset', bg: '#00a2a2', width: 115, anchor: 'center' },
 }
 
+/**
+ * The featured five's square crops, for a phone, where every project is a square in one
+ * even grid (Nov 30 2026). A card missing here keeps its bento fill in a square box.
+ */
+const PHONE_SQUARE_TUNES: Record<string, Partial<Tune>> = {
+  // The sidebar's top: the window's corner, the nav rows and Sprints.
+  '/work/no3y-code': { focus: '13% 3%', zoom: 1.5 },
+  // The window's top-left corner on the plum, about 8% of it above and beside the window:
+  // the tabs, Meridial and the Projects panel.
+  '/work/invisible/onboarding': { fit: 'cover', focus: '14.6% 40%', zoom: 1.25 },
+  // The builds window a little larger on the yellow, still off the card's floor.
+  '/work/stat-builder': { width: 88 },
+}
+
+function phoneSquareTuneFor(card: WorkCard): Tune {
+  const bento = featuredTuneFor(card)
+  return { ...bento, ...PHONE_SQUARE_TUNES[card.href], shape: '1 / 1' } as Tune
+}
+
 function squareTuneFor(card: WorkCard): Tune {
   const bento = TUNES[card.href]
   const square = SQUARE_TUNES[card.href] ?? { shape: '1 / 1', fit: 'cover' }
@@ -378,6 +398,8 @@ const SQUARE_MAX = 338
 /** Between the small cards, and between the featured group and them. */
 const SQUARE_GAP = space.lg
 const GROUP_GAP = space['3xl']
+/** Every gap on a phone, where all the projects run two across. */
+const PHONE_GAP = space.md
 /** Each column of the small grid a beat behind the one to its left. */
 const SQUARE_STAGGER = 60
 /**
@@ -396,8 +418,7 @@ export default function HomeProjects() {
 }
 
 /**
- * The five featured projects in the two-column bento (one column on a phone,
- * in `CARDS` order), then every other project as a small square, four to a
+ * The five featured projects in the two-column bento, then every other project as a small square, four to a
  * row so the eight fill two rows (three on a narrower screen, two on a
  * phone), each springing in on its own.
  */
@@ -413,21 +434,36 @@ function FeaturedProjects() {
   )
   const perRow = single ? 2 : narrow ? 3 : 4
 
+  // A phone runs every project as a square in one even grid, two across on a 12 gap
+  // (Nov 30 2026): the featured five first, each cropped square (`PHONE_SQUARE_TUNES`).
+  if (single) {
+    const all: Placed[] = [
+      ...FEATURED_CARDS.map((c) => ({ card: c, tune: phoneSquareTuneFor(c) })),
+      ...MORE_CARDS.map((c) => ({ card: c, tune: squareTuneFor(c) })),
+    ]
+    return (
+      <section
+        aria-label="Projects"
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: PHONE_GAP, alignItems: 'start' }}
+      >
+        {all.map(({ card, tune }, i) => (
+          <Reveal key={card.href} delay={(i % 2) * SQUARE_STAGGER} scale={CARD_GROW_FROM}>
+            <ProjectCard card={card} tune={tune} peek={canHover} small />
+          </Reveal>
+        ))}
+      </section>
+    )
+  }
+
   return (
     <section aria-label="Projects" style={{ display: 'flex', flexDirection: 'column', gap: GROUP_GAP }}>
-      {single ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: GAP }}>
-          {FEATURED_CARDS.map((c) => card({ card: c, tune: featuredTuneFor(c) }))}
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: GAP, alignItems: 'start' }}>
-          {FEATURED_COLUMNS.map((col, i) => (
-            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: GAP, minWidth: 0 }}>
-              {col.map((placed) => card(placed, i * COLUMN_STAGGER))}
-            </div>
-          ))}
-        </div>
-      )}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: GAP, alignItems: 'start' }}>
+        {FEATURED_COLUMNS.map((col, i) => (
+          <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: GAP, minWidth: 0 }}>
+            {col.map((placed) => card(placed, i * COLUMN_STAGGER))}
+          </div>
+        ))}
+      </div>
       <div
         style={{
           display: 'grid',
@@ -662,7 +698,7 @@ function ProjectCard({
       ? Math.max(1, ratio(art.aspect) / ratio(tune.shape)) * (tune.zoom ?? 1)
       : tune.width / 100
   const sizes = art.srcSet
-    ? `${MOBILE_WIDTH_QUERY} ${Math.round((ruled || small ? 50 : 100) * spread)}vw, ${Math.round((small ? SQUARE_MAX : COLUMN_MAX) * spread)}px`
+    ? `${MOBILE_WIDTH_QUERY} ${Math.round((ruled || small || HOME_LAYOUT === 'featured' ? 50 : 100) * spread)}vw, ${Math.round((small ? SQUARE_MAX : COLUMN_MAX) * spread)}px`
     : undefined
 
   const artBox: React.CSSProperties =
