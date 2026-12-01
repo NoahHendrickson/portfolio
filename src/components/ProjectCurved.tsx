@@ -2,7 +2,7 @@ import { type ComponentProps, type ReactNode } from 'react'
 import PhoneCrop from './PhoneCrop'
 import PhoneSwipe from './PhoneSwipe'
 import { TapToEnlarge } from './Lightbox'
-import { NO3Y_HERO_CROP, NO3Y_WINDOW_CROP, PHONE_ENLARGE_WIDTH, cropAspect, ratioOf, type PhoneCropRect } from '../phoneCrop'
+import { NO3Y_HERO_CROP, NO3Y_WINDOW_CROP, PHONE_ENLARGE_WIDTH, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import SidebarPlayground from './No3ySidebar'
 import ArtGallery from './ArtGallery'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedMedia, CurvedPanel } from './Curved'
@@ -382,17 +382,17 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
     if (!section || !(section.video || section.shot)) continue
     // Scheduled is a clip since Nov 26 2026 (the scheduled-drop feature drop); a still still works.
     const media = section.video ? <Clip video={section.video} /> : <Shot shot={section.shot!} />
-    // On a phone the clip zooms onto the window (the carousel's `CoverClip` takes the cropped ratio).
-    const ratio = section.video?.aspect ?? section.shot?.aspect ?? '16 / 9'
+    // The whole frame at every width, a phone's included (Nov 30 2026): each clip opens on a 1.6x zoom
+    // that runs off the frame's own left edge, and the poster is that opening, so a crop onto the window
+    // cut into what the zoom is on (Split agent's title, the automation names).
     workflowFeatures.push({
       id,
       heading: section.heading,
       body: section.body ?? '',
-      media: <PhoneCrop crop={NO3Y_WINDOW_CROP} aspect={ratioOf(ratio)}>{media}</PhoneCrop>,
+      media,
       wide: true,
       label: labels[id],
       aspect: section.video?.aspect ?? section.shot?.aspect,
-      phoneAspect: cropAspect(NO3Y_WINDOW_CROP, ratioOf(ratio)),
     })
   }
 

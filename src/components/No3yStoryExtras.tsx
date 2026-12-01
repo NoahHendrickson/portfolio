@@ -6,6 +6,7 @@ import { CurvedCopy } from './Curved'
 import { Interlock, Piece } from './Interlock'
 import { color, control, space, type } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { CURVED_INNER, LEADING, SHEET_BODY, SHEET_HEADING, TEXT_SOFT, curvedInset, toParagraphs } from '../sheetStyle'
 import { Runs } from './ProjectIntro'
 import type { LandingVideo, Prose } from '../data/projects'
@@ -27,8 +28,6 @@ export type WorkflowFeature = {
   label?: string
   /** The media's own ratio, which the carousel's clip box holds at the least (16:9 if unset). */
   aspect?: string
-  /** On a phone, the ratio its media is cropped to (`PhoneCrop`), which the clip box takes there. */
-  phoneAspect?: string
 }
 
 export type ComposerStateItem = {
@@ -170,21 +169,15 @@ export function ParallelWorkflowCard({ features }: { features: WorkflowFeature[]
 }
 
 /**
- * A carousel slide's clip box is taller than its 16:9 (first for Sprints' bento, which the user wanted
- * clearly taller than Focus mode's, Nov 30 2026): 1.45 crops about 9% off each side, inside the wallpaper the window has
- * either side (12.5%), so the window draws ~23% bigger at the same width. Only the opening's 1.6x zoom
- * runs into the crop.
- */
-const BESIDE_BOX_ASPECT = '1.45'
-
-/**
  * A clip filling its box: never shorter than `box` (its own `aspect` by default; an in-flow spacer
  * holds it), and scaled up to cover the box when that, or what's beside it, sets it taller, its sides cropped.
  */
 function CoverClip({ aspect, box, square = false, children }: { aspect: string; box?: string; square?: boolean; children: ReactNode }) {
   const ratio = aspect.replace(/\s/g, '')
   return (
-    <BentoMedia style={{ position: 'relative', ...(square ? { borderRadius: 0 } : {}) }}>
+    // `square` (a phone's slide) holds the box's own height: BentoMedia's 100% would stretch it towards
+    // the slide's, which differs with the copy under it, and the cover would then crop the window.
+    <BentoMedia style={{ position: 'relative', ...(square ? { borderRadius: 0, height: 'auto', flexShrink: 0 } : {}) }}>
       <div style={{ aspectRatio: box ?? ratio }} />
       <div style={{ position: 'absolute', inset: 0, containerType: 'size', overflow: 'hidden' }}>
         <div
@@ -203,6 +196,15 @@ function CoverClip({ aspect, box, square = false, children }: { aspect: string; 
   )
 }
 
+/**
+ * Under this frame width the carousel stacks each slide, its clip across the frame over its copy:
+ * beside it, the copy's column runs too narrow and the copy too tall for the clip's own 16:9, and the
+ * clip would be cropped to cover the taller row (measured Nov 30 2026: whole from a 1136 frame, a 1200
+ * window; 3 to 14% off each side between a 1086 and a 934 frame).
+ */
+const STACK_BELOW = 1130
+/** A little past the track's 480ms move: when a slide counts as landed if `transitionend` never came. */
+const SETTLE_FALLBACK_MS = 700
 /** The dark frame showing between two slides while they move. */
 const SLIDE_GAP = BENTO_GAP * 2
 /** A drag past this share of the slide's width turns it; a faster flick turns it sooner. */
@@ -253,6 +255,23 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
   const drag = useRef<{ id: number; x: number; y: number; dx: number; axis: 'x' | 'y' | null; samples: { x: number; t: number }[] } | null>(null)
   const count = features.length
   const uid = useId()
+  // The slide whose clip may play: the shown one once the track has landed on it. The clip leaving
+  // pauses as the move starts; the one arriving starts (or starts over) only once it's in place, so
+  // its first fetch and frame never land mid-move. With no transition (reduced motion) that's at once.
+  const [settled, setSettled] = useState(0)
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)')
+  // A desktop window too narrow for the copy beside the clip stacks the clip over it, rather than let
+  // the copy set a taller row the clip would have to be cropped to cover.
+  const [stacked, setStacked] = useState(false)
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport || isMobile) return
+    const fit = () => setStacked(viewport.offsetWidth < STACK_BELOW)
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(viewport)
+    return () => observer.disconnect()
+  }, [isMobile])
 
   /** The track at a slide, shifted by `dx` px (a drag). */
   const placeTrack = useCallback((at: number, dx = 0) => {
@@ -287,11 +306,14 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
   useLayoutEffect(() => {
     indexRef.current = index
     placeTrack(index)
+    // In case the transition never reports (a background tab), the clip still starts once it would have landed.
+    const landed = window.setTimeout(() => setSettled(index), still ? 0 : SETTLE_FALLBACK_MS)
+    return () => window.clearTimeout(landed)
     if (focusPanel.current) {
       focusPanel.current = false
       panelRefs.current[index]?.focus({ preventScroll: true })
     }
-  }, [index, placeTrack])
+  }, [index, placeTrack, still])
 
   const go = useCallback(
     (to: number) => {
@@ -450,7 +472,14 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
             }}
             style={{ borderRadius: isMobile ? 0 : BENTO_RADIUS }}
           >
-            <div ref={trackRef} className="wf-track" style={{ gap: SLIDE_GAP }}>
+            <div
+              ref={trackRef}
+              className="wf-track"
+              style={{ gap: SLIDE_GAP }}
+              onTransitionEnd={(event) => {
+                if (event.target === event.currentTarget && event.propertyName === 'transform') setSettled(indexRef.current)
+              }}
+            >
               {features.map((feature, i) => {
                 const active = i === index
                 return (
@@ -469,8 +498,8 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
                     onKeyDown={onSlideKey}
                     className="wf-slide"
                   >
-                    <PlayGate.Provider value={active}>
-                      <WorkflowSlide feature={feature} isMobile={isMobile} />
+                    <PlayGate.Provider value={active && (still || settled === i)}>
+                      <WorkflowSlide feature={feature} isMobile={isMobile} stacked={stacked} />
                     </PlayGate.Provider>
                   </div>
                 )
@@ -637,21 +666,21 @@ function CarouselArrow({
 }
 
 /**
- * One slide: the clip on the left, its copy on the right at the foot. Since Nov 30 2026 (the user
- * wanted the clips bigger) it took Sprints' bento's proportions: the clip's 2.2 shares to the copy's 1 (it
- * was 8 / 4), in a box taller than its 16:9 (`BESIDE_BOX_ASPECT`), covered, its sides cropped into
- * the wallpaper, so the window draws about a quarter bigger. Every slide covers whatever height the
- * tallest one sets.
+ * One slide: the clip on the left, its copy on the right at the foot (`stacked`: the clip across the
+ * frame over its copy, on a desktop window too narrow for the two side by side). The clip box is the
+ * clip's own 16:9 (Nov 30 2026; a taller 1.45 box covered by the clip before, which cropped its sides
+ * and cut into the zoomed openings), so the whole frame shows at every width, a phone's included (the
+ * frame across the screen, the copy plain under it).
  */
-function WorkflowSlide({ feature, isMobile }: { feature: WorkflowFeature; isMobile: boolean }) {
+function WorkflowSlide({ feature, isMobile, stacked }: { feature: WorkflowFeature; isMobile: boolean; stacked: boolean }) {
   const shot = `${feature.id}-shot`
   const copy = `${feature.id}-copy`
-  const areas = useMemo(() => (isMobile ? [shot, copy] : [`${shot} ${copy}`]), [isMobile, shot, copy])
+  const areas = useMemo(() => (stacked ? [shot, copy] : [`${shot} ${copy}`]), [stacked, shot, copy])
   // A phone: the clip the frame's full width with no corner, the copy plain on the band under it (Nov 30 2026).
   if (isMobile) {
     return (
       <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: BENTO_GAP }}>
-        <CoverClip aspect={feature.phoneAspect ?? feature.aspect ?? CLIP_ASPECT} square>
+        <CoverClip aspect={feature.aspect ?? CLIP_ASPECT} square>
           {feature.media}
         </CoverClip>
         {/* The copy plain on the dark band, on the page's gutter, with no card of its own. */}
@@ -679,26 +708,29 @@ function WorkflowSlide({ feature, isMobile }: { feature: WorkflowFeature; isMobi
   return (
     <Interlock
       areas={areas}
-      columns={isMobile ? 'minmax(0, 1fr)' : `minmax(0, ${SLIDE_CLIP_FR}fr) minmax(0, 1fr)`}
-      rows={isMobile ? 'auto 1fr' : undefined}
+      columns={stacked ? 'minmax(0, 1fr)' : `minmax(0, ${SLIDE_CLIP_FR}fr) minmax(0, 1fr)`}
+      rows={stacked ? 'auto 1fr' : undefined}
       gap={BENTO_GAP}
       theme="light"
       radius={BENTO_RADIUS}
       bareRadius={BENTO_RADIUS}
     >
       <Piece area={shot} bare>
-        <CoverClip aspect={(isMobile && feature.phoneAspect) || (feature.aspect ?? CLIP_ASPECT)} box={isMobile ? undefined : BESIDE_BOX_ASPECT}>
+        {/* The whole frame at its own ratio: the clips open on a 1.6x zoom running off the frame's own
+            left edge, so any side crop cut into what that zoom is on (Split agent's title, the
+            automation names). At rest the window has an even ~12% of wallpaper round it in the frame. */}
+        <CoverClip aspect={feature.aspect ?? CLIP_ASPECT}>
           {feature.media}
         </CoverClip>
       </Piece>
       <Piece
         area={copy}
-        pad={isMobile ? curvedInset(true) : SLIDE_PAD}
-        style={{ display: 'flex', flexDirection: 'column', justifyContent: isMobile ? 'flex-start' : 'flex-end', gap: isMobile ? space.md : space.lg }}
+        pad={SLIDE_PAD}
+        style={{ display: 'flex', flexDirection: 'column', justifyContent: stacked ? 'flex-start' : 'flex-end', gap: space.lg }}
       >
-        <h2 style={{ ...SHEET_HEADING, ...(isMobile ? SLIDE_HEADING_MOBILE : SLIDE_HEADING) }}>{feature.heading}</h2>
+        <h2 style={{ ...SHEET_HEADING, ...SLIDE_HEADING }}>{feature.heading}</h2>
         {toParagraphs(feature.body).map((paragraph, i) => (
-          <p key={i} style={{ ...SHEET_BODY, ...(isMobile ? SLIDE_BODY_MOBILE : SLIDE_BODY) }}>
+          <p key={i} style={{ ...SHEET_BODY, ...SLIDE_BODY }}>
             {typeof paragraph === 'string' ? paragraph : <Runs runs={paragraph} />}
           </p>
         ))}
@@ -709,11 +741,11 @@ function WorkflowSlide({ feature, isMobile }: { feature: WorkflowFeature; isMobi
 
 /**
  * The carousel's copy runs larger than the curved cards' 18 / 15 (Nov 30 2026, the user's ask), so it
- * reads beside the large clip: 28 headings and 18 body on a desktop, 22 / 16 on a phone. To give that
- * room the clip's share drops a little from that 2.2 to 2 (the copy column about 480 at a 14-inch
- * laptop's 1512) and the copy is inset 40.
+ * reads beside the large clip: 28 headings and 18 body, inset 40 (22 / 16 on a phone). The clip takes
+ * 2.4 shares to the copy's 1 (Nov 30 2026; 2 before, when its box was a cropped 1.45 rather than its
+ * own 16:9), so the window draws about as large as it did while the frame shows whole.
  */
-const SLIDE_CLIP_FR = 2
+const SLIDE_CLIP_FR = 2.4
 const SLIDE_PAD = 40
 const SLIDE_HEADING: CSSProperties = { fontSize: '28px', lineHeight: 1.2, letterSpacing: '-0.01em' }
 const SLIDE_HEADING_MOBILE: CSSProperties = { fontSize: '22px', lineHeight: 1.25 }
