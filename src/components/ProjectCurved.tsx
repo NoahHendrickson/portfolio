@@ -1,4 +1,7 @@
 import { type ComponentProps, type ReactNode } from 'react'
+import PhoneCrop from './PhoneCrop'
+import { TapToEnlarge } from './Lightbox'
+import { NO3Y_HERO_CROP, NO3Y_WINDOW_CROP, PHONE_ENLARGE_WIDTH, cropAspect, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import SidebarPlayground from './No3ySidebar'
 import ArtGallery from './ArtGallery'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedMedia, CurvedPanel } from './Curved'
@@ -127,7 +130,7 @@ function MediaStack({ sections }: { sections: StorySection[] }) {
 }
 
 /** The sections that stand as their own block. */
-function OwnSection({ section }: { section: StorySection }) {
+function OwnSection({ section, crop }: { section: StorySection; crop?: PhoneCropRect }) {
   const isMobile = useIsMobile()
 
   // The art carries its own frames, so it floats on the page with no card. The
@@ -154,7 +157,10 @@ function OwnSection({ section }: { section: StorySection }) {
     )
   }
 
-  const media = section.video ? <Clip video={section.video} /> : section.shot ? <Shot shot={section.shot} /> : null
+  const clipOrShot = section.video ? <Clip video={section.video} /> : section.shot ? <Shot shot={section.shot} /> : null
+  // On a phone a `crop` zooms the media onto its window (`PhoneCrop`).
+  const ratio = section.video?.aspect ?? section.shot?.aspect
+  const media = clipOrShot && crop && ratio ? <PhoneCrop crop={crop} aspect={ratioOf(ratio)}>{clipOrShot}</PhoneCrop> : clipOrShot
   // A card's own fill can be held to one mockup theme (Petals' green was Inlet's); the page is Glass now.
   const tone = section.card && (!section.card.only || section.card.only === 'glass') ? section.card : undefined
   return <CurvedCard media={media} tone={tone} copy={<CurvedCopy heading={section.heading} body={section.body} />} />
@@ -364,14 +370,17 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
     if (!section || !(section.video || section.shot)) continue
     // Scheduled is a clip since Nov 26 2026 (the scheduled-drop feature drop); a still still works.
     const media = section.video ? <Clip video={section.video} /> : <Shot shot={section.shot!} />
+    // On a phone the clip zooms onto the window (the carousel's `CoverClip` takes the cropped ratio).
+    const ratio = section.video?.aspect ?? section.shot?.aspect ?? '16 / 9'
     workflowFeatures.push({
       id,
       heading: section.heading,
       body: section.body ?? '',
-      media,
+      media: <PhoneCrop crop={NO3Y_WINDOW_CROP} aspect={ratioOf(ratio)}>{media}</PhoneCrop>,
       wide: true,
       label: labels[id],
       aspect: section.video?.aspect ?? section.shot?.aspect,
+      phoneAspect: cropAspect(NO3Y_WINDOW_CROP, ratioOf(ratio)),
     })
   }
 
@@ -435,7 +444,7 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
           curved card with the copy on its tab (a wide bento with the copy beside the clip before). */}
       {sprints && (
         <Reveal>
-          <OwnSection section={sprints} />
+          <OwnSection section={sprints} crop={NO3Y_WINDOW_CROP} />
         </Reveal>
       )}
       <Reveal>
@@ -468,7 +477,7 @@ function No3yStorySections({ sections, compare }: { sections: StorySection[]; co
       </Reveal>
       {designMode && (
         <Reveal>
-          <OwnSection section={designMode} />
+          <OwnSection section={designMode} crop={NO3Y_WINDOW_CROP} />
         </Reveal>
       )}
     </>
@@ -485,6 +494,9 @@ export default function ProjectCurved({ project }: { project: Project }) {
   const facts = sheet?.facts ?? []
   const links = [...(hero.cta ? [{ label: hero.cta.label, href: hero.cta.href }] : []), ...(hero.links ?? [])]
   const openerMedia = isNo3y ? (
+    // On a phone the window fills the card (`PhoneCrop`), and a tap opens the whole picture.
+    <TapToEnlarge image={{ src: NO3Y_STORY_HERO.src, alt: NO3Y_STORY_HERO.alt, naturalWidth: PHONE_ENLARGE_WIDTH }}>
+    <PhoneCrop crop={NO3Y_HERO_CROP} aspect={16 / 9}>
     <img
       src={NO3Y_STORY_HERO.src}
       srcSet={NO3Y_STORY_HERO.srcSet}
@@ -496,6 +508,8 @@ export default function ProjectCurved({ project }: { project: Project }) {
       decoding="async"
       style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: NO3Y_STORY_HERO.aspect }}
     />
+    </PhoneCrop>
+    </TapToEnlarge>
   ) : hero.video ? (
     <HeroVideo video={hero.video} maxWidth={hero.shotWidth ?? 1272} radius="0px" style={{ width: '100%' }} />
   ) : hero.shot ? (

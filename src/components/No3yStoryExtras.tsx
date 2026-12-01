@@ -27,6 +27,8 @@ export type WorkflowFeature = {
   label?: string
   /** The media's own ratio, which the carousel's clip box holds at the least (16:9 if unset). */
   aspect?: string
+  /** On a phone, the ratio its media is cropped to (`PhoneCrop`), which the clip box takes there. */
+  phoneAspect?: string
 }
 
 export type ComposerStateItem = {
@@ -633,7 +635,7 @@ function WorkflowSlide({ feature, isMobile }: { feature: WorkflowFeature; isMobi
       bareRadius={BENTO_RADIUS}
     >
       <Piece area={shot} bare>
-        <CoverClip aspect={feature.aspect ?? CLIP_ASPECT} box={isMobile ? undefined : BESIDE_BOX_ASPECT}>
+        <CoverClip aspect={(isMobile && feature.phoneAspect) || (feature.aspect ?? CLIP_ASPECT)} box={isMobile ? undefined : BESIDE_BOX_ASPECT}>
           {feature.media}
         </CoverClip>
       </Piece>

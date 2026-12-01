@@ -1,4 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import PhoneCrop from './PhoneCrop'
+import { TapToEnlarge } from './Lightbox'
+import { PHONE_ENLARGE_WIDTH, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import { CurvedCard, CurvedCopy, CurvedMedia } from './Curved'
 import Reveal from './Reveal'
 import { SheetImg, SheetIntro, SheetPage } from './Sheet'
@@ -172,6 +175,7 @@ export default function InvisibleApply() {
             <CurvedCard
               media={
                 <MediaPanel
+                  phoneCrop={{ x: 0.08, y: 0.08, w: 0.86, h: 0.6 }}
                   src={media.home}
                   alt="Meridial home in a browser: Apply to projects and Refer and earn over a Projects for you row"
                   aspect={MEDIA_ASPECT.home}
@@ -191,6 +195,7 @@ export default function InvisibleApply() {
             <CurvedCard
               media={
                 <MediaPanel
+                  phoneCrop={EXPLORE_PHONE_CROP}
                   src={media.explore}
                   alt="Meridial Explore in a browser: a grid of project cards with Best match, Language and Expertise filters"
                   aspect={MEDIA_ASPECT.explore}
@@ -211,6 +216,7 @@ export default function InvisibleApply() {
             <CurvedCard
               media={
                 <MediaPanel
+                  phoneCrop={{ x: 0.44, y: 0.1, w: 0.56, h: 0.62 }}
                   src={media.detail}
                   alt="Explore split view in a browser: project list on the left, application progress and job details on the right"
                   aspect={MEDIA_ASPECT.detail}
@@ -232,6 +238,7 @@ export default function InvisibleApply() {
             <CurvedCard
               media={
                 <MediaPanel
+                  phoneCrop={{ x: 0.2, y: 0.18, w: 0.6, h: 0.66 }}
                   src={media.apply}
                   alt="Thank you for applying modal in a browser: next steps for ID, address and a security video, plus apply to more projects"
                   aspect={MEDIA_ASPECT.apply}
@@ -273,9 +280,13 @@ function Showcase() {
 
   if (isMobile) {
     return (
-      <div style={{ overflow: 'hidden', background: PLATE, padding: '24px 16px 0' }}>
-        <div style={{ marginBottom: '-12%' }}>{front}</div>
-      </div>
+      <PhoneWindow
+        src={media.explore}
+        alt="Meridial Explore in a browser: a grid of project cards with Best match, Language and Expertise filters"
+        aspect={MEDIA_ASPECT.explore}
+        crop={EXPLORE_PHONE_CROP}
+        lazy={false}
+      />
     )
   }
 
@@ -370,14 +381,40 @@ function ShowcaseWindow({
  * A browser shot on the Meridial plate, the window on it at 48 padding (16 on a
  * phone) — a light browser window straight on a dark page read as a cut-out.
  */
-function MediaPanel({ src, alt, aspect }: { src: string; alt: string; aspect: string }) {
+function MediaPanel({ src, alt, aspect, phoneCrop }: { src: string; alt: string; aspect: string; phoneCrop?: PhoneCropRect }) {
   const isMobile = useIsMobile()
+  if (isMobile && phoneCrop) return <PhoneWindow src={src} alt={alt} aspect={aspect} crop={phoneCrop} />
   return (
     <div style={{ background: PLATE, padding: isMobile ? '16px' : '48px' }}>
       <ShowcaseWindow src={src} alt={alt} aspect={aspect} lazy />
     </div>
   )
 }
+
+/**
+ * On a phone a window drops the plate and shows `crop` of its capture edge to edge in the card
+ * (`PhoneCrop`; each set off its own screen so what the copy talks about stays in), and a tap opens
+ * the whole capture in the lightbox.
+ */
+function PhoneWindow({ src, alt, aspect, crop, lazy = true }: { src: string; alt: string; aspect: string; crop: PhoneCropRect; lazy?: boolean }) {
+  return (
+    <TapToEnlarge image={{ src, alt, naturalWidth: PHONE_ENLARGE_WIDTH }}>
+      <PhoneCrop crop={crop} aspect={ratioOf(aspect)}>
+        <img
+          src={src}
+          alt={alt}
+          loading={lazy ? 'lazy' : 'eager'}
+          fetchPriority={lazy ? 'auto' : 'high'}
+          decoding="async"
+          style={{ display: 'block', width: '100%', height: 'auto' }}
+        />
+      </PhoneCrop>
+    </TapToEnlarge>
+  )
+}
+
+/** Explore on a phone, in the hero and its own card: the title, search, sort and two columns of projects. */
+const EXPLORE_PHONE_CROP: PhoneCropRect = { x: 0.02, y: 0.1, w: 0.66, h: 0.62 }
 
 /** A headed part inside one tab's copy, spaced off the part above. */
 function Part({ heading, children }: { heading: string; children: ReactNode }) {

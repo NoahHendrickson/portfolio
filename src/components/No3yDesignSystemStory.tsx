@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { TapToEnlarge } from './Lightbox'
+import { NO3Y_HERO_CROP } from '../phoneCrop'
 import CompareSlider from './CompareSlider'
 import { CurvedBlocks, CurvedCard, CurvedCopy, CurvedThemed } from './Curved'
 import { radius, space, type } from '../design-system/tokens'
@@ -820,7 +821,7 @@ export default function No3yDesignSystemStory({ compare }: { compare?: Component
       {around ? (
         <>
           <CurvedCard
-            media={compare ? <CompareSlider {...compare} /> : null}
+            media={compare ? <CompareSlider {...compare} phoneCrop={NO3Y_HERO_CROP} /> : null}
             copy={<CurvedCopy heading="Building my agentic design system" body={STORY_INTRO} />}
           />
           <KitAround />
@@ -828,7 +829,7 @@ export default function No3yDesignSystemStory({ compare }: { compare?: Component
       ) : (
         <>
           <CurvedCard
-            media={compare ? <CompareSlider {...compare} /> : null}
+            media={compare ? <CompareSlider {...compare} phoneCrop={NO3Y_HERO_CROP} /> : null}
             copy={<CurvedCopy heading="Building my agentic design system" body={STORY_INTRO} />}
             stack={<CurvedBlocks blocks={storyBlocks(<LintRules />)} joined wide />}
             stackBelow

@@ -1,4 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import PhoneCrop from './PhoneCrop'
+import { TapToEnlarge } from './Lightbox'
+import type { PhoneCropRect } from '../phoneCrop'
 import { ChartLineUp, DeviceMobile, Lightning, type Icon } from '@phosphor-icons/react'
 import Reveal from './Reveal'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedPanel } from './Curved'
@@ -395,6 +398,14 @@ const enter = (name: 'rise' | 'pop', delay: number): CSSProperties => ({
  * the back one past the right — and are clipped there, so no window ever shows
  * its lower corners floating short of the edge.
  */
+/**
+ * On a phone the prototype screens show their form (the right of the window, where both steps keep
+ * it) filling the width, top to the Next button; a tap on the hero opens the whole window.
+ */
+const PROTOTYPE_PHONE_CROP: PhoneCropRect = { x: 0.4, y: 0, w: 0.58, h: 0.96 }
+const PROTOTYPE_RATIO = 1620 / 1089
+const PROTOTYPE_ENLARGE = 900
+
 function Showcase() {
   const isMobile = useIsMobile()
 
@@ -402,17 +413,13 @@ function Showcase() {
     return (
       <div>
         <style>{SHOWCASE_KEYFRAMES}</style>
-        <div
-          style={{
-            position: 'relative',
-            overflow: 'hidden',
-            background: PLATE,
-            padding: '24px 16px 0',
-          }}
-        >
-          <div className="onb-enter" style={{ position: 'relative', marginBottom: '-12%', ...enter('rise', 0) }}>
-            <BrowserWindow src={media.prototypeProfile} alt={SHOWCASE_ALT.profile} />
-          </div>
+        {/* The profile step's form edge to edge, rather than the whole window small on the plate. */}
+        <div className="onb-enter" style={{ position: 'relative', ...enter('rise', 0) }}>
+          <TapToEnlarge image={{ src: media.prototypeProfile, alt: SHOWCASE_ALT.profile, naturalWidth: PROTOTYPE_ENLARGE }}>
+            <PhoneCrop crop={PROTOTYPE_PHONE_CROP} aspect={PROTOTYPE_RATIO}>
+              <img src={media.prototypeProfile} alt={SHOWCASE_ALT.profile} style={{ display: 'block', width: '100%', aspectRatio: PROTOTYPE_ASPECT }} />
+            </PhoneCrop>
+          </TapToEnlarge>
         </div>
       </div>
     )
@@ -706,13 +713,15 @@ function PrototypeViewer() {
             position: 'relative',
             width: '100%',
             maxWidth: `${PROTOTYPE_MAX}px`,
-            display: 'grid',
             borderRadius: radius.lg,
             overflow: 'hidden',
             background: MERIDIAL.canvas,
             boxShadow: WINDOW_SHADOW,
           }}
         >
+          {/* On a phone both steps show their form, cropped alike so the toggle swaps in place. */}
+          <PhoneCrop crop={PROTOTYPE_PHONE_CROP} aspect={PROTOTYPE_RATIO}>
+          <div style={{ display: 'grid' }}>
           {screens.map((screen, index) => (
             <img
               key={screen.src}
@@ -731,6 +740,8 @@ function PrototypeViewer() {
               }}
             />
           ))}
+          </div>
+          </PhoneCrop>
         </div>
       </div>
     </figure>

@@ -1,4 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import PhoneCrop from './PhoneCrop'
+import { TapToEnlarge } from './Lightbox'
+import { PHONE_ENLARGE_WIDTH, type PhoneCropRect } from '../phoneCrop'
 import { ArrowClockwise, ArrowLeft, ArrowRight, DotsThreeVertical, Plus, SlidersHorizontal, Star, X } from '@phosphor-icons/react'
 import { CurvedCard, CurvedCopy, CurvedFacts, CurvedPanel } from './Curved'
 import Reveal from './Reveal'
@@ -96,7 +99,8 @@ export default function D2Conflux() {
           <CurvedCard
             media={
               <Browser path="/" title="Optimizer">
-                <SheetImg
+                <D2Still crop={{ x: 0.27, y: 0, w: 0.56, h: 0.63 }}>
+<SheetImg
                   priority
                   shot={{
                     src: `${ASSET}/optimizer.jpg`,
@@ -104,6 +108,7 @@ export default function D2Conflux() {
                     aspect: '3200 / 1800',
                   }}
                 />
+</D2Still>
               </Browser>
             }
             copy={
@@ -137,6 +142,7 @@ export default function D2Conflux() {
               media={
                 <Browser path="/" title="Optimizer">
                   <Clip
+                    phoneCrop={{ x: 0.22, y: 0, w: 0.7, h: 0.85 }}
                     src={`${ASSET}/dream-flow.mp4`}
                     hevc={`${ASSET}/dream-flow-hevc.mp4`}
                     poster={`${ASSET}/dream-flow-poster.jpg`}
@@ -157,13 +163,15 @@ export default function D2Conflux() {
             <CurvedCard
               media={
                 <Browser path="/armor" title="Armor">
-                  <SheetImg
+                  <D2Still crop={{ x: 0.1, y: 0, w: 0.56, h: 0.6 }}>
+<SheetImg
                     shot={{
                       src: `${ASSET}/armor-table.jpg`,
                       alt: 'The armor table: 973 pieces with name, class, archetype, tertiary and tuned stats, set bonus, a Searches count, and the six stat columns, filters and Cleanup and Duplicates views along the top',
                       aspect: '3200 / 1800',
                     }}
                   />
+</D2Still>
                 </Browser>
               }
               copy={
@@ -184,13 +192,15 @@ export default function D2Conflux() {
             <CurvedCard
               media={
                 <Browser path="/weapons" title="Weapons">
-                  <SheetImg
+                  <D2Still crop={{ x: 0.3, y: 0, w: 0.48, h: 0.62 }}>
+<SheetImg
                     shot={{
                       src: `${ASSET}/weapon-search.jpg`,
                       alt: 'Weapon search: the full catalog of 1,335 weapons as colored nameplates by element, and Fatebringer (Timelost) open in three cards: its stats, its perk grid with the most popular roll picked, and how popular each perk and combo is',
                       aspect: '3200 / 1800',
                     }}
                   />
+</D2Still>
                 </Browser>
               }
               copy={
@@ -206,13 +216,15 @@ export default function D2Conflux() {
             <CurvedCard
               media={
                 <Browser path="/loadouts" title="Loadouts">
-                  <SheetImg
+                  <D2Still crop={{ x: 0.335, y: 0.07, w: 0.52, h: 0.6 }}>
+<SheetImg
                     shot={{
                       src: `${ASSET}/loadouts.jpg`,
                       alt: 'The Loadouts page: two activity sets with Save in-game buttons, a list of 27 loadout names, and saved loadouts as cards, each with its subclass, aspects and fragments, five armor pieces with their mods, stat totals and an Equip button',
                       aspect: '3200 / 1800',
                     }}
                   />
+</D2Still>
                 </Browser>
               }
               copy={
@@ -560,6 +572,22 @@ function FitItemTiles({
 }
 
 /**
+ * A full-window capture (3200 × 1800) that, on a phone, shows `crop` of it filling the window
+ * (`PhoneCrop`, each set off its own page so the part it's about stays in) and opens whole in the
+ * lightbox on a tap. A desktop shows it as it is.
+ */
+function D2Still({ crop, children }: { crop: PhoneCropRect; children: ReactElement<{ shot: { src: string; alt: string } }> }) {
+  const { src, alt } = children.props.shot
+  return (
+    <TapToEnlarge image={{ src, alt, naturalWidth: PHONE_ENLARGE_WIDTH }}>
+      <PhoneCrop crop={crop} aspect={16 / 9}>
+        {children}
+      </PhoneCrop>
+    </TapToEnlarge>
+  )
+}
+
+/**
  * A dark Chrome window around a full-window capture, open on the app's own tab title
  * (`D2 Conflux - <page>`) and route, so the screenshots read as the live site in a
  * browser rather than floating mocks. It fills its card's media box, which rounds it
@@ -614,13 +642,18 @@ function Browser({ path, title, children }: { path: string; title: string; child
  * when it leaves), HEVC first with H.264 behind it, and the poster alone under
  * `prefers-reduced-motion`.
  */
-function Clip({ src, hevc, poster, alt }: { src: string; hevc: string; poster: string; alt: string }) {
+function Clip({ src, hevc, poster, alt, phoneCrop }: { src: string; hevc: string; poster: string; alt: string; phoneCrop?: PhoneCropRect }) {
   const stillOnly = useMediaQuery('(prefers-reduced-motion: reduce)')
   const fill: React.CSSProperties = { display: 'block', width: '100%', height: 'auto', aspectRatio: '2560 / 1440' }
 
-  if (stillOnly) return <img src={poster} alt={alt} loading="lazy" decoding="async" style={fill} />
+  if (stillOnly)
+    return (
+      <PhoneCrop crop={phoneCrop} aspect={16 / 9}>
+        <img src={poster} alt={alt} loading="lazy" decoding="async" style={fill} />
+      </PhoneCrop>
+    )
   return (
-    <ScrubbableClip threshold={0.35} poster={poster} aria-label={alt} style={fill}>
+    <ScrubbableClip threshold={0.35} poster={poster} aria-label={alt} style={fill} phoneCrop={phoneCrop && { rect: phoneCrop, aspect: 16 / 9 }}>
       <source src={hevc} type='video/mp4; codecs="hvc1"' />
       <source src={src} type="video/mp4" />
     </ScrubbableClip>

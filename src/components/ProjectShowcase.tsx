@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import Lightbox from './Lightbox'
+import Lightbox, { type LightboxImage } from './Lightbox'
+import PhoneCrop from './PhoneCrop'
+import { useTapToEnlarge } from '../hooks/useTapToEnlarge'
+import { PHONE_ENLARGE_WIDTH, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import ScrubbableClip from './ScrubbableClip'
 import { CurvedCard, CurvedChain, CurvedCopy, CurvedSoftInDark } from './Curved'
 import Reveal from './Reveal'
@@ -20,12 +23,14 @@ import type { GalleryImage, LandingVideo, Project, ProjectShowcaseContent } from
 /** The page: a short overview and the product captures, each over its copy. */
 export default function ProjectShowcase({ project, content }: { project: Project; content: ProjectShowcaseContent }) {
   const isMobile = useIsMobile()
-  const [selected, setSelected] = useState<GalleryImage | null>(null)
+  const [selected, setSelected] = useState<LightboxImage | null>(null)
   const cta = project.landing?.hero.cta
   const evolution = content.evolution
 
+  // On a phone the lightbox shows the capture at about a laptop's size, to pan, rather than fitted.
+  const tapToEnlarge = useTapToEnlarge()
   function enlarge(shot: GalleryImage) {
-    setSelected(shot)
+    setSelected(tapToEnlarge ? { ...shot, naturalWidth: Math.min(shot.width, PHONE_ENLARGE_WIDTH) } : shot)
   }
 
   const theme = accentTheme(content.accent)
@@ -84,10 +89,23 @@ export default function ProjectShowcase({ project, content }: { project: Project
         </div>
         </CurvedSoftInDark>
 
-        <Lightbox image={selected} onClose={() => setSelected(null)} />
+        <Lightbox image={selected} onClose={() => setSelected(null)} tapToClose={tapToEnlarge} />
       </SheetPage>
     </div>
   )
+}
+
+/**
+ * On a phone each capture zooms onto the editor window (`PhoneCrop`): the clips' windows, read off
+ * frames across each whole clip so its camera's close-ups stay in; the overview without its letterbox
+ * bars. The timeline passes are left whole (they open in the lightbox).
+ */
+const CRISP_PHONE_CROPS: Record<string, PhoneCropRect | undefined> = {
+  '/work/crisp/editor-overview.jpg': { x: 0.1, y: 0, w: 0.79, h: 1 },
+  '/work/crisp/ai-polish.mp4': { x: 0.12, y: 0.04, w: 0.78, h: 0.91 },
+  '/work/crisp/pin-viewport.mp4': { x: 0.06, y: 0.05, w: 0.88, h: 0.93 },
+  '/work/crisp/speed-up.mp4': { x: 0.11, y: 0.03, w: 0.77, h: 0.9 },
+  '/work/crisp/making-clips.mp4': { x: 0.11, y: 0.04, w: 0.83, h: 0.94 },
 }
 
 /** A still that opens in the lightbox, filling its card's media box, which rounds it. */
@@ -120,16 +138,18 @@ function Enlargeable({
         outlineOffset: '-6px',
       }}
     >
-      <img
-        src={shot.src}
-        alt={shot.alt}
-        width={shot.width}
-        height={shot.height}
-        loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : 'auto'}
-        decoding="async"
-        style={{ display: 'block', width: '100%', height: 'auto' }}
-      />
+      <PhoneCrop crop={CRISP_PHONE_CROPS[shot.src]} aspect={shot.width / shot.height}>
+        <img
+          src={shot.src}
+          alt={shot.alt}
+          width={shot.width}
+          height={shot.height}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          decoding="async"
+          style={{ display: 'block', width: '100%', height: 'auto' }}
+        />
+      </PhoneCrop>
     </button>
   )
 }
@@ -148,9 +168,16 @@ function ShowcaseClip({ video }: { video: LandingVideo }) {
   }
 
   return stillOnly ? (
-    <img src={video.poster} alt={video.alt} loading="lazy" decoding="async" style={fill} />
+    <PhoneCrop crop={CRISP_PHONE_CROPS[video.src]} aspect={ratioOf(video.aspect)}>
+      <img src={video.poster} alt={video.alt} loading="lazy" decoding="async" style={fill} />
+    </PhoneCrop>
   ) : (
-    <ScrubbableClip poster={video.poster} aria-label={video.alt} style={fill}>
+    <ScrubbableClip
+      poster={video.poster}
+      aria-label={video.alt}
+      style={fill}
+      phoneCrop={CRISP_PHONE_CROPS[video.src] && { rect: CRISP_PHONE_CROPS[video.src]!, aspect: ratioOf(video.aspect) }}
+    >
       {video.hevc && <source src={video.hevc} type='video/mp4; codecs="hvc1"' />}
       <source src={video.src} type="video/mp4" />
     </ScrubbableClip>

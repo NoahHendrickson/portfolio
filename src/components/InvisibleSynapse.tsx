@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import PhoneCrop from './PhoneCrop'
+import { TapToEnlarge } from './Lightbox'
+import { PHONE_ENLARGE_WIDTH, type PhoneCropRect } from '../phoneCrop'
 import { CurvedCard, CurvedCopy } from './Curved'
 import Reveal from './Reveal'
 import { SheetImg, SheetIntro, SheetPage } from './Sheet'
@@ -42,6 +45,18 @@ const THEME = {
   '--color-on-accent': '#ffffff',
 } as React.CSSProperties
 
+const BLUEPRINT_ALT =
+  'Two RLHF task windows side by side: a Step 1 tooltip on the prompt composer, a Step 2 tooltip on annotating a pair of model responses'
+const LIBRARY_ALT =
+  'The Figma component library: header, tooling group and panel components beside the prompt, response and review-response sets, over a board of task composites'
+/** On a phone, each task window on its own (Step 1's, then Step 2's), stacked. */
+const BLUEPRINT_WINDOWS: PhoneCropRect[] = [
+  { x: 0.055, y: 0.15, w: 0.44, h: 0.7 },
+  { x: 0.5, y: 0.15, w: 0.46, h: 0.7 },
+]
+/** On a phone, the library's top-left: the header, tooling and panel components. */
+const LIBRARY_PHONE_CROP: PhoneCropRect = { x: 0, y: 0, w: 0.52, h: 0.56 }
+
 export default function InvisibleSynapse() {
   const isMobile = useIsMobile()
   const [unlocked, setUnlocked] = useState(isUnlocked)
@@ -69,14 +84,20 @@ export default function InvisibleSynapse() {
           */}
           <CurvedCard
             media={
-              <SheetImg
-                priority
-                shot={{
-                  src: media.blueprint,
-                  alt: 'Two RLHF task windows side by side: a Step 1 tooltip on the prompt composer, a Step 2 tooltip on annotating a pair of model responses',
-                  aspect: '1328 / 586',
-                }}
-              />
+              <TapToEnlarge image={{ src: media.blueprint, alt: BLUEPRINT_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
+                {isMobile ? (
+                  // A phone stacks the two windows, each cropped off the picture to fill the width.
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    {BLUEPRINT_WINDOWS.map((crop, i) => (
+                      <PhoneCrop key={i} crop={crop} aspect={1328 / 586}>
+                        <SheetImg priority shot={{ src: media.blueprint, alt: i === 0 ? BLUEPRINT_ALT : '', aspect: '1328 / 586' }} />
+                      </PhoneCrop>
+                    ))}
+                  </div>
+                ) : (
+                  <SheetImg priority shot={{ src: media.blueprint, alt: BLUEPRINT_ALT, aspect: '1328 / 586' }} />
+                )}
+              </TapToEnlarge>
             }
             copy={
               <CurvedCopy
@@ -89,13 +110,17 @@ export default function InvisibleSynapse() {
           <Reveal>
             <CurvedCard
               media={
+                <TapToEnlarge image={{ src: media.library, alt: LIBRARY_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
+                <PhoneCrop crop={LIBRARY_PHONE_CROP} aspect={(2554 - 2 * LIBRARY_INSET) / (1682 - 2 * LIBRARY_INSET)}>
                 <InsetImg
                   src={media.library}
-                  alt="The Figma component library: header, tooling group and panel components beside the prompt, response and review-response sets, over a board of task composites"
+                  alt={LIBRARY_ALT}
                   width={2554}
                   height={1682}
                   inset={LIBRARY_INSET}
                 />
+                </PhoneCrop>
+                </TapToEnlarge>
               }
               copy={
                 <CurvedCopy

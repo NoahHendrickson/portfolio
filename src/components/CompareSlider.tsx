@@ -1,4 +1,6 @@
 import { useCallback, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { cropAspect, cropInner, ratioOf, type PhoneCropRect } from '../phoneCrop'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { DIVIDER_GAP, HANDLE, gripOffset, gripStyle, pushSplits } from '../compareGrip'
 
@@ -27,6 +29,7 @@ export default function CompareSlider({
   aspect,
   priority = false,
   radius,
+  phoneCrop,
 }: {
   layers: CompareImage[]
   /** Describes the pictures and the control. */
@@ -34,7 +37,14 @@ export default function CompareSlider({
   aspect: string
   priority?: boolean
   radius?: string
+  /**
+   * On a phone, the part of the pictures the frame shows (`PhoneCrop`'s rule): the pictures zoom onto
+   * it while the dividers, grips and labels stay on the frame, so the slider works the same.
+   */
+  phoneCrop?: PhoneCropRect
 }) {
+  const isMobile = useIsMobile()
+  const crop = isMobile ? phoneCrop : undefined
   const frameRef = useRef<HTMLDivElement>(null)
   const count = layers.length - 1
   // Percentages, evenly spaced to start.
@@ -87,7 +97,17 @@ export default function CompareSlider({
   // The grips step apart vertically when they'd overlap (measured off the frame once it's been touched).
   const gapPx = count > 1 && frameWidth > 0 ? ((splits[1] - splits[0]) / 100) * frameWidth : Infinity
 
-  const img: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block', userSelect: 'none', pointerEvents: 'none' }
+  const img: CSSProperties = {
+    position: 'absolute',
+    // `maxWidth: none`: the reset caps an image at its box, which would undo the zoom.
+    ...(crop ? { ...cropInner(crop), maxWidth: 'none' } : { inset: 0, width: '100%', height: '100%' }),
+    objectFit: 'cover',
+    display: 'block',
+    userSelect: 'none',
+    pointerEvents: 'none',
+  }
+  // A cut on the frame, as a share of the (larger, offset) picture's width when cropped.
+  const onPicture = (cut: number) => (crop ? (crop.x + (cut / 100) * crop.w) * 100 : cut)
   const tag = (band: number): CSSProperties => {
     const hidden = (cuts[band + 1] - cuts[band]) / 100 < LABEL_ROOM
     return {
@@ -120,7 +140,7 @@ export default function CompareSlider({
       style={{
         position: 'relative',
         width: '100%',
-        aspectRatio: aspect,
+        aspectRatio: crop ? cropAspect(crop, ratioOf(aspect)) : aspect,
         overflow: 'hidden',
         borderRadius: radius,
         cursor: 'ew-resize',
@@ -140,7 +160,7 @@ export default function CompareSlider({
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority && i === 0 ? 'high' : undefined}
           decoding="async"
-          style={i === 0 ? img : { ...img, clipPath: `inset(0 0 0 ${cuts[i]}%)` }}
+          style={i === 0 ? img : { ...img, clipPath: `inset(0 0 0 ${onPicture(cuts[i])}%)` }}
         />
       ))}
       {layers.map((layer, i) => (

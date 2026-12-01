@@ -1,7 +1,13 @@
 import Reveal from './Reveal'
+import PhoneCrop from './PhoneCrop'
+import { TapToEnlarge } from './Lightbox'
+import { PHONE_ENLARGE_WIDTH } from '../phoneCrop'
 import { SheetClip, SheetImg, SheetIntro, SheetPage } from './Sheet'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { CURVED_BODY_SIZE, sheetGap } from '../sheetStyle'
+
+const KERN_ALT =
+  'Cinnabar Studio: “Typography, by hand” set large at Medium with kerning values under each pair, the T and y pair selected, and its kerning panel showing the value at every weight beside the x-height, cap height, weight and tracking controls'
 
 /*
   `/work/cinnabar-sans` (Nov 25 2026), hand-built with no `projects` entry, like Thinking
@@ -73,6 +79,8 @@ export default function CinnabarSans() {
         <div aria-hidden style={{ height: gap / 2 }} />
         <Reveal>
           <div style={bleed(STUDIO_BAND)}>
+            {/* On a phone the clip zooms onto the g and the weight row it steps through (`PhoneCrop`). */}
+            <PhoneCrop crop={{ x: 0, y: 0, w: 0.7, h: 0.9 }} aspect={2880 / 1800}>
             <SheetClip
               video={{
                 src: `${ASSET}/studio-shape.mp4`,
@@ -82,19 +90,25 @@ export default function CinnabarSans() {
                 aspect: '2880 / 1800',
               }}
             />
+            </PhoneCrop>
           </div>
         </Reveal>
 
         <div aria-hidden style={{ height: gap }} />
         <Reveal>
           <div style={bleed(STUDIO_BAND)}>
+            {/* On a phone, the set line and its kerning values fill the band; a tap opens the whole window. */}
+            <TapToEnlarge image={{ src: `${ASSET}/studio-kern.webp`, alt: KERN_ALT, naturalWidth: PHONE_ENLARGE_WIDTH }}>
+            <PhoneCrop crop={{ x: 0.16, y: 0, w: 0.63, h: 1 }} aspect={3200 / 2000}>
             <SheetImg
               shot={{
                 src: `${ASSET}/studio-kern.webp`,
-                alt: 'Cinnabar Studio: “Typography, by hand” set large at Medium with kerning values under each pair, the T and y pair selected, and its kerning panel showing the value at every weight beside the x-height, cap height, weight and tracking controls',
+                alt: KERN_ALT,
                 aspect: '3200 / 2000',
               }}
             />
+            </PhoneCrop>
+            </TapToEnlarge>
           </div>
         </Reveal>
 
