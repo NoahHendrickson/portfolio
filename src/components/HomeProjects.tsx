@@ -76,8 +76,12 @@ function rowArt(card: WorkCard): RowArt {
   }
 }
 
-/** The art's corner: larger than the grid cards' 8, since the art is twice the size. */
-const CARD_RADIUS = radius.xl
+/**
+ * The art's corner: 24 (16 until Dec 2 2026, when the user wanted them rounder).
+ * A phone keeps 16, since its squares are about half as wide.
+ */
+const CARD_RADIUS = radius['2xl']
+const PHONE_CARD_RADIUS = radius.xl
 /**
  * The hover ring: 1px wide (2 at first), 4px off the art (2 read too tight), so
  * its outer edge sits 5 out.
@@ -220,8 +224,8 @@ const TUNES: Record<string, Tune> = {
 }
 
 /** Cards drawn live in place of their art: Thinking States' chips run on the card itself. */
-const LIVE_ART: Record<string, () => React.ReactNode> = {
-  '/work/thinking-states': () => <ChipShowcase />,
+const LIVE_ART: Record<string, (wide: boolean) => React.ReactNode> = {
+  '/work/thinking-states': (wide) => <ChipShowcase wide={wide} />,
 }
 
 const DEFAULT_TUNE: Tune = { shape: '5 / 4', fit: 'cover' }
@@ -367,6 +371,51 @@ const SQUARE_TUNES: Record<string, Tune> = {
 }
 
 /**
+ * The small cards on a desktop are wide rectangles, two to a row (Dec 2 2026,
+ * the user's ask): first 3 / 2 four across, then two across at the height
+ * those had, which is 3 / 1. Each shows its art whole rather than cropped
+ * into: an export on a flat backdrop is shrunk onto that colour until it fits
+ * the height, and a pattern or a live field fills the card. A phone keeps the
+ * squares, in one even grid with the featured five.
+ */
+const RECT_SHAPE = '3 / 1'
+/** The share of a 3 / 1 card's width that art of `aspect` takes at the card's full height. */
+const fitHeight = (aspect: number) => Math.round((aspect / 3) * 1000) / 10
+const EXPORT_FIT = fitHeight(905 / 500)
+const RECT_TUNES: Record<string, Tune> = {
+  // The whole 905 / 500 export on its own red.
+  '/work/crisp': { shape: RECT_SHAPE, fit: 'inset', bg: '#ff2d57', width: EXPORT_FIT, anchor: 'center' },
+  // Drawn live, laid out to the card's box.
+  '/work/thinking-states': { shape: RECT_SHAPE, fit: 'cover' },
+  // The 3 / 2 card whole, on its own plum.
+  '/work/cinnabar-sans': { shape: RECT_SHAPE, fit: 'inset', bg: '#771345', width: fitHeight(3 / 2), anchor: 'center' },
+  // The icon whole, on its own blue.
+  '/work/cinnabars': {
+    ...(SQUARE_TUNES['/work/cinnabars'] as Tune & { fit: 'cover' }),
+    shape: RECT_SHAPE,
+    fit: 'inset',
+    bg: '#2f5bff',
+    width: fitHeight(1),
+    anchor: 'center',
+  },
+  // The stickers post whole, on its own purple.
+  '/work/noey-brand': {
+    ...(SQUARE_TUNES['/work/noey-brand'] as Tune & { fit: 'cover' }),
+    shape: RECT_SHAPE,
+    fit: 'inset',
+    bg: '#a911e1',
+    width: fitHeight(1),
+    anchor: 'center',
+  },
+  // The whole gallery strip.
+  '/work/pixel-art': { shape: RECT_SHAPE, fit: 'inset', bg: '#2a2a2e', width: EXPORT_FIT, anchor: 'center' },
+  // The pattern carries on past the crop; LIME (about 32 to 68% down) stays in the middle third.
+  '/work/nacho-box': { shape: RECT_SHAPE, fit: 'cover' },
+  // The whole title card on the teal.
+  '/work/how-to-pc': { shape: RECT_SHAPE, fit: 'inset', bg: '#00a2a2', width: EXPORT_FIT, anchor: 'center' },
+}
+
+/**
  * The featured five's square crops, for a phone, where every project is a square in one
  * even grid (Nov 30 2026). A card missing here keeps its bento fill in a square box.
  */
@@ -385,16 +434,25 @@ function phoneSquareTuneFor(card: WorkCard): Tune {
   return { ...bento, ...PHONE_SQUARE_TUNES[card.href], shape: '1 / 1' } as Tune
 }
 
+function rectTuneFor(card: WorkCard): Tune {
+  const bento = TUNES[card.href]
+  const rect = RECT_TUNES[card.href] ?? { shape: RECT_SHAPE, fit: 'cover' }
+  return { ...rect, art: rect.art ?? bento?.art, ring: rect.ring ?? bento?.ring }
+}
+
 function squareTuneFor(card: WorkCard): Tune {
   const bento = TUNES[card.href]
   const square = SQUARE_TUNES[card.href] ?? { shape: '1 / 1', fit: 'cover' }
   return { ...square, art: square.art ?? bento?.art, ring: square.ring ?? bento?.ring }
 }
 const GAP = space.xl
-/** A column's widest, at the 1400 panel; the `sizes` cuts scale off it. */
-const COLUMN_MAX = 700
-/** A small card's widest, four to a row in the 1400 panel. */
-const SQUARE_MAX = 338
+/**
+ * A column's widest, at the 1400 panel plus the featured bento's bleed; the
+ * `sizes` cuts scale off it.
+ */
+const COLUMN_MAX = 764
+/** A small card's widest, two to a row in the 1400 panel plus the bento's bleed. */
+const SQUARE_MAX = 764
 /** Between the small cards, and between the featured group and them. */
 const SQUARE_GAP = space.lg
 const GROUP_GAP = space['3xl']
@@ -402,11 +460,6 @@ const GROUP_GAP = space['3xl']
 const PHONE_GAP = space.md
 /** Each column of the small grid a beat behind the one to its left. */
 const SQUARE_STAGGER = 60
-/**
- * Under this the panel is narrow enough (about 850 here, beside the rail) that
- * four across would draw the squares under ~200, so they go three to a row.
- */
-const SQUARE_THREE_QUERY = '(max-width: 1319px)'
 
 const RULE_COLOR = 'var(--color-border-default)'
 const COLUMN_STAGGER = 90
@@ -418,21 +471,20 @@ export default function HomeProjects() {
 }
 
 /**
- * The five featured projects in the two-column bento, then every other project as a small square, four to a
- * row so the eight fill two rows (three on a narrower screen, two on a
- * phone), each springing in on its own.
+ * The five featured projects in the two-column bento, then every other project as
+ * a wide 3 / 1 rectangle, two to a row (Dec 2 2026; four squares to a row
+ * before), each springing in on its own. A phone runs them all as squares.
  */
 function FeaturedProjects() {
   const canHover = useMediaQuery(HOVER_QUERY)
   const single = useMediaQuery(MOBILE_WIDTH_QUERY)
-  const narrow = useMediaQuery(SQUARE_THREE_QUERY)
 
   const card = ({ card, tune }: Placed, delay = 0) => (
     <Reveal key={card.href} delay={delay} scale={CARD_GROW_FROM}>
       <ProjectCard card={card} tune={tune} peek={canHover} />
     </Reveal>
   )
-  const perRow = single ? 2 : narrow ? 3 : 4
+  const perRow = 2
 
   // A phone runs every project as a square in one even grid, two across on a 12 gap
   // (Nov 30 2026): the featured five first, each cropped square (`PHONE_SQUARE_TUNES`).
@@ -457,24 +509,37 @@ function FeaturedProjects() {
 
   return (
     <section aria-label="Projects" style={{ display: 'flex', flexDirection: 'column', gap: GROUP_GAP }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: GAP, alignItems: 'start' }}>
+      {/* The featured five run wider than the panel (Dec 2 2026): out past it
+          each side by `--home-bento-bleed`, which `App` sets off the room to the
+          rail; the small squares stay on the panel. */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: GAP,
+          alignItems: 'start',
+          marginInline: 'calc(-1 * var(--home-bento-bleed, 0px))',
+        }}
+      >
         {FEATURED_COLUMNS.map((col, i) => (
           <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: GAP, minWidth: 0 }}>
             {col.map((placed) => card(placed, i * COLUMN_STAGGER))}
           </div>
         ))}
       </div>
+      {/* On the featured bento's width, out past the panel the same way. */}
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))`,
           gap: SQUARE_GAP,
           alignItems: 'start',
+          marginInline: 'calc(-1 * var(--home-bento-bleed, 0px))',
         }}
       >
         {MORE_CARDS.map((c, i) => (
           <Reveal key={c.href} delay={(i % perRow) * SQUARE_STAGGER} scale={CARD_GROW_FROM}>
-            <ProjectCard card={c} tune={squareTuneFor(c)} peek={canHover} small />
+            <ProjectCard card={c} tune={rectTuneFor(c)} peek={canHover} small />
           </Reveal>
         ))}
       </div>
@@ -688,7 +753,7 @@ function ProjectCard({
   // stand as art alone (Nov 5 2026); the link's label still names them.
   const phone = useMediaQuery(MOBILE_WIDTH_QUERY)
   const captionUnder = !peek && !phone
-  const corner = ruled ? '0px' : CARD_RADIUS
+  const corner = ruled ? '0px' : phone ? PHONE_CARD_RADIUS : CARD_RADIUS
 
   // How wide the art draws against the card, so `sizes` asks for enough pixels:
   // a cover crop draws past the card's sides when the card is narrower than
@@ -798,7 +863,7 @@ function ProjectCard({
           }}
         >
           {LIVE_ART[card.href] ? (
-            LIVE_ART[card.href]()
+            LIVE_ART[card.href](ratio(tune.shape) > 2)
           ) : (
           <div style={artBox}>
             <img

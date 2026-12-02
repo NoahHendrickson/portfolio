@@ -141,6 +141,18 @@ const SCROLL_BLEED = 40
 const PANEL_TOP = 56
 /** The file's 56 from the rail to the content column. */
 const RAIL_GAP = 56
+/**
+ * Hi's intro copy (the Hero, not the contact row's buttons) runs a step larger on a big screen
+ * (Dec 2 2026): 1.125× from 1800 wide (a 24-inch 1920), 1.25× from 2300 (a
+ * 1440p monitor). 16px body becomes 18 and then 20.
+ */
+const HI_ZOOM: [number, number] = [1.125, 1.25]
+const HI_ZOOM_LARGE = '(min-width: 1800px)'
+const HI_ZOOM_XLARGE = '(min-width: 2300px)'
+/** Hi's featured bento runs this far past the panel each side, room allowing. */
+const HOME_BENTO_BLEED = 64
+/** The least the bento keeps off the rail's labels when it breaks out. */
+const HOME_BENTO_RAIL_CLEAR = 32
 
 /**
  * A wheel notch over the rail or the leaf field scrolls the panel between them.
@@ -256,6 +268,9 @@ export default function App() {
   // Edge and wordmark for a blob that follows the pointer.
   const follow = useHomePrototype() === 'follow'
   const stillOnly = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const hiLarge = useMediaQuery(HI_ZOOM_LARGE)
+  const hiXLarge = useMediaQuery(HI_ZOOM_XLARGE)
+  const hiZoom = hiXLarge ? HI_ZOOM[1] : hiLarge ? HI_ZOOM[0] : undefined
   const legacyWork = isLegacyWorkRoute(route)
   // There is no Work tab on this branch: the projects run under Hi's copy, so
   // the legacy `/work` routes land on Hi.
@@ -500,17 +515,23 @@ export default function App() {
           />
         )}
         <div style={isMobile ? undefined : { minHeight: `calc(100vh - ${PANEL_TOP}px)` }}>
+          {/* A big screen scales the intro's copy up a step (`HI_ZOOM`): the
+              type and its inline tags, with the 700 measure growing with them
+              so the lines keep their length. The contact row is zoomed back to
+              its own size, since larger it read goofy. */}
+          <div style={{ zoom: isMobile ? undefined : hiZoom }}>
           {copy(
             <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
               {/* What prototype B's blob keeps off: the copy line by line, the buttons box by box. */}
               <div data-texture-avoid="text">
                 <Hero />
               </div>
-              <div data-texture-avoid="boxes">
+              <div data-texture-avoid="boxes" style={{ zoom: !isMobile && hiZoom ? 1 / hiZoom : undefined }}>
                 <ContactButtons />
               </div>
             </div>,
           )}
+          </div>
         </div>
         <div data-texture-avoid="links" style={{ marginTop: '48px' }}>
           <HomeProjects />
@@ -701,6 +722,11 @@ export default function App() {
           ref={panelRef}
           className={isMobile ? 'tab-content-in' : 'tab-content-in panel-scroll'}
           style={{
+            // How far Hi's featured bento runs past the panel each side
+            // (`HomeProjects`): up to 64, never closer than 32 to the rail.
+            ['--home-bento-bleed' as string]: spanDark
+              ? `clamp(0px, ${panelLeft} - ${railEnd + HOME_BENTO_RAIL_CLEAR}px, ${HOME_BENTO_BLEED}px)`
+              : undefined,
             flex: isMobile ? undefined : '0 0 auto',
             position: 'relative',
             zIndex: 0,

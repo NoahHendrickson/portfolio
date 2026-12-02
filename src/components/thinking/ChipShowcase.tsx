@@ -39,6 +39,12 @@ const PICKS: { chip: Chip; label?: string; onDark: string; onLight: string }[] =
  * stepped right, about 154 across, and the four rows with their gaps 118 tall.
  */
 const DESIGN = { width: 172, height: 140 }
+/**
+ * A wide, short card (the home page's 3 / 1 small cards, Dec 2 2026) fits the chips
+ * to its height, so the 140 box left them touching its top and bottom: there they
+ * lay out in a taller box, drawing about 20% smaller with that much more air.
+ */
+const WIDE_HEIGHT = 176
 /** Each chip's sideways step off the column's left edge, in design px. */
 const STAGGER = 24
 /**
@@ -49,11 +55,12 @@ const STAGGER = 24
  */
 const GROUND = 'var(--color-bg-inverse)'
 
-export default function ChipShowcase() {
+export default function ChipShowcase({ wide = false }: { wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState(DESIGN)
   const theme = useSyncExternalStore(subscribeToTheme, getTheme)
-  const zoom = Math.max(0.1, Math.min(size.width / DESIGN.width, size.height / DESIGN.height))
+  const designHeight = wide ? WIDE_HEIGHT : DESIGN.height
+  const zoom = Math.max(0.1, Math.min(size.width / DESIGN.width, size.height / designHeight))
 
   useLayoutEffect(() => {
     const el = box.current
