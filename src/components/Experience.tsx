@@ -1,10 +1,12 @@
+import { Fragment } from 'react'
 import { color, radius, space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 
 const TEXT = color.text.primary
 const MUTED = color.text.muted
-// Text, so the readable accent: the plain one is too light on cream.
-const ORANGE = color.accent.text
+// The plain accent, in both themes. The darker text step (`accent.text`) read
+// brown on cream here (Dec 2 2026); the results are medium weight, which helps.
+const ORANGE = color.accent.default
 const BORDER = color.border.default
 const TINT = color.bg.tint
 
@@ -106,9 +108,14 @@ function QuoteCard({ clipping }: { clipping: Clipping }) {
  */
 type Bullet = string | { text: string; result: string }
 
+/** A quick-hits line, optionally with a short muted note running on after it. */
+type Hit = string | { text: string; note: string }
+
 type Entry = {
   role: string
   detail: string
+  /** A short list of what the role touched, after the first paragraph. */
+  hits?: { heading: string; items: Hit[] }
   paragraphs: string[]
   bullets?: Bullet[]
 }
@@ -151,8 +158,22 @@ const entries: Entry[] = [
   {
     role: 'Product Designer @',
     detail: 'Invisible Technologies / Aug 2022 - July 2026',
+    hits: {
+      heading: 'Products, surfaces and features I worked on',
+      items: [
+        {
+          text: 'Design systems',
+          note: 'agentic systems, MUI and shadcn Figma kits, and one consistent visual language',
+        },
+        'Onboarding flows and user activation',
+        'Workflow builder platform',
+        'AI training interfaces',
+        'Marketing website',
+        'Operations management platforms',
+      ],
+    },
     paragraphs: [
-      'I joined Invisible as an Associate Product Designer, working across a range of surfaces and products with very different users. I grew into owning design for one of our core platforms, contributing to our design ops, driving adoption of new AI tools and workflows, and serving as the connective tissue for 5+ teams.',
+      'I joined Invisible as a Product Designer, working across a range of surfaces and products with very different users. I grew into owning design for one of our core platforms, contributing to our design ops, driving adoption of new AI tools and workflows, and serving as the connective tissue for 5+ teams.',
       "As Design Lead on Meridial, Invisible’s talent marketplace for AI training projects, I owned end-to-end user flows, research, wireframes, and high-fidelity specs alongside multiple PMs and engineers. The product cut across the business, so I partnered closely with Legal, Compliance, Hiring & Recruiting, and Operations.",
       'I led the design effort for launching our new AI training interfaces. The team had built the foundation in a scrappy sprint, then brought me in to own the UX and visual design. I created reusable components and high-fidelity mockups for several AI training use cases.',
     ],
@@ -283,6 +304,76 @@ export function DesigningNow() {
   )
 }
 
+/** The small orange square each quick hit leads with, a pixel like the rail's. */
+function HitMark() {
+  return (
+    <span
+      aria-hidden
+      style={{
+        flex: 'none',
+        width: '4px',
+        height: '4px',
+        marginTop: '8px',
+        background: ORANGE,
+      }}
+    />
+  )
+}
+
+/**
+ * A role's quick hits: a tinted panel with a small label, then the items in
+ * one column behind an orange pixel each. An item's note runs on after it on
+ * the same line, muted.
+ */
+function Hits({ hits, isMobile }: { hits: NonNullable<Entry['hits']>; isMobile: boolean }) {
+  return (
+    <div
+      // The home texture keeps off the whole panel, not just its lines of text,
+      // and the tint is laid over the page colour so nothing shows through it.
+      data-texture-avoid="self"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: space.sm,
+        padding: isMobile ? '12px 16px' : '16px 20px',
+        borderRadius: radius.lg,
+        background: `linear-gradient(${TINT}, ${TINT}) ${color.bg.primary}`,
+      }}
+    >
+      <h4 style={{ ...body, fontSize: '13px', color: MUTED }}>{hits.heading}</h4>
+      <ul
+        style={{
+          margin: 0,
+          padding: 0,
+          listStyle: 'none',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: space.xs,
+        }}
+      >
+        {hits.items.map((hit) => {
+          const text = typeof hit === 'string' ? hit : hit.text
+          return (
+            <li
+              key={text}
+              style={{
+                display: 'flex',
+                gap: space.sm,
+              }}
+            >
+              <HitMark />
+              <span style={{ ...body, fontSize: '15px' }}>
+                {text}
+                {typeof hit !== 'string' && <span style={{ color: MUTED }}>: {hit.note}</span>}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 /** The "Where I've been" tab — the career entries. */
 export function PreviousRoles() {
   const isMobile = useIsMobile()
@@ -331,10 +422,12 @@ export function PreviousRoles() {
                   gap: isMobile ? '16px' : '24px',
                 }}
               >
-                {entry.paragraphs.map((paragraph) => (
-                  <p key={paragraph} style={body}>
-                    {paragraph}
-                  </p>
+                {entry.paragraphs.map((paragraph, i) => (
+                  <Fragment key={paragraph}>
+                    <p style={body}>{paragraph}</p>
+                    {/* The quick hits follow the opening paragraph, ahead of the role detail. */}
+                    {i === 0 && entry.hits && <Hits hits={entry.hits} isMobile={isMobile} />}
+                  </Fragment>
                 ))}
                 {entry.bullets && (
                   <ul
