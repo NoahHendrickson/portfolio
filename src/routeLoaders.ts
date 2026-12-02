@@ -1,64 +1,71 @@
 import { PROJECT_SLUGS } from './data/projectLinks'
+import { preloadable } from './preloadable'
 
-export const loadInvisibleOnboarding = () => import('./components/InvisibleOnboarding')
-export const loadInvisibleSynapse = () => import('./components/InvisibleSynapse')
-export const loadInvisibleApply = () => import('./components/InvisibleApply')
-export const loadD2Conflux = () => import('./components/D2Conflux')
-export const loadThinkingStates = () => import('./components/ThinkingStates')
-export const loadBrandGuidelines = () => import('./components/BrandGuidelines')
-export const loadCinnabarSans = () => import('./components/CinnabarSans')
-export const loadCinnabars = () => import('./components/Cinnabars')
-export const loadProjectRoute = () => import('./components/ProjectRoute')
-const loadProjectStory = () => import('./components/ProjectStory')
-const loadProjectCurved = () => import('./components/ProjectCurved')
-const loadProjectShowcase = () => import('./components/ProjectShowcase')
-const loadNo3yStorySections = () => import('./components/No3yStorySections')
-const loadArtGallery = () => import('./components/ArtGallery')
+// Every project route's lazy component, declared once here so `prefetchRoute` and the
+// components that render them share the same instance: preloading one is what lets
+// it render with no Suspense fallback (`preloadable`).
+export const InvisibleOnboarding = preloadable(() => import('./components/InvisibleOnboarding'))
+export const InvisibleSynapse = preloadable(() => import('./components/InvisibleSynapse'))
+export const InvisibleApply = preloadable(() => import('./components/InvisibleApply'))
+export const D2Conflux = preloadable(() => import('./components/D2Conflux'))
+export const ThinkingStates = preloadable(() => import('./components/ThinkingStates'))
+export const BrandGuidelines = preloadable(() => import('./components/BrandGuidelines'))
+export const CinnabarSans = preloadable(() => import('./components/CinnabarSans'))
+export const Cinnabars = preloadable(() => import('./components/Cinnabars'))
+export const ProjectRoute = preloadable(() => import('./components/ProjectRoute'))
+export const ProjectStory = preloadable(() => import('./components/ProjectStory'))
+export const ProjectLanding = preloadable(() => import('./components/ProjectLanding'))
+export const ProjectCurved = preloadable(() => import('./components/ProjectCurved'))
+export const ProjectShowcase = preloadable(() => import('./components/ProjectShowcase'))
+export const No3yStorySections = preloadable(() => import('./components/No3yStorySections'))
+export const ArtGallery = preloadable(() => import('./components/ArtGallery'))
 
-const prefetched = new Set<string>()
+const ROUTES: Record<string, Chunk> = {
+  '/work/invisible/onboarding': InvisibleOnboarding,
+  '/work/invisible/synapse': InvisibleSynapse,
+  '/work/invisible/apply': InvisibleApply,
+  '/work/stat-builder': D2Conflux,
+  '/work/thinking-states': ThinkingStates,
+  '/work/noey-brand': BrandGuidelines,
+  '/work/cinnabar-sans': CinnabarSans,
+  '/work/cinnabars': Cinnabars,
+}
 
-/** Warms the lazy route chunk(s) on link hover/focus so navigation feels instant. */
-export function prefetchRoute(href: string) {
-  if (!href.startsWith('/work/') || prefetched.has(href)) return
-  prefetched.add(href)
+type Chunk = { preload: () => Promise<unknown> }
 
-  switch (href) {
-    case '/work/invisible/onboarding':
-      void loadInvisibleOnboarding()
-      return
-    case '/work/invisible/synapse':
-      void loadInvisibleSynapse()
-      return
-    case '/work/invisible/apply':
-      void loadInvisibleApply()
-      return
-    case '/work/stat-builder':
-      void loadD2Conflux()
-      return
-    case '/work/thinking-states':
-      void loadThinkingStates()
-      return
-    case '/work/noey-brand':
-      void loadBrandGuidelines()
-      return
-    case '/work/cinnabar-sans':
-      void loadCinnabarSans()
-      return
-    case '/work/cinnabars':
-      void loadCinnabars()
-      return
-    default: {
-      const slug = href.slice('/work/'.length)
-      if (!PROJECT_SLUGS.has(slug)) return
-      void loadProjectRoute()
-      void loadProjectStory()
-      if (slug === 'crisp') {
-        void loadProjectShowcase()
-      } else {
-        void loadProjectCurved()
-        if (slug === 'no3y-code') void loadNo3yStorySections()
-        if (slug === 'pixel-art') void loadArtGallery()
-      }
-    }
-  }
+const prefetched = new Map<string, Promise<unknown>>()
+
+/**
+ * Starts every chunk a `/work/` route renders, side by side, and resolves once the
+ * ones its first screen needs are in (or once any fails; the lazy path then reports
+ * it as before). no3y Code's story sections (~400 KB of JS and ~250 KB of the live
+ * kit's CSS, all below the hero) keep loading after that and fill in under their own
+ * Suspense, so they don't hold the hero back on a slow connection. Called on a link's
+ * hover / focus so navigating is instant, by `App` on every `/work/` render, and by
+ * `main.tsx` before the first render of a cold visit. Repeat calls share one promise.
+ * Resolves at once for anything that isn't a project route.
+ */
+export function prefetchRoute(href: string): Promise<unknown> {
+  const known = prefetched.get(href)
+  if (known) return known
+  const { critical, later } = chunksFor(href)
+  later.forEach((c) => void c.preload().catch(() => undefined))
+  const promise = Promise.all(critical.map((c) => c.preload())).catch(() => undefined)
+  prefetched.set(href, promise)
+  return promise
+}
+
+function chunksFor(href: string): { critical: Chunk[]; later: Chunk[] } {
+  const none = { critical: [], later: [] }
+  if (!href.startsWith('/work/')) return none
+  const route = ROUTES[href]
+  if (route) return { critical: [route], later: [] }
+  const slug = href.slice('/work/'.length)
+  if (!PROJECT_SLUGS.has(slug)) return none
+  // Every slug in `PROJECT_SLUGS` has `landing` data, so `ProjectLanding` isn't needed.
+  if (slug === 'crisp') return { critical: [ProjectRoute, ProjectStory, ProjectShowcase], later: [] }
+  const critical: Chunk[] = [ProjectRoute, ProjectStory, ProjectCurved]
+  // Pixel art's gallery is its first screen (and 4 KB), so it's waited for.
+  if (slug === 'pixel-art') critical.push(ArtGallery)
+  return { critical, later: slug === 'no3y-code' ? [No3yStorySections] : [] }
 }

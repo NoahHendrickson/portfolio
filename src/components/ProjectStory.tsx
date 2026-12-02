@@ -1,8 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import type { Project } from '../data/projects'
-
-const ProjectShowcase = lazy(() => import('./ProjectShowcase'))
-const ProjectCurved = lazy(() => import('./ProjectCurved'))
+import { ProjectCurved, ProjectShowcase } from '../routeLoaders'
 
 const FALLBACK = <div style={{ minHeight: '100vh', background: 'var(--color-bg-primary)' }} />
 

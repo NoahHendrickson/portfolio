@@ -20,15 +20,15 @@ import ContactPanel from './components/ContactPanel'
 import { HomeTexture } from './components/PixelTexture'
 import { PROJECT_SLUGS } from './data/projectLinks'
 import {
-  loadBrandGuidelines,
-  loadCinnabars,
-  loadCinnabarSans,
-  loadD2Conflux,
-  loadInvisibleApply,
-  loadInvisibleOnboarding,
-  loadInvisibleSynapse,
-  loadProjectRoute,
-  loadThinkingStates,
+  BrandGuidelines,
+  Cinnabars,
+  CinnabarSans,
+  D2Conflux,
+  InvisibleApply,
+  InvisibleOnboarding,
+  InvisibleSynapse,
+  ProjectRoute,
+  ThinkingStates,
   prefetchRoute,
 } from './routeLoaders'
 import { useHomePrototype } from './hooks/useHomePrototype'
@@ -43,15 +43,6 @@ const ROUTE_FALLBACK = <div style={{ minHeight: '100vh', background: BG }} />
 
 const IntroSplash = lazy(() => import('./components/IntroSplash'))
 const ShaderPanel = lazy(() => import('./components/ShaderPanel'))
-const D2Conflux = lazy(loadD2Conflux)
-const InvisibleApply = lazy(loadInvisibleApply)
-const InvisibleOnboarding = lazy(loadInvisibleOnboarding)
-const InvisibleSynapse = lazy(loadInvisibleSynapse)
-const ProjectRoute = lazy(loadProjectRoute)
-const ThinkingStates = lazy(loadThinkingStates)
-const BrandGuidelines = lazy(loadBrandGuidelines)
-const Cinnabars = lazy(loadCinnabars)
-const CinnabarSans = lazy(loadCinnabarSans)
 
 /**
  * The Texture tab's playground, a reference kept off the published site: only
@@ -363,9 +354,10 @@ export default function App() {
   }, [route, legacyWork, isHome])
 
   // A project page's code is split into nested chunks (route, story, layout, no3y's
-  // sections). Asking for all of them up front fetches them side by side, so a cold
-  // visit to a project link doesn't wait on each one in turn. Repeat calls are no-ops.
-  if (route.startsWith('/work/')) prefetchRoute(route)
+  // sections). Asking for all of them up front fetches them side by side, so a page
+  // reached before its link was hovered doesn't wait on each one in turn. Repeat calls
+  // share one promise. (A cold visit has already loaded them: `main.tsx`.)
+  if (route.startsWith('/work/')) void prefetchRoute(route)
 
   if (route === '/work/invisible/onboarding') {
     return (

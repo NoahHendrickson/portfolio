@@ -10,9 +10,17 @@ import { ICON_DEFAULTS } from './design-system/icons'
 import { redirectHashRoute } from './navigation'
 import { startCinnabarLive } from './cinnabarLive'
 import FontSwitch from './components/FontSwitch'
+import { prefetchRoute } from './routeLoaders'
 
 redirectHashRoute()
 startCinnabarLive()
+
+// A cold visit to a project page waits for the chunks its first screen needs before
+// the first render, so it renders whole: showing a Suspense fallback first would make React hold the
+// page back until 300ms after the fallback, even once its chunks are in
+// (`preloadable`). The page is blank either way until they arrive. Anything that
+// isn't a project route resolves at once.
+await prefetchRoute(window.location.pathname)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

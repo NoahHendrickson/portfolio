@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { startTransition, Suspense, useEffect, useState, type ReactNode, type SyntheticEvent } from 'react'
 import PhoneCrop from './PhoneCrop'
 import PhoneSwipe from './PhoneSwipe'
 import HeroVideo from './HeroVideo'
@@ -10,9 +10,8 @@ import { space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { CURVED_BODY_SIZE, CURVED_INNER, LEADING, TEXT_SOFT, accentTheme, curvedInset, sheetGap } from '../sheetStyle'
 import type { LandingShot, Project, StorySection } from '../data/projects'
+import { ArtGallery, No3yStorySections } from '../routeLoaders'
 
-const ArtGallery = lazy(() => import('./ArtGallery'))
-const No3yStorySections = lazy(() => import('./No3yStorySections'))
 
 /** A block: one section, or a `copy` section with the media sections after it. */
 type Group = { copy?: Extract<StorySection, { kind: 'copy' }>; media: StorySection[]; section?: StorySection }
@@ -163,8 +162,37 @@ const NO3Y_HERO_LAYERS = {
   aspect: 1976 / 1283,
 }
 
+/** How long no3y Code's sections wait on the hero image before mounting anyway. */
+const HERO_WAIT_MAX = 3000
+
+/**
+ * no3y Code's story sections mount once the hero image is on screen (or has failed,
+ * or `HERO_WAIT_MAX` has passed). They're all below the fold, but mounting them with
+ * the hero put their kit wallpapers (CSS backgrounds, fetched however far down they
+ * are) and five video posters on the wire beside it, and rendering them held the
+ * hero's first paint: on a slow connection the hero came in last of the lot. On a
+ * fast one the image loads in a few ms, so mounting on `load` alone still ran their
+ * render ahead of its paint: it waits for the decode and a frame, and mounts as a
+ * transition so the render yields.
+ */
+function useHeroSettled() {
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    if (settled) return
+    const timer = window.setTimeout(() => setSettled(true), HERO_WAIT_MAX)
+    return () => window.clearTimeout(timer)
+  }, [settled])
+  const settle = (event: SyntheticEvent<HTMLImageElement>) => {
+    const after = () => requestAnimationFrame(() => window.setTimeout(() => startTransition(() => setSettled(true))))
+    if (event.type === 'load') event.currentTarget.decode().then(after, after)
+    else after()
+  }
+  return [settled, settle] as const
+}
+
 export default function ProjectCurved({ project }: { project: Project }) {
   const isMobile = useIsMobile()
+  const [heroSettled, settleHero] = useHeroSettled()
   const landing = project.landing
   if (!landing) return null
   const isNo3y = project.slug === 'no3y-code'
@@ -180,6 +208,8 @@ export default function ProjectCurved({ project }: { project: Project }) {
       loading="eager"
       fetchPriority="high"
       decoding="async"
+      onLoad={settleHero}
+      onError={settleHero}
       style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: NO3Y_STORY_HERO.aspect }}
     />
   )
@@ -199,6 +229,8 @@ export default function ProjectCurved({ project }: { project: Project }) {
         alt={NO3Y_STORY_HERO.alt}
         fetchPriority="high"
         decoding="async"
+        onLoad={settleHero}
+        onError={settleHero}
         style={{ display: 'block', width: '100%', height: '100%' }}
       />
     </PhoneSwipe>
@@ -238,9 +270,11 @@ export default function ProjectCurved({ project }: { project: Project }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
           {opener}
           {isNo3y ? (
-            <Suspense fallback={null}>
-              <No3yStorySections sections={landing.sections} compare={showcase?.compare} />
-            </Suspense>
+            heroSettled && (
+              <Suspense fallback={null}>
+                <No3yStorySections sections={landing.sections} compare={showcase?.compare} />
+              </Suspense>
+            )
           ) : (
             groupSections(landing.sections).map((group, i) =>
               !opener && i === 0 ? (
