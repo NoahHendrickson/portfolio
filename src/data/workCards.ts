@@ -1,4 +1,4 @@
-import { NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE, projects } from './projects'
+import { NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE } from './projectLinks'
 
 /** Thinking States' repo (private until the user makes it public). */
 export const THINKING_STATES_REPO = 'https://github.com/NoahHendrickson/thinking-states'
@@ -83,7 +83,7 @@ function zoomed(src: string, alt: string) {
 const no3y: WorkCard = {
   href: '/work/no3y-code',
   tags: ['Design systems', 'Dev & design tooling'],
-  title: projects['no3y-code'].title,
+  title: 'no3y Code',
   subtitle: 'Agent orchestration tool',
   // The page's first hero (`hero-flat-solo`, the Flat Glass new agent screen
   // retaken Nov 29 2026 with three sprints and a coordinator), with its own
@@ -97,13 +97,16 @@ const no3y: WorkCard = {
     alt: 'no3y Code: the new agent screen on the Flat Glass theme, its sidebar listing sprints, a coordinator and threads, over the Jolly Petal background',
   },
   extra: { label: 'Download from GitHub', href: NO3Y_CODE_DOWNLOAD },
-  feature: { blurb: projects['no3y-code'].tagline },
+  feature: {
+    blurb:
+      'A fork of T3 Code with the sidebar I wanted for juggling several agents at once, and a design mode built right in.',
+  },
 }
 
 const crisp: WorkCard = {
   href: '/work/crisp',
   tags: ['Creative tools', 'Interaction design'],
-  title: projects.crisp.title,
+  title: 'Crisp',
   subtitle: 'Zoom editor for screen recordings',
   art: {
     src: '/work/bento/card-crisp.webp',
@@ -114,7 +117,7 @@ const crisp: WorkCard = {
 const statBuilder: WorkCard = {
   href: '/work/stat-builder',
   tags: ['Data-heavy UI', 'Community tools'],
-  title: projects['stat-builder'].title,
+  title: 'D2 Conflux',
   subtitle: 'Community tool for Destiny 2',
   // Not a Figma export: the optimizer's builds column alone, every card
   // collapsed, captured at 3x in a 2560-wide window (narrower and the column
@@ -248,7 +251,7 @@ const cinnabars: WorkCard = {
 const nachoBox: WorkCard = {
   href: '/work/nacho-box',
   tags: ['Packaging', 'Print'],
-  title: projects['nacho-box'].title,
+  title: 'Nacho Box',
   subtitle: 'Packaging and graphic design project',
   art: {
     src: '/work/nacho-box/thumbnail.webp',
@@ -259,7 +262,7 @@ const nachoBox: WorkCard = {
 const howToPc: WorkCard = {
   href: '/work/how-to-pc',
   tags: ['Infographic', 'Print'],
-  title: projects['how-to-pc'].title,
+  title: 'How to Build a PC',
   subtitle: 'Graphic design project',
   art: {
     src: '/work/bento/card-how-to-pc-teal.webp',
@@ -274,7 +277,7 @@ const howToPc: WorkCard = {
 const pixelArt: WorkCard = {
   href: '/work/pixel-art',
   tags: ['Pixel art', 'Illustration'],
-  title: projects['pixel-art'].title,
+  title: 'Pixel art',
   subtitle: 'Destiny 2 gear, one pixel at a time',
   art: {
     src: '/work/bento/card-pixel-art.webp',

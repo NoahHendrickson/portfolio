@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { color, radius, radiusPx } from '../design-system/tokens'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { visibleBox } from '../visibleBox'
@@ -53,8 +53,6 @@ const GROW_FROM = 0.94
 const GROW = 'transform 320ms cubic-bezier(0.34, 1.45, 0.64, 1)'
 const SHRINK = 'transform 140ms ease'
 const SHADOW = 'drop-shadow(0 16px 32px rgba(0, 0, 0, 0.45))'
-/** The same shadow at zero, so it fades out with the panel rather than snapping off. */
-const NO_SHADOW = 'drop-shadow(0 16px 32px rgba(0, 0, 0, 0))'
 const LABEL: CSSProperties = {
   position: 'relative',
   display: 'inline-flex',
@@ -98,7 +96,8 @@ export default function Popover({
   onOpen,
 }: {
   children: ReactNode
-  content: ReactNode
+  /** Pass a render function `(opened) => ReactNode` to defer heavy images inside the panel until first open. */
+  content: ReactNode | ((opened: boolean) => ReactNode)
   /** Between an icon or avatar and the words in the trigger. */
   gap?: number
   /**
@@ -123,6 +122,26 @@ export default function Popover({
   onOpen?: (room: PopoverRoom) => void
 }) {
   const [open, setOpen] = useState(false)
+  const [opened, setOpened] = useState(false)
+  // The panel's pictures stay out of the first load, then warm once the page is idle,
+  // so they are already there by the first hover rather than popping in after it.
+  const deferred = typeof content === 'function'
+  useEffect(() => {
+    if (opened || !deferred) return
+    let idle = 0
+    let timer = 0
+    const warm = () => {
+      if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(() => setOpened(true), { timeout: 3000 })
+      else timer = window.setTimeout(() => setOpened(true), 1500)
+    }
+    if (document.readyState === 'complete') warm()
+    else window.addEventListener('load', warm, { once: true })
+    return () => {
+      window.removeEventListener('load', warm)
+      if (idle) window.cancelIdleCallback(idle)
+      window.clearTimeout(timer)
+    }
+  }, [opened, deferred])
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   /**
    * Where the panel sits, measured from the face's left edge, which sides
@@ -175,6 +194,7 @@ export default function Popover({
   // Measured as it opens, so it never paints in the wrong place. The panel is
   // always laid out (only faded), so its width is there to read.
   const show = () => {
+    if (!opened) setOpened(true)
     if (faceRef.current && bare) {
       const box = faceRef.current.getBoundingClientRect()
       const view = visibleBox(faceRef.current)
@@ -280,8 +300,9 @@ export default function Popover({
         display: 'inline-flex',
         outline: 'none',
         // One shadow round the tab and panel together; a box-shadow on the
-        // panel would land on the tab above it.
-        filter: open ? SHADOW : NO_SHADOW,
+        // panel would land on the tab above it. Closed it is `none` (no idle
+        // filter layer), which still fades: `none` interpolates as a zero shadow.
+        filter: open ? SHADOW : 'none',
         transition: 'filter 140ms ease',
       }}
     >
@@ -373,14 +394,17 @@ export default function Popover({
             fontWeight: 400,
             lineHeight: 1.4,
             opacity: open ? 1 : 0,
+            visibility: open ? 'visible' : 'hidden',
             // Grows out of the tab, so the join holds still.
             transform: open || still ? 'scale(1)' : `scale(${GROW_FROM})`,
             transformOrigin: bare ? '50% 0' : `${place.origin}px ${up ? '100%' : '0'}`,
-            transition: still ? FADE : `${FADE}, ${open ? GROW : SHRINK}`,
+            transition: still
+              ? `${FADE}, visibility 0s linear ${open ? '0ms' : '140ms'}`
+              : `${FADE}, ${open ? GROW : SHRINK}, visibility 0s linear ${open ? '0ms' : '140ms'}`,
             pointerEvents: open ? 'auto' : 'none',
           }}
         >
-          {content}
+          {typeof content === 'function' ? content(opened) : content}
         </span>
       </span>
     </span>

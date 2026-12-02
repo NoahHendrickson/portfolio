@@ -1,4 +1,6 @@
 import type { SidebarPlaygroundOption } from './no3ySidebar'
+import { CRISP_DOWNLOAD, NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE } from './projectLinks'
+export { CRISP_DOWNLOAD, NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE }
 
 /**
  * Content for the project landing pages rendered by `ProjectLanding.tsx`.
@@ -17,14 +19,8 @@ const LIME = '#cef982'
 
 /** Upstream of the no3y Code fork. */
 const T3_CODE = 'https://github.com/pingdotgg/t3code'
-/** Desktop builds — GitHub Releases on the fork. `WorkList`'s card links here too. */
-export const NO3Y_CODE_DOWNLOAD = 'https://github.com/NoahHendrickson/t3code/releases'
 /** The fork's repo — the sheet's Repo link. */
 const NO3Y_CODE_REPO = 'https://github.com/NoahHendrickson/t3code'
-/** Crisp’s GitHub Pages download. The case-study CTA points here. */
-export const CRISP_DOWNLOAD = 'https://noahhendrickson.github.io/crisp/'
-/** Live D2 Conflux (formerly D2 Stat Builder). The Work card and the case-study CTA both point here. */
-export const STAT_BUILDER_SITE = 'https://d2conflux.com/'
 
 export type Shot = {
   /** Shown on the placeholder card until `src` is filled in. */

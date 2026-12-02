@@ -180,21 +180,34 @@ function ContactRows() {
 function NameTag() {
   return (
     <Popover
-      content={
+      content={(opened) => (
         <span style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: `${PREVIEW}px` }}>
-          <img
-            src="/profile.jpg"
-            alt="Noah"
-            width={PREVIEW}
-            height={PREVIEW}
-            style={{
-              display: 'block',
-              width: `${PREVIEW}px`,
-              height: `${PREVIEW}px`,
-              borderRadius: radius.md,
-              objectFit: 'cover',
-            }}
-          />
+          {opened ? (
+            <img
+              src="/profile.webp"
+              alt="Noah"
+              width={PREVIEW}
+              height={PREVIEW}
+              decoding="async"
+              style={{
+                display: 'block',
+                width: `${PREVIEW}px`,
+                height: `${PREVIEW}px`,
+                borderRadius: radius.md,
+                objectFit: 'cover',
+              }}
+            />
+          ) : (
+            <span
+              aria-hidden
+              style={{
+                display: 'block',
+                width: `${PREVIEW}px`,
+                height: `${PREVIEW}px`,
+                borderRadius: radius.md,
+              }}
+            />
+          )}
           {/* The copy sits 12 in from the panel's edge (its own 8 and the
               panel's 4) and 12 under the photo, a step looser than the
               photo's thin 4 of cream. */}
@@ -203,13 +216,14 @@ function NameTag() {
           </span>
           <ContactRows />
         </span>
-      }
+      )}
     >
       <img
-        src="/profile.jpg"
+        src="/profile-avatar.webp"
         alt=""
         width={AVATAR}
         height={AVATAR}
+        decoding="async"
         style={{
           width: `${AVATAR}px`,
           height: `${AVATAR}px`,
@@ -311,7 +325,7 @@ function CardTag({
 }) {
   return (
     <Popover
-      content={
+      content={(opened) => (
         <span
           style={{
             display: 'flex',
@@ -339,26 +353,29 @@ function CardTag({
               outlineOffset: '-1px',
             }}
           >
-            <img
-              src={card.art.src}
-              srcSet={card.art.srcSet}
-              sizes={`${Math.round((thumb * crop.size[0]) / crop.w)}px`}
-              alt={card.art.alt}
-              width={crop.size[0]}
-              height={crop.size[1]}
-              style={{
-                position: 'absolute',
-                left: `${(-crop.x / crop.w) * 100}%`,
-                top: `${(-crop.y / crop.h) * 100}%`,
-                width: `${(crop.size[0] / crop.w) * 100}%`,
-                height: `${(crop.size[1] / crop.h) * 100}%`,
-                maxWidth: 'none',
-              }}
-            />
+            {opened && (
+              <img
+                src={card.art.src}
+                srcSet={card.art.srcSet}
+                sizes={`${Math.round((thumb * crop.size[0]) / crop.w)}px`}
+                alt={card.art.alt}
+                width={crop.size[0]}
+                height={crop.size[1]}
+                decoding="async"
+                style={{
+                  position: 'absolute',
+                  left: `${(-crop.x / crop.w) * 100}%`,
+                  top: `${(-crop.y / crop.h) * 100}%`,
+                  width: `${(crop.size[0] / crop.w) * 100}%`,
+                  height: `${(crop.size[1] / crop.h) * 100}%`,
+                  maxWidth: 'none',
+                }}
+              />
+            )}
           </AppLink>
           <CardCaption card={card} />
         </span>
-      }
+      )}
       gap={gap}
       iconAlign={iconAlign}
     >

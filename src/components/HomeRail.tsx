@@ -903,6 +903,7 @@ export default function HomeRail({
         alignItems: 'stretch',
         flexShrink: 0,
         height: '100%',
+        pointerEvents: 'auto',
       }}
     >
       <RailList

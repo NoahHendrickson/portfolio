@@ -37,6 +37,7 @@ function FacePattern() {
         position: 'absolute',
         inset: 0,
         pointerEvents: 'none',
+        contain: 'strict',
         background: TEXT,
         maskImage: `${FACE_TILE}, ${FACE_FADE}`,
         maskRepeat: 'repeat, no-repeat',
@@ -188,8 +189,6 @@ export function SheetClip({ video, priority = false }: { video: LandingVideo; pr
   // poster until it has first been let through, pauses when the gate shuts, and starts over
   // from the top each time it's let through again.
   const gate = useContext(PlayGate)
-  const [armed, setArmed] = useState(gate)
-  if (gate && !armed) setArmed(true)
   usePlayWhenVisible(clipRef, 0.25, gate)
   useEffect(() => {
     const el = clipRef.current
@@ -214,7 +213,7 @@ export function SheetClip({ video, priority = false }: { video: LandingVideo; pr
       style={fill}
     />
   ) : (
-    <video ref={clipRef} poster={video.poster} aria-label={video.alt} loop muted playsInline preload={armed ? 'metadata' : 'none'} style={fill}>
+    <video ref={clipRef} poster={video.poster} aria-label={video.alt} loop muted playsInline preload={priority ? 'metadata' : 'none'} style={fill}>
       {video.hevc && <source src={video.hevc} type='video/mp4; codecs="hvc1"' />}
       <source src={video.src} type="video/mp4" />
     </video>

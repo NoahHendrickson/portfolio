@@ -331,15 +331,34 @@ function ComponentStrip() {
       setHeight(e.data.height)
       sendViewport()
     }
-    window.addEventListener('message', onMessage)
-    // Capture: the page may scroll in a container rather than the window.
-    window.addEventListener('scroll', sendViewport, { capture: true, passive: true })
-    window.addEventListener('resize', sendViewport)
-    return () => {
+    let listening = false
+    const attach = () => {
+      if (listening) return
+      listening = true
+      window.addEventListener('scroll', sendViewport, { capture: true, passive: true })
+      window.addEventListener('resize', sendViewport)
+      sendViewport()
+    }
+    const detach = () => {
+      if (!listening) return
+      listening = false
       cancelAnimationFrame(raf)
-      window.removeEventListener('message', onMessage)
       window.removeEventListener('scroll', sendViewport, { capture: true })
       window.removeEventListener('resize', sendViewport)
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) attach()
+        else detach()
+      },
+      { rootMargin: '200px 0px' },
+    )
+    io.observe(frame)
+    window.addEventListener('message', onMessage)
+    return () => {
+      io.disconnect()
+      detach()
+      window.removeEventListener('message', onMessage)
     }
   }, [])
 

@@ -1,6 +1,10 @@
-import ProjectShowcase from './ProjectShowcase'
-import ProjectCurved from './ProjectCurved'
+import { lazy, Suspense } from 'react'
 import type { Project } from '../data/projects'
+
+const ProjectShowcase = lazy(() => import('./ProjectShowcase'))
+const ProjectCurved = lazy(() => import('./ProjectCurved'))
+
+const FALLBACK = <div style={{ minHeight: '100vh', background: 'var(--color-bg-primary)' }} />
 
 /**
  * Every `/work/<slug>` page with `landing` data, on the curved cards (`Curved.tsx`):
@@ -10,6 +14,13 @@ import type { Project } from '../data/projects'
 export default function ProjectStory({ project }: { project: Project }) {
   const landing = project.landing
   if (!landing) return null
-  if (landing.showcasePage) return <ProjectShowcase project={project} content={landing.showcasePage} />
-  return <ProjectCurved project={project} />
+  return (
+    <Suspense fallback={FALLBACK}>
+      {landing.showcasePage ? (
+        <ProjectShowcase project={project} content={landing.showcasePage} />
+      ) : (
+        <ProjectCurved project={project} />
+      )}
+    </Suspense>
+  )
 }
