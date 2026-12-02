@@ -262,7 +262,7 @@ const howToPc: WorkCard = {
   title: projects['how-to-pc'].title,
   subtitle: 'Graphic design project',
   art: {
-    src: '/work/bento/card-how-to-pc.webp',
+    src: '/work/bento/card-how-to-pc-teal.webp',
     alt: 'How to Build a PC: the title and graphics-card illustration on teal',
   },
   // A flat field in the infographic's own teal (#00A5A5), not the Figma
