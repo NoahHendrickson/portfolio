@@ -28,10 +28,18 @@ export default function ScrubbableClip({
   phoneCrop?: { rect: PhoneCropRect; aspect: number }
 }) {
   const clipRef = useRef<HTMLVideoElement>(null)
-  const scrubber = useRef<HTMLDivElement>(null)
+  const fillRef = useRef<HTMLDivElement>(null)
+  const thumbRef = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const resume = useRef(false)
   usePlayWhenVisible(clipRef, threshold, useContext(PlayGate))
+
+  const paintAt = (at: number) => {
+    const pct = at * 100
+    if (fillRef.current) fillRef.current.style.transform = `scaleX(${at})`
+    if (thumbRef.current) thumbRef.current.style.left = `clamp(9px, ${pct}%, calc(100% - 9px))`
+    if (input.current) input.current.value = String(at)
+  }
 
   useEffect(() => {
     const clip = clipRef.current
@@ -39,8 +47,7 @@ export default function ScrubbableClip({
     let frame = 0
     const paint = () => {
       const at = clip.duration ? clip.currentTime / clip.duration : 0
-      scrubber.current?.style.setProperty('--progress', `${at * 100}%`)
-      if (input.current) input.current.value = String(at)
+      paintAt(at)
     }
     const tick = () => {
       paint()
@@ -72,7 +79,7 @@ export default function ScrubbableClip({
     const clip = clipRef.current
     if (!clip?.duration) return
     clip.currentTime = value * clip.duration
-    scrubber.current?.style.setProperty('--progress', `${value * 100}%`)
+    paintAt(value)
   }
 
   function hold() {
@@ -90,11 +97,11 @@ export default function ScrubbableClip({
   return (
     <div style={{ position: 'relative' }}>
       <PhoneCrop crop={phoneCrop?.rect} aspect={phoneCrop?.aspect ?? 1}>
-        <video ref={clipRef} loop muted playsInline preload="metadata" {...video}>
+        <video ref={clipRef} loop muted playsInline preload="none" {...video}>
           {children}
         </video>
       </PhoneCrop>
-      <div ref={scrubber} className="clip-scrubber">
+      <div className="clip-scrubber">
         <input
           ref={input}
           type="range"
@@ -109,8 +116,8 @@ export default function ScrubbableClip({
           onPointerCancel={release}
         />
         <div className="clip-scrubber-bar">
-          <div className="clip-scrubber-fill" />
-          <div className="clip-scrubber-thumb" />
+          <div ref={fillRef} className="clip-scrubber-fill" />
+          <div ref={thumbRef} className="clip-scrubber-thumb" />
         </div>
       </div>
     </div>

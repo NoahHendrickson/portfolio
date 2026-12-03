@@ -599,6 +599,8 @@ export function TextureCanvas({
   // The follow blob scatters and regrows instead (set by the build effect).
   const disperseRef = useRef<(() => void) | null>(null)
   const reformRef = useRef<(() => void) | null>(null)
+  // Restarts the rAF loop after idling off-screen or while paused.
+  const wakeRef = useRef<(() => void) | null>(null)
   useEffect(() => {
     pausedRef.current = paused
     if (follow) {
@@ -606,8 +608,10 @@ export function TextureCanvas({
       greyRef.current = paused
       if (paused) disperseRef.current?.()
       else reformRef.current?.()
+      wakeRef.current?.()
       return
     }
+    if (!paused) wakeRef.current?.()
     if (greyRef.current === paused) return
     greyRef.current = paused
     const canvas = canvasRef.current
@@ -631,6 +635,7 @@ export function TextureCanvas({
     if (!canvas) return
     const observer = new IntersectionObserver(([entry]) => {
       visibleRef.current = entry.isIntersecting
+      if (entry.isIntersecting) wakeRef.current?.()
     })
     observer.observe(canvas)
     return () => observer.disconnect()
@@ -768,19 +773,42 @@ export function TextureCanvas({
     // The borders: warped by a few slow waves (fixed per build, so flow moves
     // the seeds, not the wobble), and dithered within `reach` of a border by
     // each cell's own fixed chance, so a border holds still between steps.
+    // Precompute each cell's warped coordinates once so flow never recomputes trig.
     const { reach, warp } = BLEED[bleed]
+    const total = cols * rows
     const phase = Array.from({ length: 4 }, () => rand(0, Math.PI * 2))
-    const jitter = Float32Array.from({ length: cols * rows }, () => Math.random())
+    const jitter = Float32Array.from({ length: total }, () => Math.random())
+    const warpX = new Float32Array(total)
+    const warpY = new Float32Array(total)
+    const wAmp = warp * grain
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const idx = y * cols + x
+        warpX[idx] =
+          x + wAmp * (Math.sin((y * 0.31) / grain + phase[0]) + 0.5 * Math.sin(((y * 0.73 + x * 0.21) / grain) + phase[1]))
+        warpY[idx] =
+          y + wAmp * (Math.sin((x * 0.29) / grain + phase[2]) + 0.5 * Math.sin(((x * 0.67 - y * 0.19) / grain) + phase[3]))
+      }
+    }
+    const seedX = new Float32Array(seedCount)
+    const seedY = new Float32Array(seedCount)
+    for (let i = 0; i < seedCount; i++) {
+      seedX[i] = seeds[i].x
+      seedY[i] = seeds[i].y
+    }
+    const span = reach * grain
     const seedIndexAt = (x: number, y: number) => {
-      const w = warp * grain
-      const wx = x + w * (Math.sin(y * 0.31 / grain + phase[0]) + 0.5 * Math.sin((y * 0.73 + x * 0.21) / grain + phase[1]))
-      const wy = y + w * (Math.sin(x * 0.29 / grain + phase[2]) + 0.5 * Math.sin((x * 0.67 - y * 0.19) / grain + phase[3]))
+      const idx = y * cols + x
+      const wx = warpX[idx]
+      const wy = warpY[idx]
       let first = 0
       let second = 0
       let d1 = Infinity
       let d2 = Infinity
-      seeds.forEach((seed, i) => {
-        const d = (seed.x - wx) ** 2 + (seed.y - wy) ** 2
+      for (let i = 0; i < seedCount; i++) {
+        const dx = seedX[i] - wx
+        const dy = seedY[i] - wy
+        const d = dx * dx + dy * dy
         if (d < d1) {
           d2 = d1
           second = first
@@ -790,11 +818,10 @@ export function TextureCanvas({
           d2 = d
           second = i
         }
-      })
+      }
       if (reach > 0) {
         const gap = Math.sqrt(d2) - Math.sqrt(d1)
-        const span = reach * grain
-        if (gap < span && (jitter[y * cols + x] ?? 1) < 0.5 * (1 - gap / span)) return second
+        if (gap < span && (jitter[idx] ?? 1) < 0.5 * (1 - gap / span)) return second
       }
       return first
     }
@@ -1085,28 +1112,32 @@ export function TextureCanvas({
     // further is left at `reach + 1`. Returns the cells whose distance
     // changed, so a swaying edge can redraw just those.
     const nearReach = NEAR_ROWS * grain
+    const nearBuf = new Uint16Array(total)
     const measureNear = () => {
-      const next = new Uint16Array(cells.length).fill(nearReach + 1)
+      nearBuf.fill(nearReach + 1)
       let ring: number[] = []
-      cells.forEach((c, i) => {
-        if (c.kind !== 'field') {
-          next[i] = 0
+      for (let i = 0; i < total; i++) {
+        if (cells[i].kind !== 'field') {
+          nearBuf[i] = 0
           ring.push(i)
         }
-      })
+      }
       for (let step = 1; step <= nearReach && ring.length; step++) {
         const out: number[] = []
-        for (const i of ring) {
+        for (let r = 0; r < ring.length; r++) {
+          const i = ring[r]
           const x = i % cols
           const y = (i - x) / cols
           for (let dy = -1; dy <= 1; dy++) {
+            const ny = y + dy
+            if (ny < 0 || ny >= rows) continue
+            const rowOff = ny * cols
             for (let dx = -1; dx <= 1; dx++) {
               const nx = x + dx
-              const ny = y + dy
-              if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue
-              const j = ny * cols + nx
-              if (next[j] <= step) continue
-              next[j] = step
+              if (nx < 0 || nx >= cols) continue
+              const j = rowOff + nx
+              if (nearBuf[j] <= step) continue
+              nearBuf[j] = step
               out.push(j)
             }
           }
@@ -1114,12 +1145,13 @@ export function TextureCanvas({
         ring = out
       }
       const changed: Cell[] = []
-      cells.forEach((c, i) => {
-        if (c.near !== next[i]) {
-          c.near = next[i]
+      for (let i = 0; i < total; i++) {
+        const c = cells[i]
+        if (c.near !== nearBuf[i]) {
+          c.near = nearBuf[i]
           changed.push(c)
         }
-      })
+      }
       return changed
     }
     measureNear()
@@ -1133,76 +1165,192 @@ export function TextureCanvas({
     }
     const accents = new Set<Cell>()
 
-    // Takes a new inside / distance map: cells the shape passes over come in
-    // or go out, and the ones that stay take their new light level's colour
-    // (their treatment holds, so the inside doesn't churn). The near field
-    // follows. Changed cells go into `out`.
-    const applyInside = (next: { inside: Uint8Array; dist: Float32Array }, out: Set<Cell>) => {
-      for (const c of cells) {
-        const i = c.y * cols + c.x
-        const was = c.kind !== 'field'
-        if (!next.inside[i]) {
-          if (!was) continue
-          accents.delete(c)
-          Object.assign(c, { kind: 'field', color: text, slot: -1, reroll: false, level: 0 })
-          out.add(c)
-          continue
-        }
-        const level = edgeLevel(next.dist[i])
-        if (!was) {
-          const rim = next.dist[i] < 0.9
-          const kind = treat(c.x, c.y, level, rim)
-          Object.assign(c, { kind, reroll: true, level, rim, seed: seedIndexAt(c.x, c.y) }, paintAt(c.x, c.y, level, kind))
-          if (blank(kind)) c.glyph = -1
-          out.add(c)
-        } else if (level !== c.level) {
-          c.level = level
-          Object.assign(c, paintAt(c.x, c.y, level, c.kind))
-          out.add(c)
+    // Takes a new inside / distance map (optionally bounded to a sub-rect): cells
+    // the shape passes over come in or go out, and the ones that stay take their
+    // new light level's colour (their treatment holds, so the inside doesn't churn).
+    // The near field follows only when a cell entered or left the shape.
+    const applyInside = (
+      next: { inside: Uint8Array; dist: Float32Array; bounds?: [number, number, number, number] },
+      out: Set<Cell>,
+    ) => {
+      const [bx0, by0, bx1, by1] = next.bounds ?? [0, 0, cols - 1, rows - 1]
+      let shapeChanged = false
+      for (let y = by0; y <= by1; y++) {
+        const rowOff = y * cols
+        for (let x = bx0; x <= bx1; x++) {
+          const i = rowOff + x
+          const c = cells[i]
+          const was = c.kind !== 'field'
+          if (!next.inside[i]) {
+            if (!was) continue
+            shapeChanged = true
+            accents.delete(c)
+            c.kind = 'field'
+            c.color = text
+            c.slot = -1
+            c.reroll = false
+            c.level = 0
+            out.add(c)
+            continue
+          }
+          const level = edgeLevel(next.dist[i])
+          if (!was) {
+            shapeChanged = true
+            const rim = next.dist[i] < 0.9
+            const kind = treat(x, y, level, rim)
+            const paint = paintAt(x, y, level, kind)
+            c.kind = kind
+            c.reroll = true
+            c.level = level
+            c.rim = rim
+            c.seed = seedIndexAt(x, y)
+            c.color = paint.color
+            c.slot = paint.slot
+            if (blank(kind)) c.glyph = -1
+            out.add(c)
+          } else if (level !== c.level) {
+            c.level = level
+            const paint = paintAt(x, y, level, c.kind)
+            c.color = paint.color
+            c.slot = paint.slot
+            out.add(c)
+          }
         }
       }
-      if (field === 'near') for (const c of measureNear()) out.add(c)
+      if (shapeChanged && field === 'near') {
+        const nearChanged = measureNear()
+        for (let i = 0; i < nearChanged.length; i++) out.add(nearChanged[i])
+      }
     }
 
-    // Content to keep off: its boxes in cells, re-read when it resizes, and
-    // each cell's clearance (0 on it, easing up to 1 `AVOID_SOFT` cells out).
-    let avoidRects: [number, number, number, number][] = []
-    const avoidMap = avoid ? new Float32Array(cols * rows).fill(1) : null
-    const clearAt = (x: number, y: number) => {
-      let d = Infinity
-      for (const [x0, y0, x1, y1] of avoidRects) {
-        const dx = Math.max(x0 - x, 0, x - x1)
-        const dy = Math.max(y0 - y, 0, y - y1)
-        d = Math.min(d, Math.hypot(dx, dy))
-      }
-      const t = Math.min(1, Math.max(0, (d - AVOID_PAD) / AVOID_SOFT))
-      return t * t * (3 - 2 * t)
+    // Cached canvas rect so pointermove / scroll / aim never trigger synchronous layout.
+    let canvasRect = canvas.getBoundingClientRect()
+    const refreshCanvasRect = () => {
+      canvasRect = canvas.getBoundingClientRect()
     }
-    // Re-queried on every read: the layer outlives a tab switch, which swaps
-    // the content. Cells whose clearance changed go into `out`.
-    const readAvoid = (out?: Set<Cell>) => {
+
+    // Content to keep off: DOM geometry is measured once (and on DOM/resize/font
+    // changes, never during active scroll), stored in scroll-independent canvas cell
+    // coords, then projected on every scroll frame with pure arithmetic and a
+    // tight bounding-box spatial pass over `avoidMap`.
+    type CachedAvoidBox = {
+      scroller: HTMLElement | null
+      x0: number
+      y0: number
+      x1: number
+      y1: number
+    }
+    let cachedAvoidBoxes: CachedAvoidBox[] = []
+    let avoidSy = 0
+    let avoidRects: [number, number, number, number][] = []
+    const avoidMap = avoid ? new Float32Array(total).fill(1) : null
+    const nextAvoidBuf = avoid ? new Float32Array(total) : null
+    const findScroller = (el: HTMLElement): HTMLElement | null => {
+      let cur = el.parentElement
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        const oy = getComputedStyle(cur).overflowY
+        if (oy === 'auto' || oy === 'scroll') return cur
+        cur = cur.parentElement
+      }
+      return null
+    }
+    const projectAvoid = (out?: Set<Cell>) => {
+      if (!avoidMap || !nextAvoidBuf) return
+      const sy = avoidSy
+      const visible: [number, number, number, number][] = []
+      const scrollCache = new Map<HTMLElement, number>()
+      for (let i = 0; i < cachedAvoidBoxes.length; i++) {
+        const b = cachedAvoidBoxes[i]
+        let dy = 0
+        if (b.scroller) {
+          let st = scrollCache.get(b.scroller)
+          if (st === undefined) {
+            st = b.scroller.scrollTop * sy
+            scrollCache.set(b.scroller, st)
+          }
+          dy = st
+        }
+        const y0 = b.y0 - dy
+        const y1 = b.y1 - dy
+        if (y1 < -AVOID_SETTLE || y0 > rows + AVOID_SETTLE) continue
+        visible.push([b.x0, y0, b.x1, y1])
+      }
+      avoidRects = visible
+      nextAvoidBuf.fill(1)
+      const reach = AVOID_PAD + AVOID_SOFT
+      const reach2 = reach * reach
+      const pad2 = AVOID_PAD * AVOID_PAD
+      for (let r = 0; r < visible.length; r++) {
+        const [x0, y0, x1, y1] = visible[r]
+        const gx0 = Math.max(0, Math.floor(x0 - reach))
+        const gx1 = Math.min(cols - 1, Math.ceil(x1 + reach))
+        const gy0 = Math.max(0, Math.floor(y0 - reach))
+        const gy1 = Math.min(rows - 1, Math.ceil(y1 + reach))
+        for (let y = gy0; y <= gy1; y++) {
+          const cy = y + 0.5
+          const dy = cy < y0 ? y0 - cy : cy > y1 ? cy - y1 : 0
+          const dy2 = dy * dy
+          if (dy2 >= reach2) continue
+          const rowOff = y * cols
+          for (let x = gx0; x <= gx1; x++) {
+            const cx = x + 0.5
+            const dx = cx < x0 ? x0 - cx : cx > x1 ? cx - x1 : 0
+            const d2 = dx * dx + dy2
+            if (d2 >= reach2) continue
+            const i = rowOff + x
+            if (d2 <= pad2) {
+              nextAvoidBuf[i] = 0
+            } else {
+              const t = (Math.sqrt(d2) - AVOID_PAD) / AVOID_SOFT
+              const clear = t * t * (3 - 2 * t)
+              if (clear < nextAvoidBuf[i]) nextAvoidBuf[i] = clear
+            }
+          }
+        }
+      }
+      for (let i = 0; i < total; i++) {
+        const clear = nextAvoidBuf[i]
+        if (Math.abs(clear - avoidMap[i]) > 0.01) {
+          avoidMap[i] = clear
+          if (out) {
+            const c = cells[i]
+            // Skip invisible empty field cells so scroll never clears already-empty pixels.
+            if (c.kind !== 'field' || field === 'full' || c.near <= nearReach) out.add(c)
+          }
+        }
+      }
+    }
+    const measureAvoidDOM = (out?: Set<Cell>) => {
       if (!avoidMap || !avoid) return
-      const avoidRoots = Array.from(document.querySelectorAll<HTMLElement>(avoid))
-      const frame = canvas.getBoundingClientRect()
+      refreshCanvasRect()
+      const frame = canvasRect
       if (!frame.width || !frame.height) return
       const sx = cols / frame.width
       const sy = rows / frame.height
-      const boxes: DOMRect[] = []
+      avoidSy = sy
+      const avoidRoots = Array.from(document.querySelectorAll<HTMLElement>(avoid))
+      const nextCached: CachedAvoidBox[] = []
+      const pushBox = (scroller: HTMLElement | null, scrollOffsetY: number, r: DOMRect) => {
+        if (!r.width || !r.height) return
+        nextCached.push({
+          scroller,
+          x0: (r.left - frame.left) * sx,
+          y0: (r.top - frame.top) * sy + scrollOffsetY,
+          x1: (r.right - frame.left) * sx,
+          y1: (r.bottom - frame.top) * sy + scrollOffsetY,
+        })
+      }
       for (const root of avoidRoots) {
+        const scroller = findScroller(root)
+        const scrollOffsetY = scroller ? scroller.scrollTop * sy : 0
         const mode = root.dataset.textureAvoid
         if (mode === 'links' || mode === 'buttons') {
-          // Each link's box (the project cards) or button's (the rail's tabs).
           for (const el of root.querySelectorAll(mode === 'links' ? 'a' : 'button')) {
-            const r = el.getBoundingClientRect()
-            if (r.width && r.height) boxes.push(r)
+            pushBox(scroller, scrollOffsetY, el.getBoundingClientRect())
           }
         } else if (mode === 'self') {
-          // The element's own box (the corner toggles).
-          const r = root.getBoundingClientRect()
-          if (r.width && r.height) boxes.push(r)
-        } else if (root.dataset.textureAvoid === 'text') {
-          // Every text fragment's line box, merged into one box a line, so a
-          // short last line leaves room beside it.
+          pushBox(scroller, scrollOffsetY, root.getBoundingClientRect())
+        } else if (mode === 'text') {
           const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
           const range = document.createRange()
           const pieces: DOMRect[] = []
@@ -1211,7 +1359,6 @@ export function TextureCanvas({
             range.selectNodeContents(node)
             for (const r of range.getClientRects()) if (r.width && r.height) pieces.push(r)
           }
-          // Inline pictures (the tags' icons) count as text too.
           for (const img of root.querySelectorAll('img, svg')) {
             const r = img.getBoundingClientRect()
             if (r.width && r.height) pieces.push(r)
@@ -1227,35 +1374,35 @@ export function TextureCanvas({
               line.right = Math.max(line.right, r.right)
             } else lines.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right })
           }
-          for (const l of lines) boxes.push(new DOMRect(l.left, l.top, l.right - l.left, l.bottom - l.top))
+          for (const l of lines) {
+            pushBox(scroller, scrollOffsetY, new DOMRect(l.left, l.top, l.right - l.left, l.bottom - l.top))
+          }
         } else {
-          // Down through any lone wrapper (a component's own root) to the row itself.
           let row: Element = root
           while (row.children.length === 1) row = row.children[0]
           for (const child of row.children) {
-            const r = child.getBoundingClientRect()
-            if (r.width && r.height) boxes.push(r)
+            pushBox(scroller, scrollOffsetY, child.getBoundingClientRect())
           }
         }
       }
-      avoidRects = boxes.map((r) => [
-        (r.left - frame.left) * sx,
-        (r.top - frame.top) * sy,
-        (r.right - frame.left) * sx,
-        (r.bottom - frame.top) * sy,
-      ])
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          const i = y * cols + x
-          const clear = clearAt(x + 0.5, y + 0.5)
-          if (Math.abs(clear - avoidMap[i]) > 0.01) {
-            avoidMap[i] = clear
-            out?.add(cells[i])
-          }
-        }
-      }
+      cachedAvoidBoxes = nextCached
+      projectAvoid(out)
     }
-    readAvoid()
+    measureAvoidDOM()
+    // Re-measure DOM avoid boxes only when layout/content actually changes (tab swap,
+    // font load, reveal settle), never on every scroll tick.
+    let avoidDomDirty = false
+    let scrollSettleTimer = 0
+    let avoidMutationObserver: MutationObserver | null = null
+    if (avoidMap && avoid) {
+      document.fonts?.ready.then(() => {
+        avoidDomDirty = true
+      })
+      avoidMutationObserver = new MutationObserver(() => {
+        avoidDomDirty = true
+      })
+      avoidMutationObserver.observe(document.body, { childList: true, subtree: true })
+    }
 
     // The nearest point at least `AVOID_SETTLE` off all content: straight
     // out of a box the point is in, or on along the way it already lies from
@@ -1321,74 +1468,133 @@ export function TextureCanvas({
           growTo: pausedRef.current ? 0 : 1,
         }
       : null
-    // The blob plus any wordmark, which always stays in.
-    const blobField = (now: number) => {
-      const next = blobOnly(now)
-      if (word) {
-        word.forEach((on, i) => {
-          if (!on || next.inside[i]) return
-          next.inside[i] = 1
-          next.dist[i] = wordEdge![i] ? 1 : 4
-        })
+    // The blob plus any wordmark, which always stays in. Reuses typed arrays and
+    // tracks dirty bounds so every tick touches only the blob's small region.
+    const blobInside = blob ? new Uint8Array(total) : null
+    const blobDist = blob ? new Float32Array(total) : null
+    if (blobInside && blobDist && word) {
+      for (let i = 0; i < total; i++) {
+        if (word[i]) {
+          blobInside[i] = 1
+          blobDist[i] = wordEdge![i] ? 1 : 4
+        }
       }
-      return next
     }
-    const blobOnly = (now: number) => {
-      const inside = new Uint8Array(cols * rows)
-      const dist = new Float32Array(cols * rows)
+    let prevBlobBounds: [number, number, number, number] | null = null
+    let blobSeeded = false
+    const blobField = (now: number) => {
+      const inside = blobInside!
+      const dist = blobDist!
+      if (prevBlobBounds) {
+        const [px0, py0, px1, py1] = prevBlobBounds
+        for (let y = py0; y <= py1; y++) {
+          const rowOff = y * cols
+          for (let x = px0; x <= px1; x++) {
+            const i = rowOff + x
+            if (word?.[i]) {
+              inside[i] = 1
+              dist[i] = wordEdge![i] ? 1 : 4
+            } else {
+              inside[i] = 0
+              dist[i] = 0
+            }
+          }
+        }
+      }
       if (!blob) return { inside, dist }
       const balls: { x: number; y: number; r2: number }[] = []
       const head = FOLLOW_RADIUS * blob.grow
       if (head > 0.2) {
-        balls.push({ x: blob.x, y: blob.y, r2: head ** 2 })
-        FOLLOW_SATELLITES.forEach(([ox, oy, pace, size], k) => {
+        balls.push({ x: blob.x, y: blob.y, r2: head * head })
+        for (let k = 0; k < FOLLOW_SATELLITES.length; k++) {
+          const [ox, oy, pace, size] = FOLLOW_SATELLITES[k]
           const angle = now * pace + k * 1.6
           const tilt = k * 0.9
           const cx = Math.cos(angle) * ox
           const cy = Math.sin(angle) * oy
           const r = size * (1 + 0.2 * Math.sin(now * 0.0019 + k * 1.3)) * blob.grow
+          const ct = Math.cos(tilt)
+          const st = Math.sin(tilt)
           balls.push({
-            x: blob.x + (cx * Math.cos(tilt) - cy * Math.sin(tilt)) * blob.grow,
-            y: blob.y + (cx * Math.sin(tilt) + cy * Math.cos(tilt)) * blob.grow,
+            x: blob.x + (cx * ct - cy * st) * blob.grow,
+            y: blob.y + (cx * st + cy * ct) * blob.grow,
             r2: r * r,
           })
-        })
+        }
       }
-      for (const d of blob.drops) {
+      for (let k = 0; k < blob.drops.length; k++) {
+        const d = blob.drops[k]
         const left = 1 - (now - d.born) / d.life
-        if (left > 0) balls.push({ x: d.x, y: d.y, r2: (d.r * left ** 0.7) ** 2 })
+        if (left > 0) {
+          const r = d.r * left ** 0.7
+          balls.push({ x: d.x, y: d.y, r2: r * r })
+        }
       }
-      if (!balls.length) return { inside, dist }
+      if (!balls.length) {
+        const bounds = prevBlobBounds ?? undefined
+        prevBlobBounds = null
+        return { inside, dist, bounds: blobSeeded ? bounds : undefined }
+      }
       // Only the box the balls can reach is summed.
       let x0 = cols
       let x1 = 0
       let y0 = rows
       let y1 = 0
-      for (const b of balls) {
+      for (let k = 0; k < balls.length; k++) {
+        const b = balls[k]
         const reach = Math.sqrt(b.r2) * 2.5 + FOLLOW_WARP * 1.5
-        x0 = Math.min(x0, b.x - reach)
-        x1 = Math.max(x1, b.x + reach)
-        y0 = Math.min(y0, b.y - reach)
-        y1 = Math.max(y1, b.y + reach)
+        if (b.x - reach < x0) x0 = b.x - reach
+        if (b.x + reach > x1) x1 = b.x + reach
+        if (b.y - reach < y0) y0 = b.y - reach
+        if (b.y + reach > y1) y1 = b.y + reach
       }
-      for (let y = Math.max(0, Math.floor(y0)); y < Math.min(rows, Math.ceil(y1)); y++) {
-        for (let x = Math.max(0, Math.floor(x0)); x < Math.min(cols, Math.ceil(x1)); x++) {
-          // Read at a wobbled point, so the edge wanders.
-          const wx =
-            x + 0.5 + FOLLOW_WARP * (Math.sin((y + 0.5) * 0.33 + now * 0.0009) + 0.5 * Math.sin((x + y) * 0.21 - now * 0.0013))
-          const wy =
-            y + 0.5 + FOLLOW_WARP * (Math.sin((x + 0.5) * 0.29 - now * 0.0008) + 0.5 * Math.sin((x - y) * 0.19 + now * 0.0011))
+      const nx0 = Math.max(0, Math.floor(x0))
+      const nx1 = Math.min(cols - 1, Math.ceil(x1))
+      const ny0 = Math.max(0, Math.floor(y0))
+      const ny1 = Math.min(rows - 1, Math.ceil(y1))
+      const t1 = now * 0.0009
+      const t2 = now * 0.0013
+      const t3 = now * 0.0008
+      const t4 = now * 0.0011
+      for (let y = ny0; y <= ny1; y++) {
+        const rowOff = y * cols
+        const sinY = Math.sin((y + 0.5) * 0.33 + t1)
+        for (let x = nx0; x <= nx1; x++) {
+          const wx = x + 0.5 + FOLLOW_WARP * (sinY + 0.5 * Math.sin((x + y) * 0.21 - t2))
+          const wy = y + 0.5 + FOLLOW_WARP * (Math.sin((x + 0.5) * 0.29 - t3) + 0.5 * Math.sin((x - y) * 0.19 + t4))
           let sum = 0
-          for (const b of balls) sum += b.r2 / Math.max(0.01, (wx - b.x) ** 2 + (wy - b.y) ** 2)
-          // Near content the field dies away, so the edge stops short of it.
-          if (avoidMap && sum >= 1) sum *= clearAt(wx, wy)
+          for (let k = 0; k < balls.length; k++) {
+            const b = balls[k]
+            const dx = wx - b.x
+            const dy = wy - b.y
+            const d2 = dx * dx + dy * dy
+            sum += b.r2 / (d2 > 0.01 ? d2 : 0.01)
+          }
+          // Near content the field dies away, so the edge stops short of it (O(1) lookup).
+          if (avoidMap && sum >= 1) {
+            const ax = wx < 0 ? 0 : wx >= cols ? cols - 1 : wx | 0
+            const ay = wy < 0 ? 0 : wy >= rows ? rows - 1 : wy | 0
+            sum *= avoidMap[ay * cols + ax]
+          }
           if (sum < 1) continue
-          const i = y * cols + x
+          const i = rowOff + x
           inside[i] = 1
           dist[i] = sum < 1.3 ? 0.5 : sum < 2.2 ? 2 : sum < 4 ? 4 : 7
         }
       }
-      return { inside, dist }
+      const nextBounds: [number, number, number, number] = [nx0, ny0, nx1, ny1]
+      const union: [number, number, number, number] = prevBlobBounds
+        ? [
+            Math.min(prevBlobBounds[0], nx0),
+            Math.min(prevBlobBounds[1], ny0),
+            Math.max(prevBlobBounds[2], nx1),
+            Math.max(prevBlobBounds[3], ny1),
+          ]
+        : nextBounds
+      prevBlobBounds = nextBounds
+      const bounds = blobSeeded ? union : undefined
+      blobSeeded = true
+      return { inside, dist, bounds }
     }
     if (blob && blob.grow > 0) applyInside(blobField(now0), new Set())
     if (palette === 'mono') {
@@ -1518,9 +1724,11 @@ export function TextureCanvas({
     // runs under reduced motion too.
     // Heard on the window, so copy laid over the canvas doesn't stop it.
     const onMove = (event: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect()
+      const rect = canvasRect
       if (
         pausedRef.current ||
+        !rect.width ||
+        !rect.height ||
         event.clientX < rect.left ||
         event.clientX > rect.right ||
         event.clientY < rect.top ||
@@ -1562,7 +1770,7 @@ export function TextureCanvas({
         if (warmUntil.size && !coolTimer) coolTimer = window.setTimeout(coolStill, 60)
       }
     }
-    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointermove', onMove, { passive: true })
 
     // The follow blob's target: the pointer, in cells (a little past the
     // grid's edges at most). Heard on the window like the stir, and kept up
@@ -1572,7 +1780,8 @@ export function TextureCanvas({
     let pointer: { x: number; y: number } | null = null
     const aim = () => {
       if (!blob || !pointer) return
-      const rect = canvas.getBoundingClientRect()
+      const rect = canvasRect
+      if (!rect.width || !rect.height) return
       // Over content, the head settles on the nearest clear point beside it.
       ;[blob.tx, blob.ty] = pushOut(
         Math.min(cols + 2, Math.max(-2, ((pointer.x - rect.left) / rect.width) * cols)),
@@ -1584,15 +1793,25 @@ export function TextureCanvas({
       aim()
     }
     // A scroll (captured, so one inside any scroller — Hi's panel — is heard)
-    // moves the content to keep off, or the canvas, under a still pointer:
-    // the next frame re-reads the content and re-aims.
+    // updates avoid rects via pure arithmetic (zero DOM reads during scroll),
+    // and schedules a single DOM re-measure once scrolling settles.
     let scrolled = false
-    // Under reduced motion there's no loop to pick a scroll up, so it asks
-    // for a refresh of its own (`stillRefresh`, set below), once a frame.
+    // When the last scroll landed: the content's boxes are re-read only once it's quiet.
+    let lastScrollAt = 0
     let stillRefresh: (() => void) | null = null
     let stillFrame = 0
-    const onScroll = () => {
+    const onScroll = (event: Event) => {
+      if (event.target instanceof Node && event.target.contains(canvas)) {
+        refreshCanvasRect()
+      }
       scrolled = true
+      lastScrollAt = performance.now()
+      if (avoidMap) {
+        window.clearTimeout(scrollSettleTimer)
+        scrollSettleTimer = window.setTimeout(() => {
+          avoidDomDirty = true
+        }, 250)
+      }
       if (stillRefresh && !stillFrame) {
         stillFrame = requestAnimationFrame(() => {
           stillFrame = 0
@@ -1601,7 +1820,9 @@ export function TextureCanvas({
       }
     }
     if (blob) {
-      window.addEventListener('pointermove', onFollow)
+      window.addEventListener('pointermove', onFollow, { passive: true })
+    }
+    if (blob || !fill) {
       window.addEventListener('scroll', onScroll, { capture: true, passive: true })
     }
 
@@ -1660,6 +1881,18 @@ export function TextureCanvas({
         blob.drops = []
         blob.grow = 0
         blob.growTo = 0
+        if (blobInside && blobDist) {
+          for (let i = 0; i < total; i++) {
+            if (word?.[i]) {
+              blobInside[i] = 1
+              blobDist[i] = wordEdge![i] ? 1 : 4
+            } else {
+              blobInside[i] = 0
+              blobDist[i] = 0
+            }
+          }
+        }
+        prevBlobBounds = null
         // The near field closes round what's left (the wordmark).
         if (field === 'near') measureNear()
         dispersal = { parts, start: now }
@@ -1729,20 +1962,29 @@ export function TextureCanvas({
       }
 
       const tick = (now: number) => {
+        frame = 0
         if (!visibleRef.current || (pausedRef.current && !dispersal)) {
           last = now
-          frame = requestAnimationFrame(tick)
           return
         }
         const dt = Math.min(0.1, (now - last) / 1000)
         last = now
-        // The content to keep off is re-read on a scroll and every
-        // `AVOID_READ_MS` besides (a tab switch, a reflow, the font arriving).
-        if (scrolled || (avoidMap && now >= nextAvoid)) {
-          scrolled = false
-          nextAvoid = now + AVOID_READ_MS
-          readAvoid(dirty)
-          aim()
+        // On active scroll, project cached avoid rects with pure arithmetic (zero DOM reads).
+        // Only re-measure the DOM when mutations/fonts/settle marked it dirty and not mid-scroll.
+        if (avoidMap) {
+          if (scrolled) {
+            scrolled = false
+            projectAvoid(dirty)
+            aim()
+          } else if (now >= nextAvoid && (avoidDomDirty || now - lastScrollAt > AVOID_READ_MS)) {
+            // Every `AVOID_READ_MS` while nothing scrolls, as before: a card
+            // springing in (`Reveal`), a hover or a reflow moves content without
+            // a DOM mutation, so the mutation flag alone would leave stale boxes.
+            avoidDomDirty = false
+            nextAvoid = now + AVOID_READ_MS
+            measureAvoidDOM(dirty)
+            aim()
+          }
         }
         if (dispersal) {
           stepDispersal(now, dt)
@@ -1890,11 +2132,14 @@ export function TextureCanvas({
           const step = Math.min(0.3, (now - lastFlow) / 1000)
           lastFlow = now
           nextFlow = now + FLOW_STEP_MS
-          for (const seed of seeds) {
+          for (let i = 0; i < seedCount; i++) {
+            const seed = seeds[i]
             seed.x += seed.vx * step * rate
             seed.y += seed.vy * step * rate
             if (seed.x < -3 || seed.x > cols + 3) seed.vx *= -1
             if (seed.y < -3 || seed.y > rows + 3) seed.vy *= -1
+            seedX[i] = seed.x
+            seedY[i] = seed.y
           }
           for (const c of cells) {
             if (!c.reroll) continue
@@ -1924,31 +2169,48 @@ export function TextureCanvas({
         dirty.clear()
         frame = requestAnimationFrame(tick)
       }
-      frame = requestAnimationFrame(tick)
+      const wake = () => {
+        if (!frame && visibleRef.current && (!pausedRef.current || dispersal)) {
+          last = performance.now()
+          frame = requestAnimationFrame(tick)
+        }
+      }
+      wakeRef.current = wake
+      wake()
     }
 
     // Reduced motion: no loop, but the content to keep off still scrolls and
-    // swaps with the tab. Re-read it on a scroll and every `AVOID_READ_MS`,
-    // reshape the (still) blob to it and redraw what changed, so the blob
-    // and the near field never stay behind copy that has moved in front.
+    // swaps with the tab. Project on scroll (zero DOM reads) and re-measure on DOM changes.
     let stillTimer = 0
     if (still && avoidMap) {
       stillRefresh = () => {
         const changed = new Set<Cell>()
-        readAvoid(changed)
+        if (avoidDomDirty) {
+          avoidDomDirty = false
+          measureAvoidDOM(changed)
+        } else {
+          projectAvoid(changed)
+        }
         if (blob && blob.grow > 0) applyInside(blobField(now0), changed)
         changed.forEach(draw)
       }
-      stillTimer = window.setInterval(stillRefresh, AVOID_READ_MS)
+      stillTimer = window.setInterval(() => {
+        if (performance.now() - lastScrollAt <= AVOID_READ_MS) return
+        avoidDomDirty = true
+        stillRefresh?.()
+      }, AVOID_READ_MS)
     }
 
     return () => {
+      avoidMutationObserver?.disconnect()
+      window.clearTimeout(scrollSettleTimer)
       window.clearInterval(stillTimer)
       window.clearTimeout(coolTimer)
       cancelAnimationFrame(stillFrame)
       repaintRef.current = null
       disperseRef.current = null
       reformRef.current = null
+      wakeRef.current = null
       cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointermove', onFollow)
@@ -1964,7 +2226,7 @@ export function TextureCanvas({
         display: 'flex',
         justifyContent: fill ? (mirror ? 'flex-end' : 'flex-start') : 'center',
         alignItems: 'flex-start',
-        ...(fill ? { height: '100%' } : null),
+        ...(fill ? { height: '100%', contain: 'strict' } : null),
         ...wrapStyle,
       }}
     >

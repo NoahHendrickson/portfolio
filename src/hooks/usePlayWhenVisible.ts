@@ -13,14 +13,40 @@ export function usePlayWhenVisible(ref: React.RefObject<HTMLVideoElement | null>
     const el = ref.current
     if (!el || !enabled) return
 
+    // Warm video metadata only once the clip scrolls near the viewport, so off-screen
+    // videos don't fetch megabytes of range requests during initial page load.
+    let warmed = el.preload !== 'none'
+    const warmObserver = warmed
+      ? null
+      : new IntersectionObserver(
+          ([entry]) => {
+            if (!entry.isIntersecting) return
+            warmed = true
+            el.preload = 'metadata'
+            warmObserver?.disconnect()
+          },
+          { rootMargin: '400px 0px' },
+        )
+    warmObserver?.observe(el)
+
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) void el.play().catch(() => {})
-        else el.pause()
+        if (entry.isIntersecting) {
+          if (!warmed) {
+            warmed = true
+            el.preload = 'auto'
+          }
+          void el.play().catch(() => {})
+        } else {
+          el.pause()
+        }
       },
       { threshold },
     )
     io.observe(el)
-    return () => io.disconnect()
+    return () => {
+      warmObserver?.disconnect()
+      io.disconnect()
+    }
   }, [ref, threshold, enabled])
 }

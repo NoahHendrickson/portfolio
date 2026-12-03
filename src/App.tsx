@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import '@noey-17/yearn-ui/style.css'
 import Hero from './components/Hero'
 import HomeRail from './components/HomeRail'
 import IntroSplash from './components/IntroSplash'
@@ -9,7 +8,6 @@ import { introConfigFromUrl, markIntroSeen, shouldPlayIntro } from './intro'
 import { readHomeTab, writeHomeTab, type HomeTab } from './homeTab'
 import HomeProjects from './components/HomeProjects'
 import ContactButtons, { CalmButton } from './components/ContactButtons'
-import ShaderPanel from './components/ShaderPanel'
 import {
   LEAF_PANEL_HEIGHT_VH,
   LEAF_STRIP_MAX,
@@ -21,17 +19,19 @@ import {
 import { DesigningNow, LlmQuotes, PreviousRoles } from './components/Experience'
 import ContactPanel from './components/ContactPanel'
 import { HomeTexture } from './components/PixelTexture'
-import D2Conflux from './components/D2Conflux'
-import InvisibleApply from './components/InvisibleApply'
-import InvisibleOnboarding from './components/InvisibleOnboarding'
-import InvisibleSynapse from './components/InvisibleSynapse'
-import ProjectLanding from './components/ProjectLanding'
-import ProjectStory from './components/ProjectStory'
-import ThinkingStates from './components/ThinkingStates'
-import BrandGuidelines from './components/BrandGuidelines'
-import Cinnabars from './components/Cinnabars'
-import CinnabarSans from './components/CinnabarSans'
-import { projects } from './data/projects'
+import { PROJECT_SLUGS } from './data/projectLinks'
+import {
+  BrandGuidelines,
+  Cinnabars,
+  CinnabarSans,
+  D2Conflux,
+  InvisibleApply,
+  InvisibleOnboarding,
+  InvisibleSynapse,
+  ProjectRoute,
+  ThinkingStates,
+  prefetchRoute,
+} from './routeLoaders'
 import { useHomePrototype } from './hooks/useHomePrototype'
 import { useHomeScrollMemory } from './hooks/useHomeScrollMemory'
 import { useIsMobile } from './hooks/useIsMobile'
@@ -40,6 +40,9 @@ import { getRoute, navigate, subscribeToRoute } from './navigation'
 import { HOME_TEXTURE, HOME_WORDMARK, pageGutter, RAIL_SPINE, TABLET_MAX } from './layout'
 
 const BG = 'var(--color-bg-primary)'
+const ROUTE_FALLBACK = <div style={{ minHeight: '100vh', background: BG }} />
+
+const ShaderPanel = lazy(() => import('./components/ShaderPanel'))
 
 /**
  * The Texture tab's playground, a reference kept off the published site: only
@@ -155,19 +158,24 @@ const HOME_BENTO_BLEED = 64
 const HOME_BENTO_RAIL_CLEAR = 32
 
 /**
- * A wheel notch over the rail or the leaf field scrolls the panel between them.
+ * A wheel notch over the rail or the margins/texture outside `<main>` scrolls
+ * the panel between them.
  *
- * The panel is the only scroller on desktop home, so anywhere outside it the
- * wheel had nothing to move — the pointer had to be inside a ~700px column for
- * the page to respond. This forwards the delta instead, and only when the event
- * didn't already land inside the panel (or any other scroller, so a nested one
- * keeps its own wheel). `passive: false` is what lets it call `preventDefault`,
- * which stops the rubber-band bounce the redirected notch would otherwise leave
- * on the window.
+ * Attached ONLY to those sibling targets (never `window` or an ancestor of
+ * `<main>`), so `<main>` itself stays outside any non-fast scrollable region
+ * and scrolls 100% natively on the compositor thread.
  */
-function useWheelAnywhere(panel: React.RefObject<HTMLElement | null>, enabled: boolean) {
+function useWheelAnywhere(
+  panel: React.RefObject<HTMLElement | null>,
+  row: React.RefObject<HTMLElement | null>,
+  backdrop: React.RefObject<HTMLElement | null>,
+  enabled: boolean,
+) {
   useEffect(() => {
     if (!enabled) return
+    const rail = row.current?.firstElementChild
+    const targets = [rail, backdrop.current].filter((el): el is HTMLElement => el instanceof HTMLElement)
+    if (!targets.length) return
 
     const onWheel = (event: WheelEvent) => {
       const target = panel.current
@@ -186,9 +194,11 @@ function useWheelAnywhere(panel: React.RefObject<HTMLElement | null>, enabled: b
       target.scrollTop += event.deltaY * scale
     }
 
-    window.addEventListener('wheel', onWheel, { passive: false })
-    return () => window.removeEventListener('wheel', onWheel)
-  }, [panel, enabled])
+    for (const el of targets) el.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      for (const el of targets) el.removeEventListener('wheel', onWheel)
+    }
+  }, [panel, row, backdrop, enabled])
 }
 
 /**
@@ -305,6 +315,7 @@ export default function App() {
   // previous tab first. The initializer covers a cold load on `/work`.
   const panelRef = useRef<HTMLElement | null>(null)
   const rowRef = useRef<HTMLDivElement | null>(null)
+  const wheelBackdropRef = useRef<HTMLDivElement | null>(null)
 
   const [prevRoute, setPrevRoute] = useState(route)
   if (route !== prevRoute) {
@@ -328,7 +339,7 @@ export default function App() {
 
   // Home only: project routes scroll the window and have no panel to redirect
   // into, and mobile keeps the ordinary page scroll.
-  useWheelAnywhere(panelRef, !isMobile && !route.startsWith('/work/'))
+  useWheelAnywhere(panelRef, rowRef, wheelBackdropRef, !isMobile && !route.startsWith('/work/'))
   const railEnd = useRailEnd(rowRef, !isMobile && !route.startsWith('/work/'))
 
   useEffect(() => {
@@ -342,58 +353,90 @@ export default function App() {
     if (!isHome) window.scrollTo({ top: 0 })
   }, [route, legacyWork, isHome])
 
+  // A project page's code is split into nested chunks (route, story, layout, no3y's
+  // sections). Asking for all of them up front fetches them side by side, so a page
+  // reached before its link was hovered doesn't wait on each one in turn. Repeat calls
+  // share one promise. (A cold visit has already loaded them: `main.tsx`.)
+  if (route.startsWith('/work/')) void prefetchRoute(route)
+
   if (route === '/work/invisible/onboarding') {
-    return <InvisibleOnboarding />
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <InvisibleOnboarding />
+      </Suspense>
+    )
   }
 
   if (route === '/work/invisible/synapse') {
-    return <InvisibleSynapse />
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <InvisibleSynapse />
+      </Suspense>
+    )
   }
 
   if (route === '/work/invisible/apply') {
-    return <InvisibleApply />
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <InvisibleApply />
+      </Suspense>
+    )
   }
 
   // D2 Conflux wears the app's own skin rather than the story layout.
   if (route === '/work/stat-builder') {
-    return <D2Conflux />
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <D2Conflux />
+      </Suspense>
+    )
   }
 
   // Hand-built around its live chips; it has no `projects` entry.
   if (route === '/work/thinking-states') {
-    return <ThinkingStates />
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <ThinkingStates />
+      </Suspense>
+    )
   }
 
   // The brand guidelines, laid out as interlocking surfaces; no `projects` entry either.
   if (route === '/work/noey-brand') {
-    return <BrandGuidelines />
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <BrandGuidelines />
+      </Suspense>
+    )
   }
 
   // The typeface and its Studio, on the curved cards; no `projects` entry.
   if (route === '/work/cinnabar-sans') {
-    return <CinnabarSans />
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <CinnabarSans />
+      </Suspense>
+    )
   }
 
   // The iOS workout log, hand-built round its phone screenshots; no `projects` entry.
   if (route === '/work/cinnabars') {
-    return <Cinnabars />
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <Cinnabars />
+      </Suspense>
+    )
   }
 
   // Routes are pathnames like '/work/no3y-code'.
-  const project = route.startsWith('/work/')
-    ? projects[route.slice('/work/'.length)]
-    : undefined
+  const projectSlug = route.startsWith('/work/') ? route.slice('/work/'.length) : undefined
 
-  if (project) {
-    // Projects with a `landing` get the screenshot-led page; the rest fall back
-    // to the generic stats/stack/status layout.
-    const page = project.landing ? (
-      <ProjectStory project={project} />
-    ) : (
-      <ProjectLanding project={project} />
+  if (projectSlug && PROJECT_SLUGS.has(projectSlug)) {
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <ProjectRoute slug={projectSlug} />
+      </Suspense>
     )
-
-    return page
   }
 
   // Everything else is the home page: the vertical tab rail beside whichever
@@ -635,7 +678,9 @@ export default function App() {
             zIndex: 0,
           }}
         >
-          <ShaderPanel shift={widePanel ? LEAF_HIDE_SHIFT(leafEdge) : '0px'} />
+          <Suspense fallback={null}>
+            <ShaderPanel shift={widePanel ? LEAF_HIDE_SHIFT(leafEdge) : '0px'} />
+          </Suspense>
         </div>
       )}
 
@@ -681,11 +726,22 @@ export default function App() {
         />
       )}
 
+      {/* Catches wheel events in the gutters/texture outside `<main>` without placing a
+          non-passive listener on `window` or `<main>`'s ancestor chain. */}
+      {!isMobile && (
+        <div
+          ref={wheelBackdropRef}
+          aria-hidden
+          style={{ position: 'absolute', inset: 0, zIndex: 2 }}
+        />
+      )}
+
       <div
         ref={rowRef}
         style={{
           position: 'relative',
           zIndex: 2,
+          pointerEvents: isMobile ? undefined : 'none',
           display: 'flex',
           flexDirection: isMobile ? 'column' : 'row',
           // The rail runs the full height of the frame; the panel beside
@@ -730,6 +786,7 @@ export default function App() {
             flex: isMobile ? undefined : '0 0 auto',
             position: 'relative',
             zIndex: 0,
+            pointerEvents: isMobile ? undefined : 'auto',
             width: isMobile
               ? '100%'
               : spanDark
@@ -771,9 +828,9 @@ export default function App() {
         </main>
       </div>
 
-      {intro && (
-        <IntroSplash isMobile={isMobile} config={introConfig} onDone={() => setIntro(false)} />
-      )}
+      {/* A static import: it's the first thing a new visitor sees, and loaded lazily the
+          home page showed for ~200ms before it (React holds a Suspense reveal 300ms). */}
+      {intro && <IntroSplash isMobile={isMobile} config={introConfig} onDone={() => setIntro(false)} />}
     </div>
   )
 }
