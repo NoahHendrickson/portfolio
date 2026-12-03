@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Hero from './components/Hero'
 import HomeRail from './components/HomeRail'
+import IntroSplash from './components/IntroSplash'
 import LogoWatermark from './components/LogoWatermark'
 import ScrollHint from './components/ScrollHint'
 import { introConfigFromUrl, markIntroSeen, shouldPlayIntro } from './intro'
@@ -41,7 +42,6 @@ import { HOME_TEXTURE, HOME_WORDMARK, pageGutter, RAIL_SPINE, TABLET_MAX } from 
 const BG = 'var(--color-bg-primary)'
 const ROUTE_FALLBACK = <div style={{ minHeight: '100vh', background: BG }} />
 
-const IntroSplash = lazy(() => import('./components/IntroSplash'))
 const ShaderPanel = lazy(() => import('./components/ShaderPanel'))
 
 /**
@@ -828,11 +828,9 @@ export default function App() {
         </main>
       </div>
 
-      {intro && (
-        <Suspense fallback={null}>
-          <IntroSplash isMobile={isMobile} config={introConfig} onDone={() => setIntro(false)} />
-        </Suspense>
-      )}
+      {/* A static import: it's the first thing a new visitor sees, and loaded lazily the
+          home page showed for ~200ms before it (React holds a Suspense reveal 300ms). */}
+      {intro && <IntroSplash isMobile={isMobile} config={introConfig} onDone={() => setIntro(false)} />}
     </div>
   )
 }

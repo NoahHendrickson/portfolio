@@ -31,7 +31,7 @@ const ROUTES: Record<string, Chunk> = {
   '/work/cinnabars': Cinnabars,
 }
 
-type Chunk = { preload: () => Promise<unknown> }
+type Chunk = { preload: () => Promise<unknown>; isLoaded: () => boolean }
 
 const prefetched = new Map<string, Promise<unknown>>()
 
@@ -41,7 +41,7 @@ const prefetched = new Map<string, Promise<unknown>>()
  * it as before). no3y Code's story sections (~400 KB of JS and ~250 KB of the live
  * kit's CSS, all below the hero) keep loading after that and fill in under their own
  * Suspense, so they don't hold the hero back on a slow connection. Called on a link's
- * hover / focus so navigating is instant, by `App` on every `/work/` render, and by
+ * hover, focus or press (a phone has no hover) so navigating is instant, by `App` on every `/work/` render, and by
  * `main.tsx` before the first render of a cold visit. Repeat calls share one promise.
  * Resolves at once for anything that isn't a project route.
  */
@@ -49,10 +49,21 @@ export function prefetchRoute(href: string): Promise<unknown> {
   const known = prefetched.get(href)
   if (known) return known
   const { critical, later } = chunksFor(href)
-  later.forEach((c) => void c.preload().catch(() => undefined))
-  const promise = Promise.all(critical.map((c) => c.preload())).catch(() => undefined)
+  const promise = Promise.all(critical.map((c) => c.preload())).then(
+    // The rest waits for the first screen's chunks so it doesn't share the wire with them.
+    () => later.forEach((c) => void c.preload().catch(() => undefined)),
+    () => {
+      // Forget a failed prefetch so the next hover or tap tries again.
+      prefetched.delete(href)
+    },
+  )
   prefetched.set(href, promise)
   return promise
+}
+
+/** Whether every chunk `href`'s first screen needs is in, so it can render with no fallback. */
+export function isRouteReady(href: string): boolean {
+  return chunksFor(href).critical.every((c) => c.isLoaded())
 }
 
 function chunksFor(href: string): { critical: Chunk[]; later: Chunk[] } {
