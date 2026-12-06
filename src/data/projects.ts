@@ -1042,9 +1042,9 @@ export const projects: Record<string, Project> = {
             // Nov 24 2026: the drag-to-split take on Flat Glass (`inlet/takes/sidebar-split.mjs`, off
             // custom 0456ab91b4, in Cinnabar Sans). A new name, so Basic and Inlet show it too rather than their older
             // focus-mode takes, which are keyed on `focus-mode.mp4`.
-            src: '/work/no3y-code/focus-mode-drag.mp4',
-            hevc: '/work/no3y-code/focus-mode-drag-hevc.mp4',
-            poster: '/work/no3y-code/focus-mode-drag-poster.jpg',
+            src: '/work/no3y-code/focus-mode-projects.mp4',
+            hevc: '/work/no3y-code/focus-mode-projects-hevc.mp4',
+            poster: '/work/no3y-code/focus-mode-projects-poster.jpg',
             alt: 'Focus mode in no3y Code on the Flat Glass theme: a lumen thread is dragged from the sidebar onto the open lumen thread to split the view, the sidebar collapses into a row of thread tabs, and the tabs filter to the lumen project',
             aspect: '16 / 9',
           },
@@ -1060,9 +1060,9 @@ export const projects: Record<string, Project> = {
           // 94a057ca34, in Cinnabar): opens in on the working thread, pulls back, then the header's Split agent
           // button opens a second agent on the same branch. Its own section in the story layout since then.
           video: {
-            src: '/work/no3y-code/split-agent-flat.mp4',
-            hevc: '/work/no3y-code/split-agent-flat-hevc.mp4',
-            poster: '/work/no3y-code/split-agent-flat-poster.jpg',
+            src: '/work/no3y-code/split-agent-projects.mp4',
+            hevc: '/work/no3y-code/split-agent-projects-hevc.mp4',
+            poster: '/work/no3y-code/split-agent-projects-poster.jpg',
             alt: 'Split agent in no3y Code on the Flat Glass theme: while a lumen thread builds the pricing cards, the Split agent button in its header opens a second agent beside it on the same branch, "add a save 20% badge to the annual toggle" is sent there, and the second agent finishes while the first keeps working',
             aspect: '16 / 9',
           },
@@ -1079,9 +1079,9 @@ export const projects: Record<string, Project> = {
           // Create landing on the saved automation (the save is caught before the server, so no GitHub webhook is made).
           // It replaced the Flat Glass still (scheduled-flat.webp), which Basic and Inlet's swaps are still keyed on.
           video: {
-            src: '/work/no3y-code/scheduled-drop.mp4',
-            hevc: '/work/no3y-code/scheduled-drop-hevc.mp4',
-            poster: '/work/no3y-code/scheduled-drop-poster.jpg',
+            src: '/work/no3y-code/scheduled-projects.mp4',
+            hevc: '/work/no3y-code/scheduled-projects-hevc.mp4',
+            poster: '/work/no3y-code/scheduled-projects-poster.jpg',
             alt: 'Creating an automation in no3y Code on the Flat Glass theme: New automation, named "Design check on new PRs", with the instructions "check new prs for ui changes, screenshot them and flag anything off from our design tokens", the trigger set to GitHub PR opened on lumen, then Create automation lands on the saved automation',
             aspect: '16 / 9',
           },
@@ -1102,9 +1102,9 @@ export const projects: Record<string, Project> = {
           // piece with macOS 27's lights; H.264 CRF 21 and a 10-bit HEVC (CRF 23), lighter than Petals' since it's
           // mostly flat UI. The Nov 16 3D Glass take was design-mode-glass.mp4.
           video: {
-            src: '/work/no3y-code/design-mode-flat.mp4',
-            hevc: '/work/no3y-code/design-mode-flat-hevc.mp4',
-            poster: '/work/no3y-code/design-mode-flat-poster.jpg',
+            src: '/work/no3y-code/design-mode-projects.mp4',
+            hevc: '/work/no3y-code/design-mode-projects-hevc.mp4',
+            poster: '/work/no3y-code/design-mode-projects-poster.jpg',
             alt: 'Design mode in no3y Code on the Flat Glass theme: design mode turns on over the preview, the Start a scene button gets more padding and the heading is centered in the properties panel, canvas mode previews the page at MacBook 14 inch size, and the changes attach to the composer for the agent',
             aspect: '16 / 9',
           },

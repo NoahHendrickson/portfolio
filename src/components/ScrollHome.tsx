@@ -623,7 +623,7 @@ function MockWindow({ background, children }: { background?: string; children: R
           borderRadius: `${(corner / w) * 100}% / ${(corner / h) * 100}%`,
           background,
           // A macOS window's dark outer hairline, then its drop.
-          boxShadow: '0 0 0 1px rgb(0 0 0 / 0.3), 0 24px 60px rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.2)',
+          boxShadow: '0 0 0 1px rgb(0 0 0 / 0.3), var(--sh-window-drop)',
         }}
       >
         {children}

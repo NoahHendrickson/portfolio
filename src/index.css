@@ -1110,6 +1110,8 @@ html, body {
   --sh-label: 15px;
   --sh-float-inset: clamp(32px, 6%, 120px);
   --sh-float-max-h: 72cqh;
+  /* A mockup window's drop (`MockWindow`). */
+  --sh-window-drop: 0 24px 60px rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.2);
   /* A project's copy: its measure, or what the column leaves it. Hi's runs wider (Dec 6 2026), past
      the column, and starts in the middle of the page: `--sh-hi-centre` is how far right of the column. */
   --sh-copy-w: min(var(--sh-copy-max), var(--sh-left-w) - var(--sh-left-pad) - var(--sh-left-gap));
@@ -1118,7 +1120,11 @@ html, body {
 }
 /* The phone layout (`MOBILE_QUERY`). */
 @media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
-  :root { --sh-hi-w: 100%; }
+  :root {
+    --sh-hi-w: 100%;
+    /* The window is under half its desktop size here, so its drop is much smaller. */
+    --sh-window-drop: 0 5px 14px rgb(0 0 0 / 0.22), 0 1px 4px rgb(0 0 0 / 0.14);
+  }
 }
 @media (min-width: 768px) and (max-width: 1728px) {
   :root {
