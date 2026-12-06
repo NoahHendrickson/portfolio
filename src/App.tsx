@@ -25,6 +25,7 @@ import {
   Cinnabars,
   CinnabarSans,
   D2Conflux,
+  DitherStudio,
   InvisibleApply,
   InvisibleOnboarding,
   InvisibleSynapse,
@@ -430,6 +431,15 @@ export default function App() {
     return (
       <Suspense fallback={ROUTE_FALLBACK}>
         <Cinnabars />
+      </Suspense>
+    )
+  }
+
+  // The dither painter, as a wall of the wallpapers made with it; no `projects` entry.
+  if (route === '/work/dither-studio') {
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <DitherStudio />
       </Suspense>
     )
   }

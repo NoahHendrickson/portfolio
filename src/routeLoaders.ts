@@ -12,6 +12,7 @@ export const ThinkingStates = preloadable(() => import('./components/ThinkingSta
 export const BrandGuidelines = preloadable(() => import('./components/BrandGuidelines'))
 export const CinnabarSans = preloadable(() => import('./components/CinnabarSans'))
 export const Cinnabars = preloadable(() => import('./components/Cinnabars'))
+export const DitherStudio = preloadable(() => import('./components/DitherStudio'))
 export const ProjectRoute = preloadable(() => import('./components/ProjectRoute'))
 export const ProjectStory = preloadable(() => import('./components/ProjectStory'))
 export const ProjectLanding = preloadable(() => import('./components/ProjectLanding'))
@@ -29,6 +30,7 @@ const ROUTES: Record<string, Chunk> = {
   '/work/noey-brand': BrandGuidelines,
   '/work/cinnabar-sans': CinnabarSans,
   '/work/cinnabars': Cinnabars,
+  '/work/dither-studio': DitherStudio,
 }
 
 type Chunk = { preload: () => Promise<unknown>; isLoaded: () => boolean }

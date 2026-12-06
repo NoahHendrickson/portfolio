@@ -13,6 +13,7 @@ import {
   type Figure,
   type Pose,
 } from './art'
+import type { Rules } from './difficulty'
 import { DEPTH, isSolid, MIDDLE, TILE, type Hint, type Shooter, type ShotKind, type World, type Zone } from './level'
 import { HALF_W, HEIGHT, newRunner, STEP, stepRunner, type Input } from './physics'
 
@@ -22,7 +23,7 @@ import { HALF_W, HEIGHT, newRunner, STEP, stepRunner, type Input } from './physi
   layer moved to match (`layer`). Lengths are world px (y up from the ground)
   until they're drawn; `scale` turns them into the window's.
 */
-export const LIVES = 3
+/* What comes at you, at Hard; `Rules` eases it off from there. */
 
 /** Between a tile's shots (s), and how long it flashes before one. */
 const EVERY: Record<ShotKind, number> = { s: 1.8, a: 2.3, b: 2.4, g: 2, r: 1.9 }
@@ -96,13 +97,15 @@ export type Game = {
   setWorld: (world: World, scale: number) => void
   setFound: (found: ReadonlySet<string>) => void
   setCalm: (calm: boolean) => void
+  /** Changes the difficulty, with a full set of hearts. */
+  setRules: (rules: Rules) => void
   goTo: (id: string) => void
   key: (which: 'left' | 'right' | 'jump', down: boolean) => void
   releaseKeys: () => void
   stop: () => void
 }
 
-export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt: string, events: GameEvents): Game {
+export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt: string, startRules: Rules, events: GameEvents): Game {
   const ctx = canvas.getContext('2d')!
   let world: World | null = null
   let scale = 1
@@ -112,7 +115,8 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
 
   let runner = newRunner(0)
   const input: Input = { left: false, right: false, jump: false, pressed: false }
-  let lives = LIVES
+  let rules = startRules
+  let lives = rules.lives
   let safe = 0
   let knock = 0
   let down = 0
@@ -228,9 +232,12 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
     return isSolid(w.at(Math.floor(shooter.x / TILE) + way, Math.floor(shooter.y / TILE))) ? 0 : way
   }
 
+  /** Whether a tile shoots at all at this difficulty: always the same ones. */
+  const isArmed = (shooter: Shooter) => (hash(shooter.index, 7) % 1000) / 1000 < rules.armed
+
   /** Whether a tile has the runner in its sights. */
   const live = (w: World, shooter: Shooter) => {
-    if (calm || down || entering) return false
+    if (calm || down || entering || !isArmed(shooter)) return false
     // A tower's walls leave you alone until you're up inside it, and the stretches' while you're in a stop.
     if (shooter.tower ? isSafe(runner.x, runner.y) : !!zoneAt(runner.x)) return false
     const dx = Math.abs(runner.x - shooter.x)
@@ -240,8 +247,11 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
     return dy < RANGE_Y && Math.hypot(dx, dy) > POINT_BLANK && facing(w, shooter) !== 0
   }
 
-  /** How far through its wait a tile is (s). */
-  const waited = (shooter: Shooter) => (clock + shooter.index * 0.77) % EVERY[shooter.kind]
+  /** How long until a tile's next shot (s). */
+  const next = (shooter: Shooter) => {
+    const every = EVERY[shooter.kind] * rules.wait
+    return every - ((clock + shooter.index * 0.77) % every)
+  }
 
   /** The top of the window, in world px. */
   const ceiling = () => canvas.height / (scale * dpr) - DEPTH * TILE + lift
@@ -252,20 +262,20 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
   const shoot = (w: World, shooter: Shooter) => {
     const { kind, x, y } = shooter
     if (kind === 'g') return launch(kind, x, -DEPTH * TILE - BALL_R, 0, LEAP)
-    if (kind === 'r') return launch(kind, x, ceiling() + BALL_R, 0, -DROP)
+    if (kind === 'r') return launch(kind, x, ceiling() + BALL_R, 0, -DROP * rules.speed)
     const way = facing(w, shooter)
     const ox = x + way * (TILE / 2 + BALL_R)
-    if (kind === 's') return launch(kind, ox, y, way * SPEED, 0)
-    if (kind === 'b') return launch(kind, ox, y + 8, way * LOB.vx, LOB.vy)
+    if (kind === 's') return launch(kind, ox, y, way * SPEED * rules.speed, 0)
+    if (kind === 'b') return launch(kind, ox, y + 8, way * LOB.vx * rules.speed, LOB.vy)
     const dx = runner.x - ox
     const dy = runner.y + HEIGHT / 2 - y
-    const far = Math.hypot(dx, dy) || 1
-    launch(kind, ox, y, (dx / far) * AIM_SPEED, (dy / far) * AIM_SPEED)
+    const speed = (AIM_SPEED * rules.speed) / (Math.hypot(dx, dy) || 1)
+    launch(kind, ox, y, dx * speed, dy * speed)
   }
 
   /** The balls that weave in from the window's edge while you're out between stops. */
   const stepEdge = (w: World, dt: number) => {
-    if (calm || down || entering || zoneAt(runner.x)) {
+    if (calm || down || entering || !rules.edge || zoneAt(runner.x)) {
       edge = 0
       edgeShot = null
       return
@@ -273,14 +283,14 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
     edge += dt
     const middle = (w.zones.find((z) => z.id === MIDDLE)!.x0 + w.zones.find((z) => z.id === MIDDLE)!.x1) / 2
     const out = Math.min(1, Math.abs(runner.x - middle) / (w.width * 0.5))
-    const every = EDGE_EVERY[0] + (EDGE_EVERY[1] - EDGE_EVERY[0]) * out
+    const every = (EDGE_EVERY[0] + (EDGE_EVERY[1] - EDGE_EVERY[0]) * out) * rules.edge
     // From the side away from the middle, at the height the runner was when its warning came up.
     if (!edgeShot && edge > every - EDGE_WARN) {
       edgeShot = { y: Math.max(BALL_R + 4, runner.y + HEIGHT / 2), side: runner.x > middle ? 1 : -1 }
     }
     if (!edgeShot || edge < every) return
     const half = canvas.width / (scale * dpr) / 2
-    launch('edge', camera + edgeShot.side * (half + BALL_R), edgeShot.y, -edgeShot.side * EDGE_SPEED, 0)
+    launch('edge', camera + edgeShot.side * (half + BALL_R), edgeShot.y, -edgeShot.side * EDGE_SPEED * rules.speed, 0)
     edge = 0
     edgeShot = null
   }
@@ -309,7 +319,7 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
 
   const stepBalls = (w: World, dt: number) => {
     for (const shooter of w.shooters) {
-      if (waited(shooter) >= EVERY[shooter.kind] - dt && live(w, shooter)) shoot(w, shooter)
+      if (next(shooter) <= dt && live(w, shooter)) shoot(w, shooter)
     }
     stepEdge(w, dt)
     crumbs = crumbs.filter((crumb) => (crumb.life -= dt) > 0)
@@ -377,7 +387,7 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
     if (down > 0) {
       down = Math.max(0, down - dt)
       if (down > 0) return
-      lives = LIVES
+      lives = rules.lives
       events.onLives(lives)
       goTo(MIDDLE)
       return
@@ -420,7 +430,7 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
       footing = runner.x
     }
     if (runner.y < -DEPTH * TILE - HEIGHT) {
-      if (loseLife()) {
+      if (!rules.holesHurt || loseLife()) {
         place(footing)
         safe = SAFE_FOR
       }
@@ -433,8 +443,8 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
     const inside = z && runner.x > z.x0 + TILE && runner.x < z.x1 - TILE ? z.id : null
     if (inside !== zone && !down) {
       // Coming in off a stretch fills the hearts: three hits is what you get from one stop to the next.
-      if (inside && lives < LIVES) {
-        lives = LIVES
+      if (inside && lives < rules.lives) {
+        lives = rules.lives
         events.onLives(lives)
       }
       zone = inside
@@ -490,11 +500,14 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
     const c1 = Math.ceil((left + width) / size)
     const bottom = Math.max(-DEPTH, Math.floor((floor - height) / size))
     const rows = Math.ceil(floor / size)
+    // Only the tiles that shoot at this difficulty are colored.
+    const tileOf = (shooter: Shooter) => `${Math.floor(shooter.x / TILE)} ${Math.floor(shooter.y / TILE)}`
+    const armedTiles = new Set(w.shooters.filter(isArmed).map(tileOf))
     // A wall tile about to shoot: it flashes through the colors and shakes.
     const hot = new Set(
       w.shooters
-        .filter((shooter) => 'sab'.includes(shooter.kind) && waited(shooter) > EVERY[shooter.kind] - WARN && live(w, shooter))
-        .map((shooter) => `${Math.floor(shooter.x / TILE)} ${Math.floor(shooter.y / TILE)}`),
+        .filter((shooter) => 'sab'.includes(shooter.kind) && next(shooter) < WARN * rules.warn && live(w, shooter))
+        .map(tileOf),
     )
     const beat = Math.floor(clock * 16)
     for (let c = c0; c <= c1; c++) {
@@ -506,7 +519,7 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
           ctx.fillStyle = ink
           ctx.fillRect(sx(c * TILE), sy((row + 1) * TILE), Math.ceil(size), Math.round(3 * SQUARE * k))
         } else if (isSolid(ch)) {
-          const armed = ch !== '#'
+          const armed = ch !== '#' && armedTiles.has(`${c} ${row}`)
           const firing = armed && hot.has(`${c} ${row}`)
           const h = firing ? hash(c + beat, row) : hash(c, row)
           // A stop you've found lights its ground up in the texture's colors.
@@ -542,7 +555,7 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
     // What's about to come out of the holes, the sky and the window's edge.
     for (const shooter of w.shooters) {
       if (shooter.kind !== 'g' && shooter.kind !== 'r') continue
-      if (waited(shooter) < EVERY[shooter.kind] - WARN || beat % 2 || !live(w, shooter)) continue
+      if (next(shooter) > WARN * rules.warn || beat % 2 || !live(w, shooter)) continue
       stamp(shooter.x, shooter.kind === 'g' ? -24 : ceiling() - 100, 28, hash(beat, shooter.index), true)
     }
     if (edgeShot && beat % 2) {
@@ -647,10 +660,17 @@ export function startGame(canvas: HTMLCanvasElement, layer: HTMLElement, startAt
       balls.forEach((ball) => burst(ball.x, ball.y))
       balls = []
     },
+    setRules: (next) => {
+      rules = next
+      lives = rules.lives
+      balls = []
+      edgeShot = null
+      events.onLives(lives)
+    },
     goTo: (id) => {
       burst(runner.x, runner.y + HEIGHT / 2)
       if (lives <= 0) {
-        lives = LIVES
+        lives = rules.lives
         events.onLives(lives)
       }
       goTo(id)

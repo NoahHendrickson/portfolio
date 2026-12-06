@@ -51,8 +51,8 @@ const GAME_QUERY = '(hover: hover) and (pointer: fine)'
   flips to the first project. The project pages are unchanged: each section
   links to its own.
 
-  A phone has no room for a held column, so each section stacks its copy over
-  its mockup, the headline flipping in from blank as it comes into view.
+  A phone has no room for a held column, so each section stacks its title and
+  lines, its mockup, then the rest of its copy, the headline flipping in from blank as it comes into view.
 */
 
 /*
@@ -490,7 +490,7 @@ function PillLink({
   Each mockup floats in the middle of its section as a rounded card on its own
   backdrop (the one it was captured or exported on), held inside `FLOAT_INSET`
   and at most `FLOAT_MAX_H` of its panel's height (`cqh`: the panel is a size
-  container, the window's height on a desktop and a square on a phone).
+  container, the window's height on a desktop and the card's own shape on a phone).
 */
 const FLOAT_INSET = 'var(--sh-float-inset)'
 const FLOAT_MAX_H = 'var(--sh-float-max-h)'
@@ -1008,7 +1008,7 @@ const GAME_STOPS: GameStop[] = SECTIONS.map((section) => ({
     </>
   ),
   media: section.grid ? (
-    <SmallProjectGrid columns={4} gap="12px" />
+    <SmallProjectGrid columns={5} gap="12px" />
   ) : section.media ? (
     <Panel section={section} style={{ height: '100%' }} />
   ) : null,
@@ -1240,9 +1240,19 @@ function SectionRail({ active, onPick }: { active: number; onPick: (id: string) 
 
 /* --------------------------------------------------------------- phone -- */
 
+/** A phone's mockup fills the text's width, its panel the card's own shape with nothing round it. */
+const PHONE_PANEL = {
+  aspectRatio: String(CARD_RATIO),
+  '--sh-float-inset': '0px',
+  '--sh-float-max-h': '100cqh',
+} as CSSProperties
+
 function PhoneSection({ section, first }: { section: Section; first: boolean }) {
   const [ref, inView] = useInView<HTMLElement>()
   const shown = first || inView
+  // A project's mockup comes right under its title and lines, ahead of the rest (Dec 6 2026, the
+  // user's ask). The grid and the pager are long, so they stay under the copy.
+  const mockup = !section.grid && section.phoneMedia === undefined
   return (
     <section ref={ref} id={section.id} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '0 20px' }}>
@@ -1259,16 +1269,15 @@ function PhoneSection({ section, first }: { section: Section; first: boolean }) 
           <p style={{ ...LINE, color: color.text.primary }}>{section.lines[0]}</p>
           <p style={{ ...LINE, color: color.text.muted }}>{section.lines[1]}</p>
         </div>
+        {mockup && <Panel section={section} style={PHONE_PANEL} />}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>{section.body}</div>
       </div>
       {section.grid ? (
         <div style={{ padding: '0 20px' }}>
           <SmallProjectGrid columns={2} gap="12px" />
         </div>
-      ) : section.phoneMedia !== undefined ? (
-        section.phoneMedia && <div style={{ padding: '0 20px' }}>{section.phoneMedia}</div>
       ) : (
-        <Panel section={section} style={{ aspectRatio: '1 / 1' }} />
+        section.phoneMedia && <div style={{ padding: '0 20px' }}>{section.phoneMedia}</div>
       )}
     </section>
   )

@@ -1,15 +1,15 @@
 import { useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
-import { KIT_LIVE_COMPOSER, KIT_LIVE_LIST_CLASS, KIT_LIVE_PETALS, KIT_LIVE_PICKER, KIT_LIVE_THREADS, type KitLiveItem } from '../data/no3yKitLive'
+import { KIT_LIVE_COMPOSER, KIT_LIVE_LIST_CLASS, KIT_LIVE_PROJECTS, KIT_LIVE_PICKER, KIT_LIVE_THREADS, type KitLiveItem } from '../data/no3yKitLive'
 import './kitLive.css'
 
 /*
-  The kit grid's live pieces (Nov 26 2026): the new agent composer, the Petals grid and the sidebar's
+  The kit grid's live pieces (Nov 26 2026): the new agent composer, the sidebar's project rows and its
   compact thread cards, each exact to the app. Their markup and every element's computed style are
   read off the running app (the mock studio's `kit-live` scene, Flat Glass, custom 25984b41b7) at rest,
   hovered, open and focused, and rebuilt as `kitLive.css` and `data/no3yKitLive.ts` by
   `~/.t3-fork/scratch/no3y-capture/design-system/kit-live-dump/` (dump-sidebar, fixup, dump-controls,
   blobs, build). Re-dump and rebuild rather than hand-edit. The type is the app's Cinnabar Sans.
-  Only the glass behind the Petals and the threads is the page's (`SidebarGlass`): macOS draws the
+  Only the glass behind the projects and the threads is the page's (`SidebarGlass`): macOS draws the
   sidebar's material, and a browser can't capture it.
 */
 
@@ -42,7 +42,7 @@ export function KitGlassComposer() {
 }
 
 /*
- * The Petals panel in the sidebar's Flat Glass style, live (Nov 26 2026). Read off the app's real
+ * A panel in the sidebar's Flat Glass style, live (Nov 26 2026). Read off the app's real
  * sidebar (a native capture, 1x): a flat dark core, rgb(42 35 37); along each outer edge it lifts
  * 20 to 30 levels, tinted by what lies beyond that edge (purple under a purple top, warm along a
  * warm foot), fading out over about 100px; and a 1px rim some 20 levels brighter. The real material
@@ -144,19 +144,17 @@ function KitLiveList({ items, listClass, initial, label }: { items: readonly Kit
 /** The sidebar's inset round its lists: the app's lists are 254 wide in its 270 sidebar. */
 const SIDEBAR_INSET = '16px 8px'
 
-/** The Petals' glass runs much larger than the sidebar's inset (the user's ask, Nov 26 2026), so the
-    grid sits in a roomy panel whose edges glow well clear of the tiles; tighter at the sides since the
-    tiles widened (`[data-kit-petals]` in index.css, Nov 27 2026). */
-const PETALS_INSET = '64px 32px'
-
 /**
- * The Petals grid, exact (Nov 26 2026): the app's own tiles (Flake hunter, Release scout, Issue triage,
- * Dependabot), read off it in Flat Glass, on the sidebar-style glass (above).
+ * The sidebar's project rows, exact (Dec 6 2026, in place of the Petals grid: Petals left the app): the
+ * user's own three projects with their tiles, read off the app in Flat Glass, on the sidebar-style glass
+ * (above). A touch larger than the app draws them, in the roomy panel the Petals had at the same size.
  */
-export function KitGlassPetals() {
+export function KitGlassProjects() {
   return (
-    <SidebarGlass data-kit-petals="" style={{ padding: PETALS_INSET }}>
-      <KitLiveList items={KIT_LIVE_PETALS} listClass={KIT_LIVE_LIST_CLASS.petal} initial={-1} label="Petals" />
+    <SidebarGlass style={{ padding: '22px 32px' }}>
+      <div style={{ zoom: 1.15 }}>
+        <KitLiveList items={KIT_LIVE_PROJECTS} listClass={KIT_LIVE_LIST_CLASS.project} initial={-1} label="Projects" />
+      </div>
     </SidebarGlass>
   )
 }

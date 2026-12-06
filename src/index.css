@@ -906,32 +906,6 @@ html, body {
   margin: 0;
 }
 
-/* The kit's live Petals grid (KitGlassPetals): the app's tiles, larger and wider on the page only
-   (the user's ask, Nov 27 2026; the app is unchanged). The captured tiles are 57.5 wide in a 254 grid;
-   here the columns run 76 each and the whole grid draws 1.15x, so each tile shows more of its name.
-   The widths the capture fixed give way to the column, and the status badge keeps its captured right
-   inset rather than its left. */
-[data-kit-petals] > ul {
-  zoom: 1.15;
-  width: auto !important;
-  grid-template-columns: repeat(4, 76px) !important;
-}
-[data-kit-petals] li,
-[data-kit-petals] li > div,
-[data-kit-petals] li > div > div {
-  width: auto !important;
-}
-[data-kit-petals] li > div > div > span:last-child {
-  width: 100% !important;
-}
-[data-kit-petals] li > div > div > span:last-child > span {
-  width: auto !important;
-  max-width: 100%;
-}
-[data-kit-petals] [data-fork-bot-grid-badge] {
-  left: auto !important;
-}
-
 /* no3y Code's workflow carousel (`WorkflowCarousel`, Nov 30 2026). The track and the tab pill
    land together on the iOS sheet curve; while a finger is down both follow it with no
    transition, and a release retargets from wherever they are. Reduced motion just switches
@@ -1866,6 +1840,27 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+}
+/* Square-cornered like the texture's cells, one joined strip, the picked one filled. */
+.game-difficulty { display: flex; }
+.game-difficulty button {
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border-default);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+.game-difficulty button + button { margin-left: -1px; }
+.game-difficulty button:hover { background: var(--color-bg-tint); color: var(--color-text-primary); }
+.game-difficulty button[aria-pressed='true'] {
+  border-color: var(--color-bg-inverse);
+  background: var(--color-bg-inverse);
+  color: var(--color-text-inverse);
 }
 @media (prefers-reduced-motion: reduce) {
   .game-media { transform: none; transition: none; }

@@ -248,6 +248,21 @@ const cinnabars: WorkCard = {
   },
 }
 
+/**
+ * Dither Studio (`DitherStudio.tsx`, Dec 6 2026); no `projects` entry. The card is a square
+ * of the page's first wallpaper, smooth (the user's ask; a dithered close-up read weird).
+ */
+const ditherStudio: WorkCard = {
+  href: '/work/dither-studio',
+  tags: ['Tool building', 'Wallpapers'],
+  title: 'Dither Studio',
+  subtitle: 'A tool I built for making wallpapers',
+  art: {
+    src: '/work/dither-studio/card-violet.jpg',
+    alt: 'Dither Studio: a yellow and pink ribbon bending round violet, seen through fluted glass',
+  },
+}
+
 const nachoBox: WorkCard = {
   href: '/work/nacho-box',
   tags: ['Packaging', 'Print'],
@@ -295,7 +310,7 @@ export type WorkFilter = 'all' | 'fun' | 'career' | 'graphic'
 
 const SECTIONS: { id: Exclude<WorkFilter, 'all'>; label: string; cards: WorkCard[] }[] = [
   { id: 'career', label: 'Case studies', cards: [onboarding, synapse, apply] },
-  { id: 'fun', label: 'Personal projects', cards: [crisp, no3y, statBuilder, thinkingStates, cinnabar, cinnabars] },
+  { id: 'fun', label: 'Personal projects', cards: [crisp, no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio] },
   { id: 'graphic', label: 'Graphic design', cards: [brand, pixelArt, nachoBox, howToPc] },
 ]
 

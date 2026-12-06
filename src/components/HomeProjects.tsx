@@ -314,7 +314,7 @@ const FEATURED_COLUMNS = columns(FEATURED_CARDS, FEATURED_PLACEMENT, featuredTun
 /**
  * Everything else, in `CARDS` order, as small squares, except that the Noey brand
  * card leads and Crisp takes its place (Nov 30 2026): Noey brand, Thinking States,
- * Cinnabar Interface, Cinnabars, Crisp, Pixel art, Nacho Box, How to PC.
+ * Cinnabar Interface, Cinnabars, Dither Studio, Crisp, Pixel art, Nacho Box, How to PC.
  */
 const MORE_CARDS = (() => {
   const cards = CARDS.filter((card) => !FEATURED_HREFS.has(card.href))
@@ -329,6 +329,8 @@ const MORE_CARDS = (() => {
  * subject reads at ~240px. A card missing here crops its art from the centre.
  */
 const SQUARE_TUNES: Record<string, Tune> = {
+  // Drawn for the square.
+  '/work/dither-studio': { shape: '1 / 1', fit: 'cover', ring: ['#a275f5', '#f8e987', '#f976dd'] },
   // The logo and word, a third of the card, on the art's own red.
   '/work/crisp': { shape: '1 / 1', fit: 'inset', bg: '#ff2d57', width: 160, anchor: 'center' },
   // Chips fit the card's width (`ChipShowcase` zooms to its box).
@@ -383,6 +385,7 @@ const RECT_SHAPE = '3 / 1'
 const fitHeight = (aspect: number) => Math.round((aspect / 3) * 1000) / 10
 const EXPORT_FIT = fitHeight(905 / 500)
 const RECT_TUNES: Record<string, Tune> = {
+  '/work/dither-studio': { shape: RECT_SHAPE, fit: 'cover' },
   // The whole 905 / 500 export on its own red.
   '/work/crisp': { shape: RECT_SHAPE, fit: 'inset', bg: '#ff2d57', width: EXPORT_FIT, anchor: 'center' },
   // Drawn live, laid out to the card's box.

@@ -5,7 +5,7 @@ import { CurvedBlocks, CurvedCard, CurvedCopy, CurvedThemed } from './Curved'
 import { radius, space, type } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { COPY_MEASURE, CURVED_INNER, curvedInset } from '../sheetStyle'
-import { KitGlassComposer, KitGlassPetals, KitGlassPicker, KitGlassThreads } from './No3yKitGlass'
+import { KitGlassComposer, KitGlassPicker, KitGlassProjects, KitGlassThreads } from './No3yKitGlass'
 import { KitLiveStory } from './KitLiveStory'
 import { KIT_BORDER, KIT_BREAKOUT, KIT_TILE } from '../kitTile'
 
@@ -73,7 +73,7 @@ const KIT_FILL = '#1d1d1d'
  * out of its tile's 3x Figma export at the bounds Figma placed it
  * (`~/.t3-fork/scratch/no3y-capture/design-system/collage-figma/`: `raw/` the exports,
  * `pieces.json` the bounds, `export.mjs` the cut), so it sits on the tile's own #1d1d1d. Two tiles
- * are live instead (`No3yKitGlass`): the composer and the Petals grid, built from the board's
+ * are live instead (`No3yKitGlass`): the composer and the project rows, built from the board's
  * layers in their Flat Glass state over the Jolly Petal piece the board gives their tiles (`wall`,
  * the part of the piece each tile shows, cropped from the original), so the glass is a real blur.
  * The tile itself is drawn here with the board's values (the kit's `base/background` fill,
@@ -93,7 +93,7 @@ type KitTile = {
   id: string
   w: number
   pieces?: readonly KitPiece[]
-  live?: 'composer' | 'petals' | 'threads' | 'picker'
+  live?: 'composer' | 'projects' | 'threads' | 'picker'
   story?: readonly { name: string; label?: string; panel?: boolean; scale?: number }[]
   wall?: string
   label?: string
@@ -165,7 +165,7 @@ const KIT_ROWS: readonly (readonly KitTile[])[] = [
         },
       ],
     },
-    { id: 'petals', w: 720, live: 'petals', wall: 'wall-petals', label: 'The Petals grid in Flat Glass, live over the wallpaper' },
+    { id: 'projects', w: 720, live: 'projects', wall: 'wall-petals', label: 'The sidebar’s projects in Flat Glass, live over the wallpaper' },
   ],
   // Nov 30 2026: the sprint thread cards (on the sidebar's own fill) and the answered card hooked under its
   // thread; Figma exports at first (`kit-additions-nov30/export.mjs`), live off Storybook the same day.
@@ -204,7 +204,7 @@ function KitImg({ piece }: { piece: KitPiece }) {
 }
 
 /** One tile of the board, in the board's own pixels (set inside a `zoom` on a desktop). */
-/** `scale` draws a live piece larger in its tile: an app piece (the composer, Petals, thread cards, project
+/** `scale` draws a live piece larger in its tile: an app piece (the composer, projects, thread cards, project
     selector) by that much, a Storybook piece up to that much where the tile has room. */
 function KitTileBox({ tile, pad, scale }: { tile: KitTile; pad?: number; scale?: number }) {
   const live = (node: ReactNode) => (scale ? <div style={{ zoom: scale }}>{node}</div> : node)
@@ -231,7 +231,7 @@ function KitTileBox({ tile, pad, scale }: { tile: KitTile; pad?: number; scale?:
       }}
     >
       {tile.live === 'composer' ? live(<KitGlassComposer />) : null}
-      {tile.live === 'petals' ? live(<KitGlassPetals />) : null}
+      {tile.live === 'projects' ? live(<KitGlassProjects />) : null}
       {tile.live === 'threads' ? live(<KitGlassThreads />) : null}
       {tile.live === 'picker' ? live(<KitGlassPicker />) : null}
       {tile.story?.map((piece) => (
@@ -248,8 +248,8 @@ function KitTileBox({ tile, pad, scale }: { tile: KitTile; pad?: number; scale?:
  * On a phone the board is two across, every tile at half scale (`PHONE_KIT_ZOOM`), in this order so
  * the half tiles pair up with no gaps; the wide pieces (`PHONE_KIT_SPAN`) take a whole row.
  */
-const PHONE_KIT_ORDER = ['picker', 'model', 'usage', 'threads', 'composer', 'background', 'pills', 'launchpad', 'sprint', 'hook', 'question', 'subagent', 'petals', 'answered'] as const
-const PHONE_KIT_SPAN = new Set<string>(['composer', 'hook', 'question', 'subagent', 'petals', 'answered'])
+const PHONE_KIT_ORDER = ['picker', 'model', 'usage', 'threads', 'composer', 'background', 'pills', 'launchpad', 'sprint', 'hook', 'question', 'subagent', 'projects', 'answered'] as const
+const PHONE_KIT_SPAN = new Set<string>(['composer', 'hook', 'question', 'subagent', 'projects', 'answered'])
 const PHONE_KIT_ZOOM = 0.5
 const PHONE_KIT_GAP = 8
 
@@ -454,11 +454,11 @@ const AROUND_PIECES: Record<string, { w: number; h: number; live?: boolean }> = 
   sprint: { w: 368, h: 336 },
   answered: { w: 576, h: 102 },
   subagent: { w: 740, h: 296 },
-  petals: { w: 415, h: 187, live: true },
+  projects: { w: 415, h: 187, live: true },
   composer: { w: 632, h: 130, live: true },
 }
 /** The order the packer places them in: what most wants to sit beside the steps goes first. */
-const AROUND_ORDER = ['picker', 'hook', 'model', 'background', 'threads', 'pills', 'usage', 'launchpad', 'question', 'subagent', 'petals', 'sprint', 'answered']
+const AROUND_ORDER = ['picker', 'hook', 'model', 'background', 'threads', 'pills', 'usage', 'launchpad', 'question', 'subagent', 'projects', 'sprint', 'answered']
 /** Pinned at the top of the right side across its width (the user's ask, Nov 30 2026), the right side's
     tiles packed as before and pushed down under it; with no right side, it runs in the row under. */
 const AROUND_TOP_RIGHT = 'composer'
@@ -529,7 +529,7 @@ function packAround(left: number, right: number, target: number) {
  * seamless): from `AROUND_HAND_MIN` wide (a 27" monitor's 2560 is the one tuned), two columns a side
  * with every tile beside the block and none in a row under it. Left: the project selector with the
  * thread hook row beside it, the rest under them; right: the composer across the top, then the
- * question over the launchpad beside the subagent turn over the Petals. Each side has its own zoom
+ * question over the launchpad beside the subagent turn over the projects. Each side has its own zoom
  * (`AROUND_HAND_ZOOM`); the left's never more than keeps the project selector (a live piece, 271 wide)
  * whole in a left column.
  */
@@ -549,7 +549,7 @@ const AROUND_HAND = {
   ],
   right: [
     ['model', 'question'],
-    ['subagent', 'petals', 'answered'],
+    ['subagent', 'projects', 'answered'],
   ],
   /** The right columns' shares. */
   rightWeights: [1, 1],
@@ -593,7 +593,7 @@ const AROUND_LAPTOP = {
   spans: ['question'],
   /** Under the block, in columns: a span that doesn't fit beside the block joins the shortest. The sprint
       cards stand alone in theirs, wide enough to draw a touch larger. */
-  below: [['sprint'], ['subagent', 'answered'], ['pills', 'petals']],
+  below: [['sprint'], ['subagent', 'answered'], ['pills', 'projects']],
   /** Two across draws smaller than this on a narrow right side (1280, about 330 wide): it goes to `packAround`'s one column. */
   minTwoUpZoom: 0.65,
 }
@@ -636,7 +636,7 @@ function laptopAround(left: number, right: number, target: number) {
 /**
  * A 16" screen's collage (the user's ask, Nov 30 2026): a composition from `AROUND_SIXTEEN.min` to the
  * laptop band's top, about a 1630 to 1830 window (1728 the one tuned). Everything sits beside the block on
- * the right, with nothing under it: the launchpad, the background work + dictation tile, the Petals and
+ * the right, with nothing under it: the launchpad, the background work + dictation tile, the projects and
  * the usage menu aren't shown, the hook rows drop to two (`hook-short`) in the launchpad's stead and the
  * sprint cards to two (`sprint-short`), and the answered card goes; the subagent turn runs across the
  * side's foot. The tiles run tighter (`pad`, 20 against the board's 32) and

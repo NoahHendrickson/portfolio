@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react'
 import Button from '../design-system/Button'
 import { color, space } from '../design-system/tokens'
-import { LIVES, startGame, type Game } from '../game/engine'
+import { DIFFICULTIES, loadDifficulty, saveDifficulty, type Difficulty } from '../game/difficulty'
+import { startGame, type Game } from '../game/engine'
 import { buildWorld, DEPTH, MIDDLE, TILE } from '../game/level'
 import { PROGRESS_KEY, setHomeMode } from '../homeMode'
 import { useTexturePaused } from '../hooks/useTexturePaused'
@@ -16,8 +17,8 @@ import LeafMark from './LeafMark'
   The home page as a platformer (Dec 6 2026, an experiment beside the scrolling
   home; `homeMode.ts` picks which): a pixel stick figure starts in the middle
   and runs out to the same sections, over holes and walls and past balls of the
-  home texture that come out of them, the sky and the window's edge. Three
-  lives from one stop to the next; losing them all goes back to the middle,
+  home texture that come out of them, the sky and the window's edge. A set of
+  lives (by difficulty, picked in the middle) from one stop to the next; losing them all goes back to the middle,
   with every stop already found still lit and a click away on the map. A
   project opens through the door at the top of its stop's tower; its links only
   work once you've climbed it.
@@ -94,7 +95,10 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
   const [found, setFound] = useState<ReadonlySet<string>>(() => new Set(start.found))
   const [opened] = useState(() => new Set(start.opened))
   const [zone, setZone] = useState<string | null>(null)
-  const [lives, setLives] = useState(LIVES)
+  const [startRules] = useState(() => DIFFICULTIES[loadDifficulty()])
+  const [difficulty, setDifficulty] = useState(loadDifficulty)
+  const rules = DIFFICULTIES[difficulty]
+  const [lives, setLives] = useState(rules.lives)
   const [down, setDown] = useState(false)
 
   // The world's 4px squares land on whole px, and grow with the window's height.
@@ -106,7 +110,7 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
 
   // A layout effect, like the world's below it, which needs the game to be there.
   useLayoutEffect(() => {
-    const running = startGame(canvas.current!, layer.current!, start.at, {
+    const running = startGame(canvas.current!, layer.current!, start.at, startRules, {
       onZone: (id) => {
         setZone(id)
         if (!id) return
@@ -132,7 +136,7 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
       running.stop()
       game.current = null
     }
-  }, [start])
+  }, [start, startRules])
 
   useLayoutEffect(() => {
     game.current?.setWorld(world, scale)
@@ -184,6 +188,12 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
     }
   }, [])
 
+  const pickDifficulty = (next: Difficulty) => {
+    setDifficulty(next)
+    saveDifficulty(next)
+    game.current?.setRules(DIFFICULTIES[next])
+  }
+
   const goTo = useCallback((id: string) => game.current?.goTo(id), [])
   const names = new Map(stops.map((stop) => [stop.id, stop.label]))
 
@@ -212,7 +222,7 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
               }}
             >
               <Fit room={room}>
-                {stop ? <Stop stop={stop} shown={found.has(stop.id)} locked={!!z.tower && !opened.has(z.id)} width={stopWidth} room={room} /> : <Middle />}
+                {stop ? <Stop stop={stop} shown={found.has(stop.id)} locked={!!z.tower && !opened.has(z.id)} width={stopWidth} room={room} /> : <Middle difficulty={difficulty} onPick={pickDifficulty} />}
               </Fit>
             </section>
           )
@@ -239,8 +249,8 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
       />
 
       <header className="game-hud">
-        <span role="img" aria-label={`${lives} of ${LIVES} lives left`} style={{ display: 'flex', gap: '6px' }}>
-          {Array.from({ length: LIVES }, (_, i) => (
+        <span role="img" aria-label={`${lives} of ${rules.lives} lives left`} style={{ display: 'flex', gap: '6px' }}>
+          {Array.from({ length: rules.lives }, (_, i) => (
             <Heart key={i} full={i < lives} />
           ))}
         </span>
@@ -351,7 +361,7 @@ function Stop({ stop, shown, locked, width, room }: { stop: GameStop; shown: boo
 }
 
 /** Where a run starts: which way is what, and the keys to run. Jumping and climbing are shown out on the way, by a faint figure doing each. */
-function Middle() {
+function Middle({ difficulty, onPick }: { difficulty: Difficulty; onPick: (next: Difficulty) => void }) {
   return (
     <div className="game-middle">
       <LeafMark size={92} />
@@ -368,6 +378,13 @@ function Middle() {
       <p>
         <kbd>A</kbd> <kbd>D</kbd> to run
       </p>
+      <div role="group" aria-label="Difficulty" className="game-difficulty">
+        {(Object.keys(DIFFICULTIES) as Difficulty[]).map((id) => (
+          <button key={id} type="button" aria-pressed={id === difficulty} onClick={() => onPick(id)}>
+            {DIFFICULTIES[id].label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
