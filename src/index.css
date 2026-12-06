@@ -1045,6 +1045,44 @@ html, body {
 .flap-sizer {
   visibility: hidden;
 }
+/* The headline's picture (Dec 6 2026, the photo before "Noah"): a circle a hair over the
+   type size, with a word-ish gap after it, centred on the capitals. */
+.flap-picture-box {
+  display: inline-block;
+  width: 1.04em;
+  margin-right: 0.2em;
+}
+.flap-picture {
+  flex-shrink: 0;
+  width: 1.04em;
+  height: 1.04em;
+  margin-right: 0.2em;
+}
+/* The same picture once the board is at rest and the name is a popover's trigger. Its
+   zero-width space gives it the name's line box, so the two share a baseline. */
+.flap-link-picture {
+  position: relative;
+  flex-shrink: 0;
+  width: 1.04em;
+  margin-right: 0.2em;
+}
+.flap-link-picture > img {
+  position: absolute;
+  top: calc(50% - 0.52em);
+  left: 0;
+  width: 1.04em;
+  max-width: none;
+  height: 1.04em;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.flap-picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .flap-face {
   position: absolute;
   inset: -0.12em -0.08em;
@@ -1092,12 +1130,21 @@ html, body {
   --sh-left-pad: clamp(96px, 8vw, 168px);
   --sh-left-gap: clamp(32px, 2.5vw, 48px);
   --sh-copy-max: 580px;
-  --sh-headline: clamp(32px, 2.2vw, 40px);
+  --sh-headline: clamp(24px, 1.36vw, 28px);
   --sh-line: 19px;
   --sh-body: 17px;
   --sh-label: 15px;
   --sh-float-inset: clamp(32px, 6%, 120px);
   --sh-float-max-h: 72cqh;
+  /* A project's copy: its measure, or what the column leaves it. Hi's runs wider (Dec 6 2026), past
+     the column, and starts in the middle of the page: `--sh-hi-centre` is how far right of the column. */
+  --sh-copy-w: min(var(--sh-copy-max), var(--sh-left-w) - var(--sh-left-pad) - var(--sh-left-gap));
+  --sh-hi-w: clamp(360px, 32.5vw, 600px);
+  --sh-hi-centre: calc((100vw - var(--sh-hi-w)) / 2 - var(--sh-left-pad));
+}
+/* The phone layout (`MOBILE_QUERY`). */
+@media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
+  :root { --sh-hi-w: 100%; }
 }
 @media (min-width: 768px) and (max-width: 1728px) {
   :root {
@@ -1105,7 +1152,7 @@ html, body {
     --sh-left-pad: clamp(80px, 6vw, 104px);
     --sh-left-gap: clamp(24px, 2vw, 40px);
     --sh-copy-max: 460px;
-    --sh-headline: clamp(28px, 2.1vw, 36px);
+    --sh-headline: clamp(20px, 1.46vw, 24px);
     --sh-line: 17px;
     --sh-body: 16px;
     --sh-label: 14px;
@@ -1187,6 +1234,272 @@ html, body {
   .scroll-home-copy > *,
   .scroll-home-copy[data-active] > * { transition: none; }
   .scroll-home-lift > * { transition: none; }
+}
+
+/* The held copy, sliding from the middle of the page to its column as Hi scrolls away (`useIntroSlide`). */
+.scroll-home-held {
+  transform: translateX(calc((1 - var(--slide, 0)) * var(--sh-hi-centre)));
+  will-change: transform;
+}
+
+/* Hi's contact links on the scrolling home (`ContactLabels`): plain labels at the copy's size. */
+.contact-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  text-decoration: none;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.contact-label svg { color: var(--color-text-muted); }
+.contact-label:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+@media (hover: hover) {
+  .contact-label:hover { text-decoration: underline; }
+}
+
+/* About me's right side on the scrolling home (`IntroPager`, Dec 6 2026): a list of text and the
+   pages its rows open, stacked in one cell as tall as the tallest, so Back and the arrows
+   hold still. No card; strength alone (muted, primary) sets the order. Sizes follow the
+   panel's height (`cqh`). */
+.intro-pager {
+  position: relative;
+  display: grid;
+  align-items: center;
+  width: min(100%, clamp(540px, 66cqh, 700px));
+}
+.intro-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transition: opacity 320ms ease 80ms, transform 520ms var(--spring) 80ms;
+}
+.intro-page {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transition: opacity 320ms ease 60ms, transform 480ms var(--spring) 60ms;
+}
+.intro-layer[data-side],
+.intro-page[data-side] {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 140ms ease, transform 140ms ease, visibility 0s 140ms;
+}
+/* An open page's copies go with the reader, not on their own. */
+.intro-reader[data-side] .intro-page { visibility: inherit; }
+.intro-reader[data-side] .intro-page[data-side] { visibility: hidden; }
+.intro-layer[data-side='before'],
+.intro-page[data-side='before'] { transform: translateX(-24px); }
+.intro-layer[data-side='after'],
+.intro-page[data-side='after'] { transform: translateX(24px); }
+
+.intro-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 4.6cqh, 48px);
+}
+.intro-label {
+  margin: 0 0 10px;
+  font-size: calc(var(--sh-label) - 1px);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+}
+/* A row reads as one line of text: the faint dates or number, then the words. */
+.intro-row {
+  display: block;
+  width: 100%;
+  padding: 0.36em 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: clamp(15px, 1.85cqh, 19px);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: opacity 180ms ease;
+}
+.intro-aside {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  opacity: 0.4;
+}
+.intro-go {
+  display: inline-block;
+  margin-left: 0.4em;
+  vertical-align: -0.12em;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 160ms ease, transform 420ms var(--spring);
+}
+.intro-row:focus-visible .intro-go {
+  opacity: 1;
+  transform: none;
+}
+/* Under the pointer a row holds its strength and the rest step back. */
+@media (hover: hover) and (pointer: fine) {
+  .intro-list:has(.intro-row:hover) .intro-row:not(:hover) { opacity: 0.4; }
+  .intro-row:hover .intro-go {
+    opacity: 1;
+    transform: none;
+  }
+}
+.intro-row:focus-visible,
+.intro-back:focus-visible,
+.intro-arrow:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.intro-reader {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: clamp(20px, 3.4cqh, 36px);
+}
+.intro-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: -8px;
+}
+.intro-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin-right: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: calc(var(--sh-label) - 1px);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+.intro-back:hover { color: var(--color-text-primary); }
+.intro-count {
+  margin-right: 8px;
+  font-size: calc(var(--sh-label) - 1px);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.intro-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.intro-arrow:hover { background: var(--color-bg-tint); }
+.intro-arrow[aria-disabled='true'] {
+  background: none;
+  opacity: 0.3;
+  cursor: default;
+}
+.intro-pages { display: grid; }
+.intro-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.intro-title,
+.intro-dates {
+  margin: 0;
+  font-size: clamp(18px, 2.2cqh, 24px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  text-wrap: pretty;
+}
+.intro-dates {
+  font-weight: 400;
+  opacity: 0.4;
+}
+.intro-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 40em;
+  font-size: clamp(14px, 1.65cqh, 17px);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.intro-body p { margin: 0; }
+.intro-body h4 {
+  margin: 0 0 6px;
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.intro-body ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Each line leads with a small orange square, a pixel like the texture's. */
+.intro-body li {
+  position: relative;
+  padding-left: 14px;
+}
+.intro-body li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(0.75em - 2px);
+  width: 4px;
+  height: 4px;
+  background: var(--color-orange);
+}
+.intro-bullets li + li { margin-top: 10px; }
+.intro-note { color: var(--color-text-muted); }
+.intro-result {
+  display: block;
+  font-weight: 500;
+  color: var(--color-orange);
+}
+/* A phone has no panel for `cqh` to read, so its sizes are set. */
+.intro-pager[data-phone] { width: 100%; }
+.intro-pager[data-phone] .intro-list { gap: 32px; }
+.intro-pager[data-phone] .intro-label { margin-bottom: 4px; }
+.intro-pager[data-phone] .intro-row {
+  padding: 10px 0;
+  font-size: 16px;
+}
+.intro-pager[data-phone] .intro-reader { gap: 16px; }
+.intro-pager[data-phone] .intro-title,
+.intro-pager[data-phone] .intro-dates { font-size: 18px; }
+.intro-pager[data-phone] .intro-body { font-size: 15px; }
+@media (prefers-reduced-motion: reduce) {
+  .intro-layer,
+  .intro-page,
+  .intro-go,
+  .intro-layer[data-side],
+  .intro-page[data-side] { transition: none; transform: none; }
 }
 
 /* The scrolling home's dash rail (`SectionRail`): a dash per section down the
@@ -1322,18 +1635,239 @@ html, body {
 @property --sb-2 { syntax: '<color>'; inherits: true; initial-value: #fda57d; }
 @property --sb-3 { syntax: '<color>'; inherits: true; initial-value: #fdd17a; }
 :root.sh-bars::-webkit-scrollbar {
-  width: 14px;
+  /* A 4px thumb, 3 clear of each side (8px until Dec 6 2026). */
+  width: 10px;
   background: var(--color-bg-primary);
 }
 :root.sh-bars::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 999px;
-  background: linear-gradient(var(--sb-1), var(--sb-2), var(--sb-3)) padding-box;
+  /* Faint at rest (Dec 6 2026: full strength read too strong), a step up under the pointer. */
+  background: linear-gradient(
+      color-mix(in srgb, var(--sb-1) 35%, transparent),
+      color-mix(in srgb, var(--sb-2) 35%, transparent),
+      color-mix(in srgb, var(--sb-3) 35%, transparent)
+    )
+    padding-box;
   min-height: 48px;
+}
+:root.sh-bars::-webkit-scrollbar-thumb:hover,
+:root.sh-bars::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(
+      color-mix(in srgb, var(--sb-1) 60%, transparent),
+      color-mix(in srgb, var(--sb-2) 60%, transparent),
+      color-mix(in srgb, var(--sb-3) 60%, transparent)
+    )
+    padding-box;
 }
 /* Firefox has no thumb gradient: the section's first color, solid. */
 @supports not selector(::-webkit-scrollbar) {
   :root.sh-bars {
-    scrollbar-color: var(--sb-1) transparent;
+    scrollbar-color: color-mix(in srgb, var(--sb-1) 35%, transparent) transparent;
+    scrollbar-width: thin;
   }
+}
+
+/* The first visit's question (`ModeChooser`): over the page, under the theme switch and the logo intro. */
+.mode-chooser {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  text-align: center;
+  outline: none;
+}
+.mode-chooser h2 {
+  margin: 40px 0 0;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.mode-chooser p {
+  margin: 12px 0 0;
+  max-width: 400px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.mode-chooser-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+/* The home page as a game (`PlatformGame`): what sits over the canvas, and the stops' reveal. */
+.game-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 24px;
+}
+.game-heart { color: var(--color-border-default); }
+.game-heart[data-full] { color: #f95b1c; }
+/* Towers pass behind these. */
+.game-hud button:not(.game-map-stop),
+.game-map { background: var(--color-bg-primary) !important; }
+/* Each stop is a 28px cell; the marker rides them on `--at` (a stop's index, and the way to the next). */
+.game-map {
+  position: relative;
+  display: flex;
+}
+.game-map::before {
+  content: '';
+  position: absolute;
+  inset: 13px 14px auto;
+  height: 2px;
+  background: var(--color-border-default);
+}
+.game-map-stop {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: default;
+}
+.game-map-stop::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  box-sizing: border-box;
+  border: 2px solid var(--color-text-muted);
+  background: var(--color-bg-primary);
+}
+.game-map-stop[data-open] { cursor: pointer; }
+.game-map-stop[data-open]::before {
+  border-color: var(--color-text-primary);
+  background: var(--color-text-primary);
+}
+.game-map-stop[data-middle]::before { transform: rotate(45deg); }
+.game-map-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--color-bg-inverse);
+  color: var(--color-text-inverse);
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.game-map-stop:hover .game-map-name,
+.game-map-stop:focus-visible .game-map-name { opacity: 1; }
+.game-map-marker {
+  position: absolute;
+  top: -2px;
+  left: 10px;
+  width: 8px;
+  height: 8px;
+  background: #f95b1c;
+  transform: translateX(calc(var(--at, 0) * 28px));
+  pointer-events: none;
+}
+.game-note {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  margin: 0;
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  background: var(--color-bg-inverse);
+  color: var(--color-text-inverse);
+  font-size: 17px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.game-note[data-shown] { opacity: 1; }
+.game-media {
+  opacity: 0;
+  transform: translateY(24px) scale(0.96);
+  transition: opacity 400ms ease 120ms, transform 800ms var(--spring) 120ms;
+}
+.game-media[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+/* A project's links wait until its tower's been climbed; this says so in their place. */
+[data-locked] .pill-go { display: none !important; }
+.game-door-name {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+}
+.game-enter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--sh-body);
+  color: var(--color-text-primary);
+  opacity: 0;
+  transition: opacity 400ms ease 700ms;
+}
+.game-enter[data-shown] { opacity: 1; }
+.game-middle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  text-align: center;
+}
+.game-middle p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 2;
+  color: var(--color-text-secondary);
+}
+.game-middle kbd {
+  display: inline-block;
+  min-width: 24px;
+  box-sizing: border-box;
+  padding: 0 7px;
+  border: 1px solid var(--color-border-default);
+  font: inherit;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--color-text-primary);
+}
+.game-ways {
+  display: flex;
+  justify-content: space-between;
+  gap: clamp(120px, 20vw, 320px);
+  font-size: 22px;
+  font-weight: 500;
+}
+.game-ways span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-media { transform: none; transition: none; }
+  .game-enter { transition: none; }
 }

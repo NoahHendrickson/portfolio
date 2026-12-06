@@ -176,12 +176,17 @@ function ContactRows() {
   )
 }
 
-/** The avatar and the name in the title, opening a larger copy of the photo, a line about me and how to reach me. */
-function NameTag() {
+/**
+ * The avatar and the name in the title, opening a larger copy of the photo, a line about
+ * me and how to reach me. The scrolling home passes its own avatar and name (`children`).
+ */
+export function NameTag({ children, gap }: { children?: ReactNode; gap?: number }) {
   return (
     <Popover
+      gap={gap}
       content={(opened) => (
-        <span style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: `${PREVIEW}px` }}>
+        // The headline's tracking is inherited in px, so the panel sets its own.
+        <span style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: `${PREVIEW}px`, letterSpacing: 0 }}>
           {opened ? (
             <img
               src="/profile.webp"
@@ -218,21 +223,25 @@ function NameTag() {
         </span>
       )}
     >
-      <img
-        src="/profile-avatar.webp"
-        alt=""
-        width={AVATAR}
-        height={AVATAR}
-        decoding="async"
-        style={{
-          width: `${AVATAR}px`,
-          height: `${AVATAR}px`,
-          borderRadius: '50%',
-          objectFit: 'cover',
-          flexShrink: 0,
-        }}
-      />
-      Noah
+      {children ?? (
+        <>
+          <img
+            src="/profile-avatar.webp"
+            alt=""
+            width={AVATAR}
+            height={AVATAR}
+            decoding="async"
+            style={{
+              width: `${AVATAR}px`,
+              height: `${AVATAR}px`,
+              borderRadius: '50%',
+              objectFit: 'cover',
+              flexShrink: 0,
+            }}
+          />
+          Noah
+        </>
+      )}
     </Popover>
   )
 }

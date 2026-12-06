@@ -919,6 +919,7 @@ export const projects: Record<string, Project> = {
         // mirrored Jolly Petal (hero/hero-theme-solo.mjs), in ~/.t3-fork/scratch/no3y-capture/. The
         // newer build words the last launchpad suggestion differently and has no Drafts row. Before:
         // all three off 7f1fe1fc9e on the fluted wallpaper (hero-basic / -glass / -inlet).
+        // All three layers were last retaken Dec 6 2026, off custom 5964cb6039.
         compare: {
           layers: [
             {
@@ -940,14 +941,14 @@ export const projects: Record<string, Project> = {
               label: 'Inlet',
             },
           ],
-          alt: 'The new agent screen in no3y Code on the Jolly Petal background, split three ways: Basic in Darker Neutral on the left, Flat Glass in the middle and Inlet Black on the right, each showing the same new agent screen with the same sprints, coordinator and threads in the sidebar, with dividers to drag between them',
+          alt: 'The new agent screen in no3y Code on the Jolly Petal background, split three ways: Basic in Darker Neutral on the left, Flat Glass in the middle and Inlet Black on the right, each showing the same new agent screen with the same projects and threads in the sidebar, with dividers to drag between them',
           aspect: '16 / 9',
         },
         copy: {
           heading: 'What I wanted',
           body: [
             'As I moved into using LLMs and agentic coding tools more and more for design work, I wanted to design my own. I forked an open source project that I liked functionally, but wanted to make huge improvements to UX and UI-wise.',
-            'First, how I actually work as a designer: I wanted more context at a glance across threads (project, model, worktree), though as models got better I abstracted a lot of that away into sprints. I also have multiple edits in my head at once instead of waiting turn by turn, and sometimes I still want the precision of Figma’s editor.',
+            'First, how I actually work as a designer: I wanted more context at a glance across threads (folder, model, worktree), though as models got better I abstracted a lot of that away into projects. I also have multiple edits in my head at once instead of waiting turn by turn, and sometimes I still want the precision of Figma’s editor.',
             'The other part was the UI and system itself. I wanted to embrace liquid glass with a touch of old-school iOS nostalgia, explore multiple themes and a real component library on the fly with agents, and sweat the everyday micro-UX: usage limits, customizing the sidebar, local dictation, and more.',
           ],
         },
@@ -974,26 +975,26 @@ export const projects: Record<string, Project> = {
         {
           kind: 'feature',
           gap: 80,
-          heading: 'Sprints',
+          heading: 'Projects',
           body: [
-            'Sprints are how I group a chunk of work. I give a sprint the job, and it spins up threads in the right project to get it done. It keeps everything together, instead of one huge list in my sidebar when I’m working on a few things at once.',
+            'Projects are how I group a chunk of work. I give a project the job, and it spins up threads in the right folder to get it done. It keeps everything together, instead of one huge list in my sidebar when I’m working on a few things at once.',
             'They can be short or long-standing. Some are quick, like fixing a few things that broke after a release, and they wrap up in an afternoon. Others stick around, like polishing the iOS app, and I keep coming back to them and adding work over days or weeks.',
-            'I still do a bit of both. For some sprints I let the sprint lead take over and just talk to it. For others I’m still in the individual threads, looking at the screenshots and checking the work.',
-            'I don’t have to wait for one thing to finish before asking for the next. If I think of another fix while it’s working, I just send it, and the sprint starts a second thread beside the first. Everything it started stays listed in the Threads panel, so I can see what’s working and what’s done.',
-            'When a thread needs me, its question shows up right in the sprint’s chat, and I can answer it there without opening the thread. When the work is done, the sprint opens the PR.',
+            'I still do a bit of both. For some projects I let the project lead take over and just talk to it. For others I’m still in the individual threads, looking at the screenshots and checking the work.',
+            'I don’t have to wait for one thing to finish before asking for the next. If I think of another fix while it’s working, I just send it, and the project starts a second thread beside the first. Everything it started stays listed in the Threads panel, so I can see what’s working and what’s done.',
+            'When a thread needs me, its question shows up right in the project’s chat, and I can answer it there without opening the thread. When the work is done, the project opens the PR.',
           ],
           copyWidth: 700,
           stack: true,
           video: {
-            src: '/work/no3y-code/sprint-checkout.mp4',
+            src: '/work/no3y-code/project-drop.mp4',
             // 10-bit HEVC first where it plays (Nov 20 2026): 8-bit H.264 bands the dark glass's gradients.
-            // Since Dec 5 2026 the Dec 5 sprint take (32 s): the same story off the latest custom with its updated
-            // threads panel on the right, the glass with a faint edge glow, on the pink and purple backdrop, captured
-            // with lossless frames so the glow doesn't band (inlet/out/sprint-checkout-dec5-pink/). Named
-            // sprint-checkout so a cached copy of the Nov 29 clip (sprint-drop.mp4, kept in inlet/out/) is skipped.
-            hevc: '/work/no3y-code/sprint-checkout-hevc.mp4',
-            poster: '/work/no3y-code/sprint-checkout-poster.jpg',
-            alt: 'A sprint in no3y Code on the Flat Glass theme: the Checkout fixes sprint finishes in the sidebar and is opened, showing the request to fix checkout UI that broke in the last release and the thread it started to fix the layout, listed in the Threads panel on the right; a second message asks it to fix the promo code field on mobile, and a second thread starts beside the first; the layout thread asks where guest checkout should go, answered Above sign-in; the promo thread finishes, the sprint says it is opening a PR, and #437 turns ready to merge, the window on a pink and purple wallpaper',
+            // Since Dec 6 2026 the project take (inlet/out/project-drop-dec6/): the app renamed sprints to projects
+            // and gave them tiles, so the sprint clip's story (inlet/out/sprint-checkout-dec5-pink/) is told again
+            // in D2 Conflux, with the user's own three projects and tiles in the sidebar, on the same pink and
+            // purple backdrop and glass.
+            hevc: '/work/no3y-code/project-drop-hevc.mp4',
+            poster: '/work/no3y-code/project-drop-poster.jpg',
+            alt: 'A project in no3y Code on the Flat Glass theme: the sidebar lists three projects with their own icon tiles, D2 Conflux, Cinnabar IF and no3y code; D2 Conflux finishes and is opened, showing the request to fix loadout UI that broke in the last release and the thread it started to fix the layout, listed in the Threads panel on the right; a second message asks it to fix the stat sliders on mobile, and a second thread starts beside the first; the layout thread asks where saved loadouts should go, answered Above the items; the sliders thread finishes, the project says it is opening a PR, and #437 turns ready to merge, the window on a pink and purple wallpaper',
             aspect: '16 / 9',
           },
         },

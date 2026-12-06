@@ -60,7 +60,7 @@ import {
   Music,
   NavigationArrow,
   OpenAI,
-  Package04,
+  StructureFolder,
   PanelLeft,
   Pin,
   PinOff,
@@ -1927,12 +1927,12 @@ function ThreadHoverCard({ thread, anchor }: { thread: SidebarThread; anchor: Ti
 // ── The panel ───────────────────────────────────────────────────────────────
 
 /* The app's rows since Nov 2026: Pull requests moved up from the footer, Add a project down to
-   the section headers; since custom 2a1080cf54 (Nov 30 2026) New sprint follows New agent, and Usage
+   the section headers; since custom 2a1080cf54 (Nov 30 2026) New sprint (New project since Dec 6 2026, when the app renamed them) follows New agent, and Usage
    moved down to the footer. The app also draws New petal there; the page has no Petals, so it doesn't. */
 const CHROME_ROWS: { label: string; icon: ReactNode }[] = [
   { label: 'Search', icon: <Search size={16} /> },
   { label: 'New agent', icon: <NavigationArrow size={16} /> },
-  { label: 'New sprint', icon: <Package04 size={16} /> },
+  { label: 'New project', icon: <StructureFolder size={16} /> },
   { label: 'Automations', icon: <Zap size={16} /> },
   { label: 'Pull requests', icon: <GitPullRequest size={16} /> },
 ]

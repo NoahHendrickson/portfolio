@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { glyphPath } from '../brandArt'
+import { PICTURE, withoutPicture } from '../flipPicture'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { FLIP_STYLE } from '../layout'
 import { FACE_GLYPHS, LANDING_SWATCHES, LEAF_GLYPHS, SHAPE_GLYPHS } from '../pixelTexture'
@@ -44,6 +45,13 @@ type Props = {
   style?: CSSProperties
   className?: string
   as?: 'span' | 'h1' | 'h2' | 'p'
+  /** What a `PICTURE` character in `text` draws: it flips in and out like a letter (`.flap-picture`). */
+  picture?: ReactNode
+  /**
+   * Takes over from `picture` on (the picture and the words after it) while the board is at
+   * rest, so they can be a real link or popover; they flip as plain cells. Draw it the same size.
+   */
+  link?: ReactNode
   /** How a change shows: a split-flap flip, the texture covering each letter, or a split-flap flip through texture cells. */
   mode?: FlipMode
 }
@@ -61,11 +69,13 @@ export default function FlipText({ mode = FLIP_STYLE, ...props }: Props) {
 function Line({
   text,
   length,
+  atRest,
+  link,
   renderCell,
   style,
   className,
   as: Tag = 'span',
-}: Omit<Props, 'mode'> & { length: number; renderCell: (i: number) => ReactNode }) {
+}: Omit<Props, 'mode' | 'picture'> & { length: number; atRest: boolean; renderCell: (i: number) => ReactNode }) {
   const target = [...text]
   const groups: { start: number; end: number; space: boolean }[] = []
   let start = 0
@@ -80,11 +90,15 @@ function Line({
     groups.push({ start: target.length, end: length, space: false })
   }
 
+  // Outside the hidden cells, since a screen reader and the keyboard need to reach it.
+  const linkAt = link && atRest ? target.indexOf(PICTURE) : -1
+  const linked = linkAt >= 0
+
   return (
     <Tag className={className} style={style}>
-      <span className="sr-only">{text}</span>
+      <span className="sr-only">{withoutPicture(linked ? target.slice(0, linkAt).join('') : text)}</span>
       <span aria-hidden>
-        {groups.map((group) =>
+        {groups.filter((group) => !linked || group.start < linkAt).map((group) =>
           group.space ? (
             <span key={`s${group.start}`}>
               {renderCell(group.start)}
@@ -97,6 +111,7 @@ function Line({
           ),
         )}
       </span>
+      {linked && link}
     </Tag>
   )
 }
@@ -135,7 +150,7 @@ type Cell = {
 
 /** A cell at rest on `ch`. */
 function settled(ch: string): Cell {
-  return { prev: ch, cur: ch, at: 0, queue: [], next: 0 }
+  return { prev: ch, cur: ch, at: -FLAP_MS, queue: [], next: 0 }
 }
 
 function randomSteps(target: string, textured: boolean) {
@@ -147,12 +162,19 @@ function randomSteps(target: string, textured: boolean) {
   return steps
 }
 
-/** A flap's face drawn: the letter, or the texture cell standing in for one. */
-function face(f: Face) {
+/** A flap's face drawn: the letter, the picture, or the texture cell standing in for one. */
+function drawFace(f: Face, picture: ReactNode) {
+  if (f === PICTURE) return <span className="flap-picture">{picture}</span>
   return typeof f === 'string' ? f : <TextureCover cover={f} />
 }
 
-function FlapBoard({ text, textured = false, ...rest }: Omit<Props, 'mode'> & { textured?: boolean }) {
+/** What holds a cell's width: its letter, or an empty box the picture's size. */
+function Sizer({ ch }: { ch: string }) {
+  // The zero-width space gives the box a baseline, so it sits on the line as a letter does.
+  return ch === PICTURE ? <span className="flap-sizer flap-picture-box">{'\u200b'}</span> : <span className="flap-sizer">{ch}</span>
+}
+
+function FlapBoard({ text, picture, textured = false, ...rest }: Omit<Props, 'mode'> & { textured?: boolean }) {
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   /** The loop's working board, mutated frame to frame; `board` is the copy each render draws. */
   const cells = useRef<Cell[]>([...text].map(settled))
@@ -215,6 +237,7 @@ function FlapBoard({ text, textured = false, ...rest }: Omit<Props, 'mode'> & { 
 
   const { cells: shown, now } = board
   const target = [...text]
+  const face = (f: Face) => drawFace(f, picture)
 
   const renderCell = (i: number) => {
     const cell = shown[i]
@@ -225,14 +248,14 @@ function FlapBoard({ text, textured = false, ...rest }: Omit<Props, 'mode'> & { 
     if (!flipping) {
       return (
         <span key={i} className="flap" data-blank={sizer === ' ' || undefined}>
-          <span className="flap-sizer">{sizer}</span>
+          <Sizer ch={sizer} />
           <span className="flap-face">{face(cell.cur)}</span>
         </span>
       )
     }
     return (
       <span key={i} className="flap" data-blank={sizer === ' ' || undefined}>
-        <span className="flap-sizer">{sizer}</span>
+        <Sizer ch={sizer} />
         <span className="flap-face flap-top">{face(cell.cur)}</span>
         <span className="flap-face flap-bottom">{face(cell.prev)}</span>
         {/* Keyed by the flip's time so each step restarts the fold. */}
@@ -246,7 +269,11 @@ function FlapBoard({ text, textured = false, ...rest }: Omit<Props, 'mode'> & { 
     )
   }
 
-  return <Line text={text} length={shown.length} renderCell={renderCell} {...rest} />
+  const atRest =
+    shown.length === target.length &&
+    shown.every((cell, i) => cell.cur === target[i] && cell.queue.length === 0 && now - cell.at >= FLAP_MS)
+
+  return <Line text={text} length={shown.length} atRest={atRest} renderCell={renderCell} {...rest} />
 }
 
 /* --------------------------------------------------------------- texture */
@@ -338,7 +365,7 @@ function restingOn(ch: string): TCell {
 
 const covered = (cell: TCell, t: number) => t >= cell.start && t < cell.end
 
-function TextureBoard({ text, ...rest }: Omit<Props, 'mode'>) {
+function TextureBoard({ text, picture, ...rest }: Omit<Props, 'mode'>) {
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   /** The loop's working board, mutated frame to frame; `board` is the copy each render draws. */
   const cells = useRef<TCell[]>([...text].map(restingOn))
@@ -419,13 +446,15 @@ function TextureBoard({ text, ...rest }: Omit<Props, 'mode'>) {
     const letter = now < cell.start ? cell.from : cell.to
     return (
       <span key={i} className="flap" data-blank={sizer === ' ' || undefined}>
-        <span className="flap-sizer">{sizer}</span>
-        {under ? <TextureCover cover={cell.cover} /> : <span className="flap-face">{letter}</span>}
+        <Sizer ch={sizer} />
+        {under ? <TextureCover cover={cell.cover} /> : <span className="flap-face">{drawFace(letter, picture)}</span>}
       </span>
     )
   }
 
-  return <Line text={text} length={shown.length} renderCell={renderCell} {...rest} />
+  const atRest = shown.length === target.length && shown.every((cell, i) => cell.to === target[i] && now >= cell.end)
+
+  return <Line text={text} length={shown.length} atRest={atRest} renderCell={renderCell} {...rest} />
 }
 
 /**

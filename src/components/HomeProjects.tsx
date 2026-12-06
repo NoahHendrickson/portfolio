@@ -158,7 +158,7 @@ type Tune = {
 const TUNES: Record<string, Tune> = {
   // In on the sidebar of the page's hero (Nov 30 2026): the window's top-left
   // corner with about the same wallpaper above and beside it, the nav rows,
-  // Sprints, Coordinators and Needs input down the card, cut just above
+  // Projects and the first thread groups down the card, cut just above
   // Working and just short of the composer. The ring is the wallpaper's
   // purple (lifted), orange and yellow.
   '/work/no3y-code': { ring: ['#a46be0', '#f49657', '#e8c147'], shape: '4 / 5', fit: 'cover', focus: '13% 3%', zoom: 1.5 },
@@ -420,7 +420,7 @@ const RECT_TUNES: Record<string, Tune> = {
  * even grid (Nov 30 2026). A card missing here keeps its bento fill in a square box.
  */
 const PHONE_SQUARE_TUNES: Record<string, Partial<Tune>> = {
-  // The sidebar's top: the window's corner, the nav rows and Sprints.
+  // The sidebar's top: the window's corner, the nav rows and Projects.
   '/work/no3y-code': { focus: '13% 3%', zoom: 1.5 },
   // The window's top-left corner on the plum, about 8% of it above and beside the window:
   // the tabs, Meridial and the Projects panel.

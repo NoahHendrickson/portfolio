@@ -152,7 +152,7 @@ const NO3Y_STORY_HERO = {
   src: '/work/no3y-code/hero-flat-solo.webp',
   srcSet:
     '/work/no3y-code/hero-flat-solo-1280.webp 1280w, /work/no3y-code/hero-flat-solo-1920.webp 1920w, /work/no3y-code/hero-flat-solo.webp 2560w, /work/no3y-code/hero-flat-solo-3840.webp 3840w',
-  alt: 'The new agent screen in no3y Code on the Flat Glass theme: the sidebar with three sprints (Loadout page redo, iOS app polish, Export presets), one coordinator (Release bug bash) and the threads grouped by status in compact cards (one needs input, two completed, two working), and the empty glass composer with Choose a project on its project chip, over a card of suggestions to start something new, on the Jolly Petal background, the window standing on the same piece mirrored',
+  alt: 'The new agent screen in no3y Code on the Flat Glass theme: the sidebar with three projects (D2 Conflux, Cinnabar IF, no3y code) and the threads grouped by status in compact cards (one needs input, two completed, two working), and the empty glass composer with Choose a folder on its folder chip, over a card of suggestions to start something new, on the Jolly Petal background, the window standing on the same piece mirrored',
   aspect: '16 / 9',
 }
 

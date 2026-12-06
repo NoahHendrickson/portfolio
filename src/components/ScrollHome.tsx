@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { ArrowRight, ArrowUp, ArrowUpRight } from '@phosphor-icons/react'
 import AppLink from '../AppLink'
-import { resolvePalette, type ButtonVariant } from '../design-system/buttonStyles'
+import { resolveOpacity, resolvePalette, type ButtonVariant } from '../design-system/buttonStyles'
 import { color, control, radius, space, type } from '../design-system/tokens'
 import {
   APPLY_CARD,
@@ -16,15 +16,27 @@ import { SmallProjectGrid } from './HomeProjects'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useInView } from '../hooks/useInView'
 import { useMediaQuery } from '../hooks/useMediaQuery'
-import ContactButtons from './ContactButtons'
-import ContactMenu from './ContactMenu'
+import { useTexturePaused } from '../hooks/useTexturePaused'
+import { CalmButton, ContactLabels } from './ContactButtons'
 import FlipText from './FlipText'
-import { HeroParagraphs } from './Hero'
+import { PICTURE, withoutPicture } from '../flipPicture'
+import { HeroParagraphs, NameTag } from './Hero'
+import IntroPager from './IntroPager'
+import ModeChooser from './ModeChooser'
 import LeafMark from './LeafMark'
 import ThemeToggle from './ThemeToggle'
 import { TextureCanvas } from './PixelTexture'
-import { Lockup } from './brand/BrandArt'
 import { LANDING_SETTINGS } from '../textureSettings'
+import { cellsPath, figure, FIGURE_ROWS } from '../game/art'
+import { setHomeMode, useHomeMode } from '../homeMode'
+import { preloadable } from '../preloadable'
+import type { GameStop } from './PlatformGame'
+
+/** The home page as a platformer, in its own chunk: only a visitor who's asked to play loads it. */
+const PlatformGame = preloadable(() => import('./PlatformGame'))
+const preloadGame = () => void PlatformGame.preload().catch(() => {})
+/** It's played with a keyboard, so a touch screen isn't offered it. */
+const GAME_QUERY = '(hover: hover) and (pointer: fine)'
 
 /*
   The scrolling home page (Dec 4 2026, `HOME_STYLE = 'scroll'`): one page, no
@@ -34,7 +46,9 @@ import { LANDING_SETTINGS } from '../textureSettings'
   the window's full height with its mockup floating in it as a card on its own
   backdrop, on the page's own ground. As a section reaches the middle of the
   window the left side's headline and its two lines flip to that section's
-  like a departures board (`FlipText`), and the body under them cross-fades. The project pages are unchanged: each section
+  like a departures board (`FlipText`), and the body under them cross-fades. Hi's copy starts in the
+  middle of the page and slides to the left column with the scroll (`useIntroSlide`), there before it
+  flips to the first project. The project pages are unchanged: each section
   links to its own.
 
   A phone has no room for a held column, so each section stacks its copy over
@@ -51,19 +65,20 @@ import { LANDING_SETTINGS } from '../textureSettings'
 const LEFT_W = 'var(--sh-left-w)'
 /** Its inset from the window's left edge, clear of the theme switch's 68. */
 const LEFT_PAD = 'var(--sh-left-pad)'
-/** The copy's measure inside it. */
-const COPY_MAX = 'var(--sh-copy-max)'
+/** A project's copy inside it: the measure, or what the column leaves. */
+const COPY_W = 'var(--sh-copy-w)'
+/** Hi's copy, wider (Dec 6 2026, the user's ask): it runs past the column, over Hi's own empty side. */
+const HI_W = 'var(--sh-hi-w)'
 
 /**
  * How much of Hi's copy the scrolling home shows (Dec 4 2026): `short` is one
  * sentence of it; `some` (the default since the user wanted more of it back)
  * is the first paragraph, on how I work, and the third, on gaming and the tool
- * I built, with their project popovers; `full` is all three with the contact
- * pills, as the tabbed home has them.
+ * I built, with their project popovers; `full` is all three, as the tabbed home
+ * has them. The contact labels sit under each (Dec 6 2026), in place of a Contact
+ * menu at the top.
  */
 const HI_COPY = 'some' as 'short' | 'some' | 'full'
-/** The left column's own right gutter, before the mockups start. */
-const LEFT_GAP = 'var(--sh-left-gap)'
 
 const HEADLINE: CSSProperties = {
   margin: 0,
@@ -90,62 +105,68 @@ const BODY: CSSProperties = {
   color: color.text.secondary,
 }
 
-/** A project's own color for its section's button: the fill, its hover step, and the label on it. */
-type Accent = { fill: string; hover: string; ink: string }
-
-/**
- * Each project's button color, the accent its own page puts on Contact (Meridial's magenta
- * on both of its studies, D2 Conflux's gold with dark ink, Synapse's pink). no3y Code's
- * page keeps the site's orange, so its purple is read off the home backdrop's own purple
- * (#a174f3), taken a step deeper so white reads on it.
- */
-const ACCENTS = {
-  no3y: { fill: '#8b5cf0', hover: '#7a4bdf', ink: '#ffffff' },
-  meridial: { fill: '#cb52b9', hover: '#b5449f', ink: '#ffffff' },
-  d2: { fill: '#f6de62', hover: '#ebd047', ink: '#0f0e0e' },
-  synapse: { fill: '#c03fb4', hover: '#a3339a', ink: '#ffffff' },
-} satisfies Record<string, Accent>
-
 type Section = {
   id: string
   /** Its name in the dash rail's popover. */
   label: string
   /** The dash rail popover's picture (16:9, cropped to fill). */
   thumb: { src: string; position?: string }
+  /** `PICTURE` in it draws the photo (`PHOTO`). */
   headline: string
   /** Under the headline: the first on the primary ink, the second muted. */
   lines: [string, string]
   body: ReactNode
   /** What fills the right side. */
   media: ReactNode
+  /** A phone's own version of it, laid out in the page rather than in a square panel; null shows none. */
+  phoneMedia?: ReactNode
   /** The right side is the grid of smaller projects (`SmallProjectGrid`) rather than one mockup. */
   grid?: boolean
   /** Its project page, if it has one. */
   href?: string
 }
 
+/** The photo before my name in Hi's headline (Dec 6 2026), as the tabbed home has it. */
+const PHOTO = <img src="/profile-avatar.webp" alt="" width={96} height={128} />
+/** The photo and name at rest: underlined, opening the photo, a line about me and how to reach me. */
+const NAME = (
+  <NameTag gap={0}>
+    <span className="flap-link-picture">
+      {'\u200b'}
+      {PHOTO}
+    </span>
+    Noah
+  </NameTag>
+)
+
 const SECTIONS: Section[] = [
   {
     id: 'hi',
     label: 'Hi',
     thumb: { src: '/profile.webp', position: '50% 30%' },
-    headline: 'Hi, I’m Noah',
+    headline: `Hi, I’m ${PICTURE}Noah`,
     lines: ['Product Designer &', 'Design Engineer x Builder x Diva'],
-    body:
-      HI_COPY === 'full' ? (
-        <>
-          <HeroParagraphs maxWidth={COPY_MAX} fontSize="var(--sh-body)" color={color.text.secondary} />
-          <ContactButtons calm={false} />
-        </>
-      ) : HI_COPY === 'some' ? (
-        <HeroParagraphs maxWidth={COPY_MAX} include={[0, 2]} fontSize="var(--sh-body)" color={color.text.secondary} />
-      ) : (
-        <p style={BODY}>
-          I have multiple years of experience using data, UX research, and empathy to solve business
-          problems with product design.
-        </p>
-      ),
-    media: <IntroMedia />,
+    body: (
+      <>
+        {HI_COPY === 'short' ? (
+          <p style={BODY}>
+            I have multiple years of experience using data, UX research, and empathy to solve business
+            problems with product design.
+          </p>
+        ) : (
+          <HeroParagraphs
+            maxWidth={HI_W}
+            include={HI_COPY === 'some' ? [0, 2] : undefined}
+            fontSize="var(--sh-body)"
+            color={color.text.secondary}
+          />
+        )}
+        <ContactLabels fontSize="var(--sh-body)" />
+        <HiButtons />
+      </>
+    ),
+    media: null,
+    phoneMedia: null,
   },
   {
     id: 'no3y-code',
@@ -166,7 +187,7 @@ const SECTIONS: Section[] = [
         </p>
         <Tags items={['Design systems', 'Dev tooling', 'Design tooling']} />
         <Actions>
-          <PillLink href={NO3Y_CARD.href} label="View project" variant="primary" accent={ACCENTS.no3y} />
+          <PillLink href={NO3Y_CARD.href} label="View project" variant="secondary" />
         </Actions>
       </>
     ),
@@ -192,11 +213,13 @@ const SECTIONS: Section[] = [
         </ul>
         <Tags items={ONBOARDING_CARD.tags ?? []} />
         <Actions>
-          <PillLink href={ONBOARDING_CARD.href} label="View case study" variant="primary" accent={ACCENTS.meridial} />
+          <PillLink href={ONBOARDING_CARD.href} label="View case study" variant="secondary" />
         </Actions>
       </>
     ),
-    media: <CardMedia card={ONBOARDING_CARD} ground="#aa6aa4" />,
+    media: (
+      <StudyMedia folder="/work/invisible/onboarding" size={[1620, 1040]} ground="#aa6aa4" alt={ONBOARDING_CARD.art.alt} />
+    ),
     href: ONBOARDING_CARD.href,
   },
   {
@@ -214,7 +237,7 @@ const SECTIONS: Section[] = [
         </p>
         <Tags items={STAT_BUILDER_CARD.tags ?? []} />
         <Actions>
-          <PillLink href={STAT_BUILDER_CARD.href} label="View project" variant="primary" accent={ACCENTS.d2} />
+          <PillLink href={STAT_BUILDER_CARD.href} label="View project" variant="secondary" />
           {STAT_BUILDER_CARD.extra?.href && <PillLink href={STAT_BUILDER_CARD.extra.href} label={STAT_BUILDER_CARD.extra.label} />}
         </Actions>
       </>
@@ -238,11 +261,13 @@ const SECTIONS: Section[] = [
         </p>
         <Tags items={APPLY_CARD.tags ?? []} />
         <Actions>
-          <PillLink href={APPLY_CARD.href} label="View case study" variant="primary" accent={ACCENTS.meridial} />
+          <PillLink href={APPLY_CARD.href} label="View case study" variant="secondary" />
         </Actions>
       </>
     ),
-    media: <CardMedia card={APPLY_CARD} ground="#d3efff" />,
+    media: (
+      <StudyMedia folder="/work/invisible/apply" size={[2446, 1570]} ground="#d3efff" alt={APPLY_CARD.art.alt} />
+    ),
     href: APPLY_CARD.href,
   },
   {
@@ -261,11 +286,20 @@ const SECTIONS: Section[] = [
         </p>
         <Tags items={SYNAPSE_CARD.tags ?? []} />
         <Actions>
-          <PillLink href={SYNAPSE_CARD.href} label="View case study" variant="primary" accent={ACCENTS.synapse} />
+          <PillLink href={SYNAPSE_CARD.href} label="View case study" variant="secondary" />
         </Actions>
       </>
     ),
-    media: <CardMedia card={SYNAPSE_CARD} ground="#7a4f9e" />,
+    media: (
+      <StudyMedia
+        folder="/work/invisible/synapse"
+        size={[2288, 1400]}
+        // The card export's own plate, sampled off it.
+        ground="linear-gradient(to top right, #3f3148, #483356 35%, #57396b)"
+        alt={SYNAPSE_CARD.art.alt}
+        bar
+      />
+    ),
     href: SYNAPSE_CARD.href,
   },
   {
@@ -287,9 +321,19 @@ const SECTIONS: Section[] = [
     media: null,
     grid: true,
   },
+  {
+    id: 'about',
+    label: 'About me',
+    thumb: { src: '/profile.webp', position: '50% 30%' },
+    headline: 'About me',
+    lines: ['Where I’ve been', 'How I design'],
+    body: <ContactLabels fontSize="var(--sh-body)" />,
+    media: <AboutMedia />,
+    phoneMedia: <IntroPager phone />,
+  },
 ]
 
-/** The projects the last section's grid shows: everything that isn't one of the sections above. */
+/** The projects the smaller projects' grid shows: everything that isn't one of the sections above. */
 const SECTION_HREFS = new Set(SECTIONS.map((s) => s.href).filter(Boolean))
 const SMALL_CARDS = WORK_FILTERS[0].cards.filter((card) => !SECTION_HREFS.has(card.href))
 
@@ -325,32 +369,84 @@ function Tags({ items }: { items: string[] }) {
   )
 }
 
+/** Under Hi's contact labels: pause the texture, or play the site as a game. The game has its own up top. */
+function HiButtons() {
+  const mode = useHomeMode()
+  const isMobile = useIsMobile()
+  const canPlay = useMediaQuery(GAME_QUERY) && !isMobile
+  if (mode === 'game' && canPlay) return null
+  return (
+    <Actions>
+      <CalmButton />
+      {canPlay && <PlayButton />}
+    </Actions>
+  )
+}
+
+const PLAYER = cellsPath(figure('jump').ink)
+
+/** Into the game, on the calm button's square-cornered outline, led by the stick figure. */
+function PlayButton() {
+  const [hovered, setHovered] = useState(false)
+  const state = hovered ? 'hover' : 'default'
+  const palette = resolvePalette('ghost', state)
+  return (
+    <button
+      type="button"
+      onClick={() => setHomeMode('game')}
+      onMouseEnter={() => {
+        setHovered(true)
+        preloadGame()
+      }}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={preloadGame}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: space.sm,
+        height: control.md,
+        boxSizing: 'border-box',
+        padding: `0 ${space.lg} 0 ${space.md}`,
+        borderRadius: 0,
+        border: `1px solid ${palette.borderColor}`,
+        background: palette.background,
+        color: palette.color,
+        opacity: resolveOpacity('ghost', state),
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+        ...type['label-l'],
+        transition: 'background 150ms ease, border-color 150ms ease',
+      }}
+    >
+      <svg aria-hidden width={13} height={FIGURE_ROWS} viewBox={`-6 0 13 ${FIGURE_ROWS}`} shapeRendering="crispEdges">
+        <path d={PLAYER} fill="currentColor" />
+      </svg>
+      Play the game
+    </button>
+  )
+}
+
 function Actions({ children }: { children: ReactNode }) {
   return <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>{children}</div>
 }
 
 /**
- * A link on the system's pill: `primary` for a section's one way into its
- * project, ghost for the rest. Hand-built because `Button` renders a
+ * A link on the system's pill: `secondary` (black, cream in dark mode) for a
+ * section's one way into its project, ghost for the rest. Hand-built because `Button` renders a
  * `<button>`; an in-app href routes through `AppLink`, anything else opens a tab.
  */
 function PillLink({
   href,
   label,
   variant = 'ghost',
-  accent,
 }: {
   href: string
   label: string
   variant?: ButtonVariant
-  /** Fills the pill in its project's own color in place of the system's palette. */
-  accent?: Accent
 }) {
   const [hovered, setHovered] = useState(false)
-  const system = resolvePalette(variant, hovered ? 'hover' : 'default')
-  const palette = accent
-    ? { background: hovered ? accent.hover : accent.fill, borderColor: hovered ? accent.hover : accent.fill, color: accent.ink }
-    : system
+  const state = hovered ? 'hover' : 'default'
+  const palette = resolvePalette(variant, state)
   const internal = href.startsWith('/')
   const style: CSSProperties = {
     display: 'inline-flex',
@@ -364,11 +460,12 @@ function PillLink({
     border: `1px solid ${palette.borderColor}`,
     background: palette.background,
     color: palette.color,
+    opacity: resolveOpacity(variant, state),
     ...type['label-l'],
     fontSize: 'var(--sh-label)',
     textDecoration: 'none',
     whiteSpace: 'nowrap',
-    transition: 'background 150ms ease, border-color 150ms ease',
+    transition: 'background 150ms ease, border-color 150ms ease, opacity 150ms ease',
   }
   const hover = { onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false) }
   // An in-app link grows an arrow on hover or focus, sliding in from the label, so it reads as a way in.
@@ -448,34 +545,59 @@ function FloatCard({ ratio, ground, children }: { ratio: number; ground: string;
   )
 }
 
+/** Scrolled further than this (px), the page has left Hi's rest and the texture goes. */
+const TEXTURE_OFF_AT = 4
+
+const subscribeToScroll = (listener: () => void) => {
+  window.addEventListener('scroll', listener, { passive: true })
+  return () => window.removeEventListener('scroll', listener)
+}
+
 /**
- * Hi's mockup (Dec 4 2026, in place of the polaroid): the intro's lockup, the
- * four-leaf mark and "no3y", over the home texture's follow blob, which chases
- * the pointer round the card and presses up against the lockup rather than
- * running under it (`avoid`). The texture is the Landing preset on the page's
- * own ground. It never reads the stored pause, since this page has no button
- * to play it again.
+ * Hi's texture (Dec 6 2026): a blob of it comes from the pointer, anywhere on the
+ * first screen, keeping off the copy, the rail and the switches
+ * (`[data-texture-avoid]`). It replaced a wavy strip down the window's right edge.
+ * Any scroll scatters it, whatever the "I'm overstimulated" button says, and it
+ * grows back at the very top unless that button has paused it. A layer of its own,
+ * fixed under the page, so it isn't carried off with the section as it scatters.
  */
-function IntroMedia() {
+function IntroTexture({ still }: { still: boolean }) {
+  const calm = useTexturePaused()
+  const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > TEXTURE_OFF_AT)
   return (
-    <FloatCard ratio={4 / 5} ground={color.bg.primary}>
+    <div aria-hidden style={{ visibility: still && scrolled ? 'hidden' : undefined }}>
       <TextureCanvas
         {...LANDING_SETTINGS}
-        mirror
-        fill
+        // Reduced motion holds the blob still with no loop to scatter it and no button, so it's hidden instead.
+        paused={!still && (calm || scrolled)}
         follow
-        avoid="[data-hi-lockup]"
-        label="A blob of pixel faces, leaves and shapes that follows the pointer, round the no3y logo"
-        wrapStyle={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+        avoid="[data-texture-avoid]"
+        fill
+        label="A blob of pixel faces, leaves and shapes that follows the pointer"
+        wrapStyle={{ position: 'fixed', inset: 0, height: '100vh', pointerEvents: 'none' }}
       />
-      <div style={{ ...CENTRE, pointerEvents: 'none' }}>
-        <div data-hi-lockup data-texture-avoid="self" style={{ color: color.text.primary }}>
-          <Lockup square={4} />
-        </div>
-      </div>
-    </FloatCard>
+    </div>
   )
 }
+
+/** The last section's right side: Where I've been and How I design, as a list that pages. */
+function AboutMedia() {
+  return (
+    <div className="scroll-home-lift" style={{ ...CENTRE, padding: `0 ${FLOAT_INSET}` }}>
+      <IntroPager />
+    </div>
+  )
+}
+
+/*
+  Every mockup is one size (Dec 6 2026, the user's ask), no3y Code's: a card of
+  `CARD_RATIO`, its gradient's own 2000 × 1293, with a window `WINDOW_SHARE` of
+  its width centred on it, whole, in the no3y window's shape and corner. The
+  Meridial and Synapse cards were their 1810 × 1000 exports until then, windows
+  running off the foot, and D2 Conflux's card and window were larger.
+*/
+const CARD_RATIO = 2000 / 1293
+const WINDOW_SHARE = '76%'
 
 /*
   The Flat Glass window alone, `hero-flat-window.webp` (1976 × 1283, on
@@ -486,6 +608,93 @@ function IntroMedia() {
 */
 const NO3Y_WINDOW = { x: 18, y: 19, w: 1940, h: 1245, imageW: 1976, imageH: 1283, corner: 24 }
 
+/** A mockup's window, the same box on every card; `children` fill it and `cqw` inside is a share of its width. */
+function MockWindow({ background, children }: { background?: string; children: ReactNode }) {
+  const { w, h, corner } = NO3Y_WINDOW
+  return (
+    <div style={CENTRE}>
+      <div
+        style={{
+          position: 'relative',
+          width: WINDOW_SHARE,
+          aspectRatio: `${w} / ${h}`,
+          containerType: 'inline-size',
+          overflow: 'hidden',
+          borderRadius: `${(corner / w) * 100}% / ${(corner / h) * 100}%`,
+          background,
+          // A macOS window's dark outer hairline, then its drop.
+          boxShadow: '0 0 0 1px rgb(0 0 0 / 0.3), 0 24px 60px rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.2)',
+        }}
+      >
+        {children}
+        {/* And its light inner edge, drawn over the capture (an inset shadow on the
+            wrapper would sit under the image). */}
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute',
+            inset: 0,
+            borderRadius: 'inherit',
+            boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.16)',
+            pointerEvents: 'none',
+          }}
+        />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * A slim dark window bar with its lights and, where the app has one, its
+ * address. `height` is in px of a window `of` px wide, so it scales with it.
+ */
+function WindowBar({ height, of, label }: { height: number; of: number; label?: string }) {
+  const unit = (px: number) => `${(px / of) * 100}cqw`
+  // The lights and the pill are drawn for a 36 bar.
+  const part = (px: number) => unit((px * height) / 36)
+  return (
+    <div
+      aria-hidden
+      style={{
+        height: unit(height),
+        display: 'flex',
+        alignItems: 'center',
+        gap: part(8),
+        padding: `0 ${part(14)}`,
+        boxSizing: 'border-box',
+      }}
+    >
+      {['#ff5f57', '#febc2e', '#28c840'].map((c) => (
+        <span key={c} style={{ width: part(11), height: part(11), borderRadius: '50%', background: c }} />
+      ))}
+      {label && (
+        <>
+          <span
+            style={{
+              margin: '0 auto',
+              width: part(420),
+              height: part(22),
+              borderRadius: part(6),
+              background: 'rgb(255 255 255 / 0.07)',
+              color: 'rgb(255 255 255 / 0.6)',
+              fontSize: part(12),
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {label}
+          </span>
+          {/* Balances the lights, so the address sits centred. */}
+          <span style={{ width: part(49) }} />
+        </>
+      )}
+    </div>
+  )
+}
+
+const WINDOW_SIZES = '(max-width: 900px) 70vw, 42vw'
+
 /**
  * no3y Code's mockup: the page's hero window on the fluted pink, yellow and
  * purple gradient the user picked for the home page (Dec 4 2026,
@@ -493,9 +702,8 @@ const NO3Y_WINDOW = { x: 18, y: 19, w: 1940, h: 1245, imageW: 1976, imageH: 1283
  */
 function No3yMedia() {
   const win = NO3Y_WINDOW
-  // The backdrop at its own 2000 × 1293, uncropped, so the window has room above and below.
   return (
-    <FloatCard ratio={2000 / 1293} ground="#5a2a55">
+    <FloatCard ratio={CARD_RATIO} ground="#5a2a55">
       <img
         src="/work/no3y-code/home-backdrop.webp"
         srcSet="/work/no3y-code/home-backdrop-1200.webp 1200w, /work/no3y-code/home-backdrop.webp 2000w"
@@ -507,58 +715,27 @@ function No3yMedia() {
         decoding="async"
         style={COVER}
       />
-      <div style={CENTRE}>
-        <div
+      <MockWindow>
+        <img
+          src="/work/no3y-code/hero-flat-window.webp"
+          alt={NO3Y_CARD.art.alt}
+          width={win.imageW}
+          height={win.imageH}
+          loading="lazy"
+          decoding="async"
           style={{
-            position: 'relative',
-            width: '76%',
-            aspectRatio: `${win.w} / ${win.h}`,
-            overflow: 'hidden',
-            borderRadius: `${(win.corner / win.w) * 100}% / ${(win.corner / win.h) * 100}%`,
-            // A macOS window's dark outer hairline, then its drop.
-            boxShadow: '0 0 0 1px rgb(0 0 0 / 0.3), 0 24px 60px rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.2)',
+            position: 'absolute',
+            left: `${(-win.x / win.w) * 100}%`,
+            top: `${(-win.y / win.h) * 100}%`,
+            width: `${(win.imageW / win.w) * 100}%`,
+            height: `${(win.imageH / win.h) * 100}%`,
+            maxWidth: 'none',
           }}
-        >
-          <img
-            src="/work/no3y-code/hero-flat-window.webp"
-            alt={NO3Y_CARD.art.alt}
-            width={win.imageW}
-            height={win.imageH}
-            loading="lazy"
-            decoding="async"
-            style={{
-              position: 'absolute',
-              left: `${(-win.x / win.w) * 100}%`,
-              top: `${(-win.y / win.h) * 100}%`,
-              width: `${(win.imageW / win.w) * 100}%`,
-              height: `${(win.imageH / win.h) * 100}%`,
-              maxWidth: 'none',
-            }}
-          />
-          {/* And its light inner edge, drawn over the capture (an inset shadow on the
-              wrapper would sit under the image). */}
-          <div
-            aria-hidden
-            style={{
-              position: 'absolute',
-              inset: 0,
-              borderRadius: 'inherit',
-              boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.16)',
-              pointerEvents: 'none',
-            }}
-          />
-        </div>
-      </div>
+        />
+      </MockWindow>
     </FloatCard>
   )
 }
-
-/** The D2 Conflux capture's size: the app at 1600 × 1000, shot at 2x. */
-const D2_SHOT = { w: 1600, h: 1000 }
-/** How much of its height the window shows: the foot (the masterwork total) is cut off. */
-const D2_VIEW_H = 920
-/** Its browser bar's height, in the capture's CSS px. */
-const D2_BAR = 36
 
 /**
  * D2 Conflux as the whole app (Dec 5 2026): the stat optimizer captured off the real
@@ -568,109 +745,55 @@ const D2_BAR = 36
  * their stats and masterwork, plus a second pair of gloves so two builds qualify), the
  * Collective Power set bonus required, Grenade 90, Super 150, Class 30 and Weapons 180
  * targets and three major mods, the second build open, and the user's emblems (Prismatic
- * Inferno, Timeline's Blade), in a slim dark browser window on the D2 yellow, its foot
- * cropped off.
- * The window is laid out in `cqw` so its bar scales with it.
+ * Inferno, Timeline's Blade), in a slim dark browser window on the D2 yellow. The capture
+ * is 1600 × 1066 at 2x and the window cuts its foot off (the sidebar's account row).
  */
 function D2Media() {
-  const total = D2_VIEW_H + D2_BAR
-  const unit = (px: number) => `${(px / D2_SHOT.w) * 100}cqw`
-  // Taller than the other cards' backdrop, with the window larger on it (Dec 5 2026).
   return (
-    <FloatCard ratio={1.42} ground="radial-gradient(120% 100% at 25% 15%, #ffe68c, #fed65a 55%, #f0bb36)">
-      <div style={CENTRE}>
-        <div
-          style={{
-            position: 'relative',
-            width: '86%',
-            aspectRatio: `${D2_SHOT.w} / ${total}`,
-            containerType: 'inline-size',
-            overflow: 'hidden',
-            borderRadius: `${(12 / D2_SHOT.w) * 100}% / ${(12 / total) * 100}%`,
-            background: '#20242b',
-            boxShadow: '0 0 0 1px rgb(0 0 0 / 0.3), 0 24px 60px rgb(80 50 0 / 0.3), 0 6px 18px rgb(80 50 0 / 0.18)',
-          }}
-        >
-          <div
-            aria-hidden
-            style={{
-              height: unit(D2_BAR),
-              display: 'flex',
-              alignItems: 'center',
-              gap: unit(8),
-              padding: `0 ${unit(14)}`,
-              boxSizing: 'border-box',
-            }}
-          >
-            {['#ff5f57', '#febc2e', '#28c840'].map((c) => (
-              <span key={c} style={{ width: unit(11), height: unit(11), borderRadius: '50%', background: c }} />
-            ))}
-            <span
-              style={{
-                margin: '0 auto',
-                width: unit(420),
-                height: unit(22),
-                borderRadius: unit(6),
-                background: 'rgb(255 255 255 / 0.07)',
-                color: 'rgb(255 255 255 / 0.6)',
-                fontSize: unit(12),
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              d2conflux.com
-            </span>
-            {/* Balances the lights, so the address sits centred. */}
-            <span style={{ width: unit(49) }} />
-          </div>
-          <img
-            src="/work/stat-builder/home-optimizer.webp"
-            srcSet="/work/stat-builder/home-optimizer-1600.webp 1600w, /work/stat-builder/home-optimizer.webp 3200w"
-            sizes="(max-width: 900px) 90vw, 50vw"
-            alt="D2 Conflux's stat optimizer on a Warlock: Grenade 90, Super 150, Class 30 and Weapons 180 targets, three major mods, Mataiodoxía and the Hezen Lords set required, and the second of two builds opened: Mataiodoxía with four Hezen Lords pieces, their stats, mods, tuning and the masterwork left to finish"
-            width={3200}
-            height={2000}
-            loading="lazy"
-            decoding="async"
-            style={{ display: 'block', width: '100%', height: 'auto' }}
-          />
-          <div
-            aria-hidden
-            style={{
-              position: 'absolute',
-              inset: 0,
-              borderRadius: 'inherit',
-              boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.12)',
-              pointerEvents: 'none',
-            }}
-          />
-        </div>
-      </div>
+    <FloatCard ratio={CARD_RATIO} ground="radial-gradient(120% 100% at 25% 15%, #ffe68c, #fed65a 55%, #f0bb36)">
+      <MockWindow background="#20242b">
+        <WindowBar height={36} of={1600} label="d2conflux.com" />
+        <img
+          src="/work/stat-builder/home-optimizer.webp"
+          srcSet="/work/stat-builder/home-optimizer-1600.webp 1600w, /work/stat-builder/home-optimizer.webp 3200w"
+          sizes={WINDOW_SIZES}
+          alt="D2 Conflux's stat optimizer on a Warlock: Grenade 90, Super 150, Class 30 and Weapons 180 targets, three major mods, Mataiodoxía and the Hezen Lords set required, and the second of two builds opened: Mataiodoxía with four Hezen Lords pieces, their stats, mods, tuning and the masterwork left to finish"
+          width={3200}
+          height={2132}
+          loading="lazy"
+          decoding="async"
+          style={{ display: 'block', width: '100%', height: 'auto' }}
+        />
+      </MockWindow>
     </FloatCard>
   )
 }
 
 /**
- * A project's card art floating on its own ground: the whole 1810 × 1000
- * export (not the zoomed crop the bento shows), its window running off the
- * card's foot.
+ * An Invisible study's window on its own color: `<folder>/home-window.webp`
+ * (with a 1300 cut), baked to the shared window box by
+ * `~/.t3-fork/scratch/home-mockups-dec6/bake.mjs`. Both Meridial ones carry
+ * their browser bar in the picture; Synapse's task window (Figma `293:18293`
+ * at 4x) is shorter than the box, and `bar` makes up the difference.
  */
-function CardMedia({ card, ground }: { card: WorkCard; ground: string }) {
-  const art = card.art.whole ?? card.art
+function StudyMedia({ folder, size, ground, alt, bar }: { folder: string; size: [number, number]; ground: string; alt: string; bar?: boolean }) {
+  const [w, h] = size
   return (
-    <FloatCard ratio={1810 / 1000} ground={ground}>
-      <img
-        src={art.src}
-        srcSet={art.srcSet}
-        sizes="(max-width: 900px) 90vw, 55vw"
-        alt={card.art.alt}
-        width={1810}
-        height={1000}
-        loading="lazy"
-        decoding="async"
-        style={COVER}
-      />
+    <FloatCard ratio={CARD_RATIO} ground={ground}>
+      <MockWindow background={bar ? '#202327' : '#fff'}>
+        {bar && <WindowBar height={w * (NO3Y_WINDOW.h / NO3Y_WINDOW.w) - h} of={w} />}
+        <img
+          src={`${folder}/home-window.webp`}
+          srcSet={`${folder}/home-window-1300.webp 1300w, ${folder}/home-window.webp ${w}w`}
+          sizes={WINDOW_SIZES}
+          alt={alt}
+          width={w}
+          height={h}
+          loading="lazy"
+          decoding="async"
+          style={{ display: 'block', width: '100%', height: 'auto' }}
+        />
+      </MockWindow>
     </FloatCard>
   )
 }
@@ -778,6 +901,43 @@ function useActiveSection(ids: string[], enabled: boolean) {
 const SECTION_IDS = SECTIONS.map((section) => section.id)
 
 /**
+ * How far down the first screen the scroll has Hi's copy over on the left, as a
+ * share of the window's height: before the first project's card, coming up from
+ * the foot, reaches it, and before the headline flips (at half).
+ */
+const SLIDE_OVER = 0.36
+
+/** Slides the held copy from the middle of the page to the left with the scroll (`--slide`, 0 to 1; `.scroll-home-held`). */
+function useIntroSlide(still: boolean) {
+  const held = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    let frame = 0
+    let written = ''
+    const read = () => {
+      frame = 0
+      const t = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * SLIDE_OVER)))
+      // Under reduced motion it changes sides once, with no slide.
+      const slide = (still ? Math.round(t) : t * t * (3 - 2 * t)).toFixed(4)
+      if (slide === written) return
+      written = slide
+      held.current?.style.setProperty('--slide', slide)
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(read)
+    }
+    read()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [still])
+  return held
+}
+
+/**
  * The window's scrollbar takes the colors of the section on screen (Dec 5 2026):
  * a top-to-bottom gradient on its thumb, sampled off each mockup's backdrop
  * (no3y Code's gradient wallpaper, Meridial's magenta and blue, D2's yellow,
@@ -792,6 +952,7 @@ const SCROLLBAR_COLORS: Record<string, [string, string, string]> = {
   'meridial-apply': ['#7cc8f6', '#b9e3fd', '#cb52b9'],
   synapse: ['#c03fb4', '#9a5bc0', '#7a4f9e'],
   more: ['#f95b1c', '#fc82af', '#a174f3'],
+  about: ['#26b846', '#fcb01a', '#44aaf8'],
 }
 
 /** Colors the window's scrollbar for the active section while the desktop home is up. */
@@ -812,7 +973,7 @@ function useSectionScrollbar(active: number) {
 }
 
 /** Everything the held headline and lines can show, so each `Reserve` holds the tallest. */
-const HEADLINES = [...SECTIONS.map((s) => s.headline), ...SMALL_CARDS.map((c) => c.title)]
+const HEADLINES = [...SECTIONS.map((s) => withoutPicture(s.headline)), ...SMALL_CARDS.map((c) => c.title)]
 const FIRST_LINES = [...SECTIONS.map((s) => s.lines[0]), ...SMALL_CARDS.map((c) => c.subtitle)]
 const SECOND_LINES = [...SECTIONS.map((s) => s.lines[1]), ...SMALL_CARDS.map((c) => (c.tags ?? []).join(' · '))]
 
@@ -820,9 +981,67 @@ const SECOND_LINES = [...SECTIONS.map((s) => s.lines[1]), ...SMALL_CARDS.map((c)
 const GRID_INSET = 'clamp(32px, 8%, 120px)'
 const GRID_MAX = 760
 
+/** The same sections as the game's stops. */
+const GAME_STOPS: GameStop[] = SECTIONS.map((section) => ({
+  id: section.id,
+  label: section.label,
+  href: section.href,
+  copy: (shown) => (
+    <>
+      <Reserve texts={[withoutPicture(section.headline)]} style={HEADLINE}>
+        <FlipText as="h2" text={shown ? section.headline : ''} picture={PHOTO} link={NAME} style={HEADLINE} />
+      </Reserve>
+      <div>
+        {section.lines.map((line, i) => (
+          <Reserve key={line} texts={[line]} style={LINE}>
+            <FlipText as="p" text={shown ? line : ''} style={{ ...LINE, color: i ? color.text.muted : color.text.primary }} />
+          </Reserve>
+        ))}
+      </div>
+      <div
+        className="scroll-home-copy"
+        data-active={shown || undefined}
+        style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: section.id === 'hi' ? HI_W : COPY_W }}
+      >
+        {section.body}
+      </div>
+    </>
+  ),
+  media: section.grid ? (
+    <SmallProjectGrid columns={4} gap="12px" />
+  ) : section.media ? (
+    <Panel section={section} style={{ height: '100%' }} />
+  ) : null,
+  // The pager holds room for its longest page.
+  mediaHeight: section.id === 'about' ? 640 : undefined,
+}))
+
+/**
+ * The home page: the phone's, or on a desktop the scrolling one or the game
+ * (`homeMode.ts`), with `ModeChooser` over the scrolling one until a first
+ * visitor has picked.
+ */
 export default function ScrollHome() {
   const isMobile = useIsMobile()
-  return isMobile ? <PhoneHome /> : <DesktopHome />
+  const canPlay = useMediaQuery(GAME_QUERY)
+  const mode = useHomeMode()
+  if (isMobile) return <PhoneHome />
+  if (canPlay && mode === 'game') {
+    return (
+      <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: color.bg.primary }} />}>
+        <PlatformGame stops={GAME_STOPS} />
+      </Suspense>
+    )
+  }
+  const choosing = canPlay && mode === null
+  return (
+    <>
+      <div inert={choosing}>
+        <DesktopHome />
+      </div>
+      {choosing && <ModeChooser onReady={preloadGame} />}
+    </>
+  )
 }
 
 function DesktopHome() {
@@ -830,6 +1049,7 @@ function DesktopHome() {
   useSectionScrollbar(active)
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   const short = useMediaQuery('(max-height: 820px)')
+  const held = useIntroSlide(still)
   const section = SECTIONS[active]
   // In the smaller projects' grid, the card under the pointer (or focus) takes the
   // headline and lines over: its name, what it is, and its tags.
@@ -843,37 +1063,50 @@ function DesktopHome() {
 
   return (
     <div style={{ background: color.bg.primary, minHeight: '100vh' }}>
-      <aside
+      <IntroTexture still={still} />
+      {/* The mark holds its corner while the copy slides. */}
+      <button
+        type="button"
+        onClick={() => goTo(SECTION_IDS[0])}
+        aria-label="Back to the top"
+        data-texture-avoid="self"
         style={{
           position: 'fixed',
-          top: 0,
+          top: '40px',
+          left: LEFT_PAD,
+          zIndex: 1,
+          display: 'flex',
+          padding: 0,
+          border: 'none',
+          background: 'none',
+          cursor: 'pointer',
+        }}
+      >
+        <LeafMark size={24} />
+      </button>
+      <aside
+        ref={held}
+        className="scroll-home-held"
+        style={{
+          position: 'fixed',
+          // Under the mark.
+          top: '64px',
           bottom: 0,
           left: 0,
-          width: LEFT_W,
+          // As wide as Hi's copy, over the sections' left edge; only what's in it takes the pointer.
+          width: `calc(${LEFT_PAD} + max(${HI_W}, ${COPY_W}))`,
+          pointerEvents: 'none',
           zIndex: 1,
           boxSizing: 'border-box',
-          padding: `40px ${LEFT_GAP} 40px ${LEFT_PAD}`,
+          padding: `0 0 40px ${LEFT_PAD}`,
           display: 'flex',
           flexDirection: 'column',
-          background: color.bg.primary,
           // A window too short for Hi's copy scrolls the column rather than clipping it. Only
           // then: the copy's closed popovers overhang it, so it would always scroll a little.
           overflowY: short ? 'auto' : undefined,
           scrollbarWidth: 'none',
         }}
       >
-        <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.lg }}>
-          <button
-            type="button"
-            onClick={() => goTo(SECTION_IDS[0])}
-            aria-label="Back to the top"
-            style={{ display: 'flex', padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}
-          >
-            <LeafMark size={24} />
-          </button>
-          <ContactMenu />
-        </header>
-
         <div
           style={{
             flex: '1 0 auto',
@@ -881,19 +1114,26 @@ function DesktopHome() {
             flexDirection: 'column',
             justifyContent: 'center',
             gap: '24px',
-            maxWidth: COPY_MAX,
             paddingBlock: '24px',
           }}
         >
-          <Reserve texts={HEADLINES} style={HEADLINE}>
-            <FlipText as="h1" text={headline} style={HEADLINE} />
-          </Reserve>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ width: COPY_W, pointerEvents: 'auto' }}>
+            <Reserve texts={HEADLINES} style={HEADLINE}>
+              <div data-texture-avoid="text">
+                <FlipText as="h1" text={headline} picture={PHOTO} link={NAME} style={HEADLINE} />
+              </div>
+            </Reserve>
+          </div>
+          <div style={{ width: COPY_W, display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}>
             <Reserve texts={FIRST_LINES} style={LINE}>
-              <FlipText as="p" text={lines[0]} style={{ ...LINE, color: color.text.primary }} />
+              <div data-texture-avoid="text">
+                <FlipText as="p" text={lines[0]} style={{ ...LINE, color: color.text.primary }} />
+              </div>
             </Reserve>
             <Reserve texts={SECOND_LINES} style={LINE}>
-              <FlipText as="p" text={lines[1]} style={{ ...LINE, color: color.text.muted }} />
+              <div data-texture-avoid="text">
+                <FlipText as="p" text={lines[1]} style={{ ...LINE, color: color.text.muted }} />
+              </div>
             </Reserve>
           </div>
 
@@ -906,7 +1146,15 @@ function DesktopHome() {
                 className="scroll-home-copy"
                 data-active={i === active || undefined}
                 aria-hidden={i !== active}
-                style={{ gridArea: '1 / 1', display: 'flex', flexDirection: 'column', gap: '20px' }}
+                data-texture-avoid={i === 0 ? 'text' : undefined}
+                style={{
+                  gridArea: '1 / 1',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '20px',
+                  width: i === 0 ? HI_W : COPY_W,
+                  pointerEvents: 'auto',
+                }}
               >
                 {s.body}
               </div>
@@ -957,7 +1205,7 @@ function DesktopHome() {
  */
 function SectionRail({ active, onPick }: { active: number; onPick: (id: string) => void }) {
   return (
-    <nav aria-label="Sections" className="scroll-rail">
+    <nav aria-label="Sections" className="scroll-rail" data-texture-avoid="buttons">
       {SECTIONS.map((s, i) => (
         <button
           key={s.id}
@@ -998,8 +1246,14 @@ function PhoneSection({ section, first }: { section: Section; first: boolean }) 
   return (
     <section ref={ref} id={section.id} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '0 20px' }}>
-        <Reserve texts={[section.headline]} style={{ ...HEADLINE, fontSize: '32px' }}>
-          <FlipText as={first ? 'h1' : 'h2'} text={shown ? section.headline : ''} style={{ ...HEADLINE, fontSize: '32px' }} />
+        <Reserve texts={[withoutPicture(section.headline)]} style={{ ...HEADLINE, fontSize: '24px' }}>
+          <FlipText
+            as={first ? 'h1' : 'h2'}
+            text={shown ? section.headline : ''}
+            picture={PHOTO}
+            link={NAME}
+            style={{ ...HEADLINE, fontSize: '24px' }}
+          />
         </Reserve>
         <div>
           <p style={{ ...LINE, color: color.text.primary }}>{section.lines[0]}</p>
@@ -1011,6 +1265,8 @@ function PhoneSection({ section, first }: { section: Section; first: boolean }) 
         <div style={{ padding: '0 20px' }}>
           <SmallProjectGrid columns={2} gap="12px" />
         </div>
+      ) : section.phoneMedia !== undefined ? (
+        section.phoneMedia && <div style={{ padding: '0 20px' }}>{section.phoneMedia}</div>
       ) : (
         <Panel section={section} style={{ aspectRatio: '1 / 1' }} />
       )}
@@ -1031,10 +1287,7 @@ function PhoneHome() {
         }}
       >
         <LeafMark size={24} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: space.sm }}>
-          <ThemeToggle inline />
-          <ContactMenu />
-        </div>
+        <ThemeToggle inline />
       </header>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '72px' }}>
         {SECTIONS.map((section, i) => (

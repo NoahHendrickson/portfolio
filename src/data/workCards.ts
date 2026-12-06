@@ -86,7 +86,7 @@ const no3y: WorkCard = {
   title: 'no3y Code',
   subtitle: 'Agent orchestration tool',
   // The page's first hero (`hero-flat-solo`, the Flat Glass new agent screen
-  // retaken Nov 29 2026 with three sprints and a coordinator), with its own
+  // retaken Dec 6 2026 with three projects), with its own
   // 1280 / 1920 / 2560 / 3840 cuts (Nov 30 2026). It replaced
   // `bento/card-no3y-agent.jpg`, a zoomed cut of the Oct 22 Glass capture.
   // Hi's bento crops it in on the sidebar (`TUNES` in `HomeProjects`).
@@ -94,7 +94,7 @@ const no3y: WorkCard = {
     src: '/work/no3y-code/hero-flat-solo.webp',
     srcSet:
       '/work/no3y-code/hero-flat-solo-1280.webp 1280w, /work/no3y-code/hero-flat-solo-1920.webp 1920w, /work/no3y-code/hero-flat-solo.webp 2560w, /work/no3y-code/hero-flat-solo-3840.webp 3840w',
-    alt: 'no3y Code: the new agent screen on the Flat Glass theme, its sidebar listing sprints, a coordinator and threads, over the Jolly Petal background',
+    alt: 'no3y Code: the new agent screen on the Flat Glass theme, its sidebar listing projects and threads, over the Jolly Petal background',
   },
   extra: { label: 'Download from GitHub', href: NO3Y_CODE_DOWNLOAD },
   feature: {

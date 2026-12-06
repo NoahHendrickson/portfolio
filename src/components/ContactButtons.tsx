@@ -19,6 +19,61 @@ const GITHUB_URL = 'https://github.com/NoahHendrickson'
  */
 const PILL_PAD = space.lg
 
+/** Copies the email; `copied` holds for a moment after. */
+function useCopyEmail(): [boolean, () => void] {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timeout = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timeout)
+  }, [copied])
+  return [
+    copied,
+    () => {
+      navigator.clipboard?.writeText(EMAIL)
+      setCopied(true)
+    },
+  ]
+}
+
+/**
+ * The same three as plain labels, no fill or border, for the scrolling home's
+ * intro (Dec 6 2026): at the paragraphs' own size, each with a small icon after
+ * it, underlined on hover. The look is `.contact-label` in `index.css`.
+ */
+export function ContactLabels({ fontSize }: { fontSize: string }) {
+  const [copied, copy] = useCopyEmail()
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: `${space.sm} 20px`, fontSize }}>
+      <button
+        type="button"
+        className="contact-label hit-40"
+        aria-label={copied ? 'Email copied' : `Email me! Copy ${EMAIL}`}
+        onClick={copy}
+      >
+        {/* Both words hold the cell, so the links beside it don't move on a copy. */}
+        <span style={{ display: 'grid' }}>
+          {['Email me!', 'Copied'].map((label) => (
+            <span key={label} style={{ gridArea: '1 / 1', visibility: (label === 'Copied') === copied ? 'visible' : 'hidden' }}>
+              {label}
+            </span>
+          ))}
+        </span>
+        {copied ? <Check size="0.95em" weight="regular" /> : <Copy size="0.95em" />}
+      </button>
+      {[
+        ['LinkedIn', LINKEDIN_URL],
+        ['GitHub', GITHUB_URL],
+      ].map(([label, href]) => (
+        <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="contact-label hit-40">
+          {label}
+          <ArrowUpRight size="0.95em" />
+        </a>
+      ))}
+    </div>
+  )
+}
+
 /**
  * The row of contact pills under the Hi tab's hero copy: the email, LinkedIn and
  * GitHub. The email pill reads "Email me!" with a copy icon after it; a click
@@ -27,19 +82,8 @@ const PILL_PAD = space.lg
  * the visitor may not have set up. The two links open a tab. Ahead of them,
  * while the texture is up, `CalmButton` pauses it, set off by a divider.
  */
-export default function ContactButtons({
-  calm = true,
-}: {
-  /** Lead with the texture's pause button (`CalmButton`). The scrolling home has no texture, so it leaves it off. */
-  calm?: boolean
-} = {}) {
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!copied) return
-    const timeout = setTimeout(() => setCopied(false), 1500)
-    return () => clearTimeout(timeout)
-  }, [copied])
+export default function ContactButtons() {
+  const [copied, copy] = useCopyEmail()
 
   return (
     <div
@@ -50,7 +94,7 @@ export default function ContactButtons({
         gap: space.sm,
       }}
     >
-      {calm && <CalmButton divider />}
+      <CalmButton divider />
       <Button
         variant="secondary"
         size="md"
@@ -59,10 +103,7 @@ export default function ContactButtons({
         aria-label={copied ? 'Email copied' : `Copy email, ${EMAIL}`}
         // The check in the label's own colour at regular weight: duotone's tint read as a blot behind it.
         trailingIcon={copied ? <Check size={20} weight="regular" /> : <Copy size={20} />}
-        onClick={() => {
-          navigator.clipboard?.writeText(EMAIL)
-          setCopied(true)
-        }}
+        onClick={copy}
       >
         {copied ? 'Copied' : 'Email me!'}
       </Button>
@@ -193,7 +234,8 @@ function PatternTiles({ paused }: { paused: boolean }) {
  * outlined button of the LinkedIn / GitHub links but square-cornered, like the
  * texture's cells, led by three of them; first in the row, with a hairline
  * between it and the contact pills (`divider`). The other home tabs carry it
- * too, at the foot of their copy, beside the same texture. Every copy shares
+ * too, at the foot of their copy, beside the same texture, and the scrolling
+ * home has it under Hi's contact labels. Every copy shares
  * one paused state. Shown only where the texture is (desktop, `HOME_TEXTURE`)
  * and moving (not under reduced motion, which already holds it still).
  */

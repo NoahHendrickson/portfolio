@@ -127,7 +127,7 @@ export default function No3yStorySections({
   const features = sections.filter((s): s is Extract<StorySection, { kind: 'feature' }> => s.kind === 'feature')
   const byHeading = (heading: string) => features.find((s) => s.heading === heading)
 
-  const sprints = byHeading('Sprints')
+  const projects = byHeading('Projects')
   const sidebar = byHeading('Customize your sidebar')
   const focus = byHeading('Focus mode')
   const split = byHeading('Quickly start a new agent in the same branch or worktree')
@@ -166,9 +166,9 @@ export default function No3yStorySections({
 
   return (
     <>
-      {sprints && (
+      {projects && (
         <Reveal>
-          <No3yFeatureSection section={sprints} crop={NO3Y_WINDOW_CROP} />
+          <No3yFeatureSection section={projects} crop={NO3Y_WINDOW_CROP} />
         </Reveal>
       )}
       <Reveal>

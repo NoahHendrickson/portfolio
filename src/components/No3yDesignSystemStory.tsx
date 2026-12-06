@@ -175,7 +175,7 @@ const KIT_ROWS: readonly (readonly KitTile[])[] = [
       w: 469.33,
       // Four of the story's seven cards, straight on the tile and a touch larger (the user's ask, Nov 30 2026).
       story: [{ name: 'sprint', scale: 1.15 }],
-      label: 'Sprint thread cards: working with and without a pull request, waiting on CI, and done',
+      label: 'Project thread cards: working with and without a pull request, waiting on CI, and done',
     },
     {
       id: 'answered',
@@ -474,7 +474,7 @@ const AROUND_EXTRA_TILES: readonly KitTile[] = [
     id: 'sprint-short',
     w: 469.33,
     story: [{ name: 'sprint-short', scale: 1.15 }],
-    label: 'Sprint thread cards: one working with a pull request, one done with two',
+    label: 'Project thread cards: one working with a pull request, one done with two',
   },
 ]
 const kitTile = (id: string) => [...KIT_ROWS.flat(), ...AROUND_EXTRA_TILES].find((tile) => tile.id === id)!
