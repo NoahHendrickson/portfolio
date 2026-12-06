@@ -314,6 +314,12 @@ export const NO3Y_CARD: WorkCard = no3y
 /** D2 Conflux, which the Me tab's "built a tool" popover links to. */
 export const STAT_BUILDER_CARD: WorkCard = statBuilder
 
+/** Meridial's Explore & Apply study, a section of the scrolling home page. */
+export const APPLY_CARD: WorkCard = apply
+
+/** The Synapse launch study, a section of the scrolling home page. */
+export const SYNAPSE_CARD: WorkCard = synapse
+
 /** All's opening run: the featured pair, then D2 Conflux heading the grid. */
 const ALL_LEAD: WorkCard[] = [...FEATURED, statBuilder]
 

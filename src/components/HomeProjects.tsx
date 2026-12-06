@@ -547,6 +547,40 @@ function FeaturedProjects() {
   )
 }
 
+/**
+ * The scrolling home page's last section (Dec 4 2026): every project outside
+ * the big five as a bare square (`squareTuneFor`, the phone grid's crops),
+ * `columns` across. Pointing at or focusing one tells `onHover`, so the held
+ * copy on the left can flip to its name; leaving the grid clears it.
+ */
+export function SmallProjectGrid({
+  columns,
+  gap = SQUARE_GAP,
+  onHover,
+}: {
+  columns: number
+  gap?: string
+  onHover?: (card: WorkCard | null) => void
+}) {
+  return (
+    <div
+      onMouseLeave={() => onHover?.(null)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onHover?.(null)
+      }}
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap, alignItems: 'start' }}
+    >
+      {MORE_CARDS.map((c, i) => (
+        <Reveal key={c.href} delay={(i % columns) * SQUARE_STAGGER} scale={CARD_GROW_FROM}>
+          <div onMouseEnter={() => onHover?.(c)} onFocus={() => onHover?.(c)}>
+            <ProjectCard card={c} tune={squareTuneFor(c)} peek={false} small bare />
+          </div>
+        </Reveal>
+      ))}
+    </div>
+  )
+}
+
 function RoundedBento() {
   const canHover = useMediaQuery(HOVER_QUERY)
   const single = useMediaQuery(MOBILE_WIDTH_QUERY)
@@ -736,10 +770,13 @@ function ProjectCard({
   peek,
   ruled = false,
   small = false,
+  bare = false,
 }: {
   card: WorkCard
   tune: Tune
   peek: boolean
+  /** Art alone, no caption under it or over it: something else names the card (the scrolling home's held headline). */
+  bare?: boolean
   /** Square, its ring too, which sits over the rules round it. */
   ruled?: boolean
   /**
@@ -752,7 +789,7 @@ function ProjectCard({
   // Touch puts the caption under the art — except on a phone, where the cards
   // stand as art alone (Nov 5 2026); the link's label still names them.
   const phone = useMediaQuery(MOBILE_WIDTH_QUERY)
-  const captionUnder = !peek && !phone
+  const captionUnder = !peek && !phone && !bare
   const corner = ruled ? '0px' : phone ? PHONE_CARD_RADIUS : CARD_RADIUS
 
   // How wide the art draws against the card, so `sizes` asks for enough pixels:
@@ -895,7 +932,17 @@ function ProjectCard({
           </div>
           )}
 
-          {peek && (
+          {/* Bare, a small View label rises in the bottom-right corner on hover or focus, so the
+              art reads as something to open (the scrolling home's grid, Dec 4 2026). */}
+          {bare && (
+            <div
+              className="home-project-caption"
+              style={{ position: 'absolute', right: space.sm, bottom: space.sm, display: 'flex' }}
+            >
+              <ViewPill />
+            </div>
+          )}
+          {peek && !bare && (
             <div
               className="home-project-caption"
               style={{

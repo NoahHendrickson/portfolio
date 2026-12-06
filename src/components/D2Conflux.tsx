@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import PhoneCrop from './PhoneCrop'
 import { type PhoneCropRect } from '../phoneCrop'
-import { ArrowClockwise, ArrowLeft, ArrowRight, DotsThreeVertical, Plus, SlidersHorizontal, Star, X } from '@phosphor-icons/react'
-import { CurvedCard, CurvedCopy, CurvedFacts, CurvedPanel } from './Curved'
+import { CurvedCard, CurvedCopy, CurvedFacts, CurvedPanel, CurvedSoftInLight } from './Curved'
 import PhoneSwipe from './PhoneSwipe'
 import Reveal from './Reveal'
 import ScrubbableClip from './ScrubbableClip'
@@ -79,6 +78,9 @@ export default function D2Conflux() {
 
   return (
     <div style={THEME}>
+      {/* In light mode the cards are a faint black rather than solid, so the dark browser
+          windows on them don't sit in one black slab (Dec 5 2026). */}
+      <CurvedSoftInLight>
       <SheetPage>
         <SheetIntro
           icon={`${ASSET}/site-icon.svg`}
@@ -99,7 +101,7 @@ export default function D2Conflux() {
           <CurvedCard
             bleed
             media={
-              <Browser path="/" title="Optimizer">
+              <Browser path="/">
                 <PhoneSwipe
                   aspect={16 / 9}
                   dots="over"
@@ -140,7 +142,7 @@ export default function D2Conflux() {
             <CurvedCard
               bleed
               media={
-                <Browser path="/" title="Optimizer">
+                <Browser path="/">
                   <Clip
                     phoneCrop={{ x: 0.22, y: 0, w: 0.7, h: 0.85 }}
                     src={`${ASSET}/dream-flow.mp4`}
@@ -163,7 +165,7 @@ export default function D2Conflux() {
             <CurvedCard
               bleed
               media={
-                <Browser path="/armor" title="Armor">
+                <Browser path="/armor">
                   <D2Still crop={{ x: 0.1, y: 0, w: 0.56, h: 0.6 }}>
 <SheetImg
                     shot={{
@@ -193,7 +195,7 @@ export default function D2Conflux() {
             <CurvedCard
               bleed
               media={
-                <Browser path="/weapons" title="Weapons">
+                <Browser path="/weapons">
                   <D2Still crop={{ x: 0.318, y: 0, w: 0.462, h: 0.62 }}>
 <SheetImg
                     shot={{
@@ -218,7 +220,7 @@ export default function D2Conflux() {
             <CurvedCard
               bleed
               media={
-                <Browser path="/loadouts" title="Loadouts">
+                <Browser path="/loadouts">
                   <D2Still crop={{ x: 0.335, y: 0.07, w: 0.52, h: 0.6 }}>
 <SheetImg
                     shot={{
@@ -292,6 +294,7 @@ export default function D2Conflux() {
           </Reveal>
         </div>
       </SheetPage>
+      </CurvedSoftInLight>
     </div>
   )
 }
@@ -618,47 +621,27 @@ function D2Still({ crop, children }: { crop: PhoneCropRect; children: ReactNode 
 }
 
 /**
- * A dark Chrome window around a full-window capture, open on the app's own tab title
- * (`D2 Conflux - <page>`) and route, so the screenshots read as the live site in a
- * browser rather than floating mocks. It fills its card's media box, which rounds it
+ * A slim dark browser window around a full-window capture (Dec 5 2026, the home page's
+ * mockup frame, which the user preferred to the Chrome frame it replaced): traffic lights
+ * and a centred address pill on the route, so the screenshots read as the live site
+ * rather than floating mocks. It fills its card's media box, which rounds it
  * (`D2Conflux.css`).
  */
-function Browser({ path, title, children }: { path: string; title: string; children: ReactNode }) {
-  // Regular weight throughout: the site's duotone tint reads as a filled blob at
-  // Chrome's small icon sizes.
+function Browser({ path, children }: { path: string; children: ReactNode }) {
   return (
     <figure className="cfx-browser">
       <div className="cfx-browser-window" data-theme="dark">
-        <div className="cfx-browser-chrome" aria-hidden>
-          <div className="cfx-browser-tabs">
-            <span className="cfx-browser-lights">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="cfx-browser-tab">
-              <img src={`${ASSET}/site-icon.svg`} alt="" />
-              <span className="cfx-browser-title">
-                {project.title} - {title}
-              </span>
-              <X size={12} weight="regular" />
-            </span>
-            <Plus size={14} weight="regular" className="cfx-browser-new" />
-          </div>
-          <div className="cfx-browser-toolbar">
-            <ArrowLeft size={16} weight="regular" />
-            <ArrowRight size={16} weight="regular" className="cfx-browser-off" />
-            <ArrowClockwise size={16} weight="regular" />
-            <span className="cfx-browser-omnibox">
-              <SlidersHorizontal size={14} weight="regular" />
-              <span className="cfx-browser-url">
-                d2conflux.com<span className="cfx-browser-path">{path === '/' ? '' : path}</span>
-              </span>
-              <Star size={14} weight="regular" />
-            </span>
-            <span className="cfx-browser-avatar" />
-            <DotsThreeVertical size={16} weight="bold" />
-          </div>
+        <div className="cfx-browser-bar" aria-hidden>
+          <span className="cfx-browser-lights">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="cfx-browser-address">
+            d2conflux.com{path === '/' ? '' : path}
+          </span>
+          {/* Balances the lights, so the address sits centred. */}
+          <span className="cfx-browser-balance" />
         </div>
         {children}
       </div>

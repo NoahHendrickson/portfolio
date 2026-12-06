@@ -37,7 +37,8 @@ import { useHomeScrollMemory } from './hooks/useHomeScrollMemory'
 import { useIsMobile } from './hooks/useIsMobile'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { getRoute, navigate, subscribeToRoute } from './navigation'
-import { HOME_TEXTURE, HOME_WORDMARK, pageGutter, RAIL_SPINE, TABLET_MAX } from './layout'
+import { HOME_STYLE, HOME_TEXTURE, HOME_WORDMARK, pageGutter, RAIL_SPINE, TABLET_MAX } from './layout'
+import ScrollHome from './components/ScrollHome'
 
 const BG = 'var(--color-bg-primary)'
 const ROUTE_FALLBACK = <div style={{ minHeight: '100vh', background: BG }} />
@@ -296,7 +297,11 @@ export default function App() {
     if (intro) markIntroSeen()
   }, [intro])
 
-  const [introConfig] = useState(introConfigFromUrl)
+  // The scrolling home has no rail for the intro to fold onto, so it lifts off instead.
+  const [introConfig] = useState(() => {
+    const config = introConfigFromUrl()
+    return HOME_STYLE === 'scroll' && config.exit === 'spine' ? { ...config, exit: 'lift' as const } : config
+  })
 
   // Dev only: Shift+I replays the intro over the page as it stands, so a
   // variant can be watched again without a reload. While it is playing the
@@ -326,7 +331,8 @@ export default function App() {
   // Home is every route that doesn't render a project page: `/` and the legacy
   // `/work` routes, which redirect to it.
   const isHome = !route.startsWith('/work/') || legacyWork
-  const resetHomeScroll = useHomeScrollMemory(isHome, tab, isMobile, panelRef)
+  // The scrolling home scrolls the window, as a phone does.
+  const resetHomeScroll = useHomeScrollMemory(isHome, tab, isMobile || HOME_STYLE === 'scroll', panelRef)
 
   const selectTab = (next: HomeTab) => {
     setTab(next)
@@ -339,8 +345,8 @@ export default function App() {
 
   // Home only: project routes scroll the window and have no panel to redirect
   // into, and mobile keeps the ordinary page scroll.
-  useWheelAnywhere(panelRef, rowRef, wheelBackdropRef, !isMobile && !route.startsWith('/work/'))
-  const railEnd = useRailEnd(rowRef, !isMobile && !route.startsWith('/work/'))
+  useWheelAnywhere(panelRef, rowRef, wheelBackdropRef, HOME_STYLE === 'tabs' && !isMobile && !route.startsWith('/work/'))
+  const railEnd = useRailEnd(rowRef, HOME_STYLE === 'tabs' && !isMobile && !route.startsWith('/work/'))
 
   useEffect(() => {
     if (legacyWork) {
@@ -436,6 +442,18 @@ export default function App() {
       <Suspense fallback={ROUTE_FALLBACK}>
         <ProjectRoute slug={projectSlug} />
       </Suspense>
+    )
+  }
+
+  // The scrolling home (`HOME_STYLE`): one page, no tabs.
+  if (HOME_STYLE === 'scroll') {
+    return (
+      <>
+        <ScrollHome />
+        {intro && (
+          <IntroSplash isMobile={isMobile} config={introConfig} onDone={() => setIntro(false)} />
+        )}
+      </>
     )
   }
 

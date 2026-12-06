@@ -42,6 +42,8 @@ const SURFACE = `var(--curved-surface, ${
 })`
 /** A faint cream over the dark page, opaque like the others: see `CurvedSoftInDark`. */
 const SOFT_SURFACE = 'color-mix(in srgb, var(--color-bg-cream) 14%, var(--color-bg-primary))'
+/** A faint black over the light page, opaque like the others: see `CurvedSoftInLight`. */
+const SOFT_SURFACE_LIGHT = 'color-mix(in srgb, #000 7%, var(--color-bg-primary))'
 const OUTER = radius['2xl']
 const MEDIA_INSET = spacePx.sm
 /** The concave join where a tab meets its card: the card's own outer corner, so the two curves match. */
@@ -57,7 +59,8 @@ const SIDE_WIDTH = 340
 /** A tab holds the copy's measure and the padding either side. */
 const tabWidth = (inset: number) => COPY_MEASURE + inset * 2
 
-const SoftInDark = createContext(false)
+/** The page themes whose cards take a soft surface in place of the opposite theme. */
+const SoftIn = createContext<{ dark?: boolean; light?: boolean }>({})
 
 /**
  * Phones (Nov 30 2026): the cards and tabs read as glued on under full-bleed media, so on a phone the
@@ -88,14 +91,27 @@ function PhoneAside({ children, style }: { children: ReactNode; style?: CSSPrope
  * page's own light text. Light mode's dark cards are left alone.
  */
 export function CurvedSoftInDark({ children }: { children: ReactNode }) {
-  return <SoftInDark.Provider value>{children}</SoftInDark.Provider>
+  return <SoftIn.Provider value={SOFT_IN_DARK}>{children}</SoftIn.Provider>
 }
+const SOFT_IN_DARK = { dark: true }
+
+/**
+ * The same the other way (D2 Conflux, Dec 5 2026): in light mode its cards are a faint
+ * black over the cream page with the page's own dark text, rather than solid black, so
+ * the dark browser windows on them don't sit in one big black slab. Dark mode's cream
+ * cards are left alone.
+ */
+export function CurvedSoftInLight({ children }: { children: ReactNode }) {
+  return <SoftIn.Provider value={SOFT_IN_LIGHT}>{children}</SoftIn.Provider>
+}
+const SOFT_IN_LIGHT = { light: true }
 
 /** What a card sets on itself: the opposite theme when `solid`, or the soft surface. */
 function useCardTheme(): { theme?: Theme; vars?: CSSProperties } {
   const theme = useSyncExternalStore(subscribeToTheme, getTheme)
-  const soft = useContext(SoftInDark)
-  if (soft && theme === 'dark') return { vars: { '--curved-surface': SOFT_SURFACE } as CSSProperties }
+  const soft = useContext(SoftIn)
+  if (soft.dark && theme === 'dark') return { vars: { '--curved-surface': SOFT_SURFACE } as CSSProperties }
+  if (soft.light && theme === 'light') return { vars: { '--curved-surface': SOFT_SURFACE_LIGHT } as CSSProperties }
   if (CARD_STYLE !== 'solid') return {}
   return { theme: theme === 'dark' ? 'light' : 'dark' }
 }

@@ -27,7 +27,12 @@ const PILL_PAD = space.lg
  * the visitor may not have set up. The two links open a tab. Ahead of them,
  * while the texture is up, `CalmButton` pauses it, set off by a divider.
  */
-export default function ContactButtons() {
+export default function ContactButtons({
+  calm = true,
+}: {
+  /** Lead with the texture's pause button (`CalmButton`). The scrolling home has no texture, so it leaves it off. */
+  calm?: boolean
+} = {}) {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -45,7 +50,7 @@ export default function ContactButtons() {
         gap: space.sm,
       }}
     >
-      <CalmButton divider />
+      {calm && <CalmButton divider />}
       <Button
         variant="secondary"
         size="md"

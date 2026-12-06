@@ -202,3 +202,21 @@ export const HOME_TEXTURE = true
  * stir. Off, the faint solid `LogoWatermark` shows over the texture instead.
  */
 export const HOME_WORDMARK = true
+
+/**
+ * Which home page `/` renders (Dec 4 2026, on trial on `t3/scrolling-project-flipboard-redesign`):
+ * `scroll` is one page with no tabs (`ScrollHome`): the copy held on the left while the projects'
+ * mockups scroll past on the right, the headline flipping like a departures board to each project's
+ * as it arrives. `tabs` is the vertical-tab home with the rail.
+ */
+export const HOME_STYLE: 'scroll' | 'tabs' = 'scroll'
+
+/**
+ * How `FlipText` changes the scrolling home's headline and lines (Dec 4 2026, on trial):
+ * `texture` covers each changing letter for a beat with one of the home texture's cells (a
+ * tile with a glyph cut in, a bare glyph or a solid square, in a landing color), washing left
+ * to right and clearing onto the new letter; `flap` flips each letter like a departures board;
+ * `texture-flap` (the default since the same evening) flips like `flap` but through texture cells
+ * in place of random letters, the letters starting at random across the line rather than left to right.
+ */
+export const FLIP_STYLE: 'flap' | 'texture' | 'texture-flap' = 'texture-flap'

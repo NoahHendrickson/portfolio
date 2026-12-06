@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { color } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { RAIL_SPINE } from '../layout'
+import { HOME_STYLE, RAIL_SPINE } from '../layout'
 import { pixelPath } from '../pixelFaces'
 import { cinnabarLiveEnabled, getLiveFont, setLiveFont, subscribeLiveFont, type LiveFont } from '../cinnabarLive'
 
@@ -18,7 +18,8 @@ const SQUARE = 2
 const FRAME = 2
 const SEGMENT_W = 40
 const SEGMENT_H = 36
-const LEFT = RAIL_SPINE + 12
+// The window's corner on the scrolling home, which has no rail (the theme switch's 24).
+const LEFT = HOME_STYLE === 'scroll' ? 24 : RAIL_SPINE + 12
 /** The theme and prototype switches have two segments each. */
 const PAIR_H = SEGMENT_H * 2 + FRAME * 2
 /** Over the prototype switch, which sits over the theme switch: 24 off the foot, 8 between each. */

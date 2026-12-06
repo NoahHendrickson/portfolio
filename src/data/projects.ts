@@ -1,5 +1,5 @@
 import type { SidebarPlaygroundOption } from './no3ySidebar'
-import { CRISP_DOWNLOAD, NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE } from './projectLinks'
+import { CRISP_DOWNLOAD, NO3Y_CODE_DOWNLOAD, NO3Y_CODE_REPO, STAT_BUILDER_SITE } from './projectLinks'
 export { CRISP_DOWNLOAD, NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE }
 
 /**
@@ -20,7 +20,6 @@ const LIME = '#cef982'
 /** Upstream of the no3y Code fork. */
 const T3_CODE = 'https://github.com/pingdotgg/t3code'
 /** The fork's repo — the sheet's Repo link. */
-const NO3Y_CODE_REPO = 'https://github.com/NoahHendrickson/t3code'
 
 export type Shot = {
   /** Shown on the placeholder card until `src` is filled in. */
@@ -986,14 +985,15 @@ export const projects: Record<string, Project> = {
           copyWidth: 700,
           stack: true,
           video: {
-            src: '/work/no3y-code/sprint-drop.mp4',
+            src: '/work/no3y-code/sprint-checkout.mp4',
             // 10-bit HEVC first where it plays (Nov 20 2026): 8-bit H.264 bands the dark glass's gradients.
-            // Since Nov 29 2026 the sprint clip (32 s) in place of the Petals clip: off custom 2a1080cf54 by
-            // inlet/takes/sprint-checkout.mjs (batches/sprint-checkout.sh), the hero's sidebar with "Checkout fixes"
-            // among its sprints. The Nov 27 Petals take (petals.mp4) is kept in inlet/out/petals-replaced-nov29/.
-            hevc: '/work/no3y-code/sprint-drop-hevc.mp4',
-            poster: '/work/no3y-code/sprint-drop-poster.jpg',
-            alt: 'A sprint in no3y Code on the Flat Glass theme: the Checkout fixes sprint finishes in the sidebar and is opened, showing the request to fix checkout UI that broke in the last release and the thread it started to fix the layout; a second message asks it to fix the promo code field on mobile, and a second thread starts beside the first; the layout thread asks where guest checkout should go, answered Above sign-in; the promo thread finishes, the sprint says it is opening a PR, and #437 turns ready to merge, the window on the Jolly Petal piece',
+            // Since Dec 5 2026 the Dec 5 sprint take (32 s): the same story off the latest custom with its updated
+            // threads panel on the right, the glass with a faint edge glow, on the pink and purple backdrop, captured
+            // with lossless frames so the glow doesn't band (inlet/out/sprint-checkout-dec5-pink/). Named
+            // sprint-checkout so a cached copy of the Nov 29 clip (sprint-drop.mp4, kept in inlet/out/) is skipped.
+            hevc: '/work/no3y-code/sprint-checkout-hevc.mp4',
+            poster: '/work/no3y-code/sprint-checkout-poster.jpg',
+            alt: 'A sprint in no3y Code on the Flat Glass theme: the Checkout fixes sprint finishes in the sidebar and is opened, showing the request to fix checkout UI that broke in the last release and the thread it started to fix the layout, listed in the Threads panel on the right; a second message asks it to fix the promo code field on mobile, and a second thread starts beside the first; the layout thread asks where guest checkout should go, answered Above sign-in; the promo thread finishes, the sprint says it is opening a PR, and #437 turns ready to merge, the window on a pink and purple wallpaper',
             aspect: '16 / 9',
           },
         },

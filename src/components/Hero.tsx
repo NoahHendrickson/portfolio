@@ -393,15 +393,6 @@ function CardTag({
 export default function Hero() {
   const isMobile = useIsMobile()
 
-  const body: React.CSSProperties = {
-    margin: 0,
-    maxWidth: '700px',
-    fontSize: '16px',
-    fontWeight: 400,
-    lineHeight: 1.4,
-    letterSpacing: 0,
-  }
-
   const subtitle: React.CSSProperties = {
     margin: 0,
     fontSize: '18px',
@@ -434,62 +425,99 @@ export default function Hero() {
         <p style={{ ...subtitle, color: MUTED }}>Design Engineer x Builder x Diva</p>
       </div>
 
-      <p style={{ ...body, color: TEXT }}>
-        I&rsquo;m a super fast learner and eager to explore and embrace new tech, ideas
-        and workflows to hone my craft. I design with{' '}
-        <span style={{ marginLeft: LEAD_ROOM }}>
-          <CardTag card={NO3Y_CARD} crop={NO3Y_CROP} gap={4} iconAlign="baseline">
-            <span style={{ display: 'block', transform: capCentre(LEAF_ICON) }}>
-              <LeafMark size={LEAF_ICON} />
-            </span>
-            AI every day
-          </CardTag>
-        </span>
-        , and I&rsquo;m comfortable in this evolving era of the industry because it
-        empowers me to explore, design, build and iterate faster than ever before. I
-        have multiple years of experience{' '}
-        <span style={{ marginLeft: LEAD_ROOM }}>
-          <CardTag card={ONBOARDING_CARD} crop={ONBOARDING_CROP} gap={4} iconAlign="baseline">
-            <PixelHeart />
-            using data, UX research, and empathy
-          </CardTag>
-        </span>{' '}
-        to solve business problems with product design.
-      </p>
-
-      <p style={{ ...body, color: TEXT }}>
-        I&rsquo;ve worked on consumer-facing products and features like onboarding
-        users, driving engagement and simple flows. I also got to design
-        complex workflows, admin tools and user management systems. Using words,
-        diagrams and research, I laid out clear conceptual models that served as
-        the blueprint for the UX/UI.
-      </p>
-
-      <p style={{ ...body, color: TEXT }}>
-        I spend much of my free time gaming, hanging with friends and exercising. I
-        have been a hardcore gamer for more than a decade. My most played and
-        favorite game is Destiny 2. Participating in World First races and other PvE
-        challenges requires a lot of optimization. So I designed and{' '}
-        <span style={{ marginLeft: LEAD_ROOM }}>
-          <CardTag card={STAT_BUILDER_CARD} crop={STAT_BUILDER_CROP} gap={4} iconAlign="baseline">
-            <img
-              src="/work/pixel-art/psyche-speeders.webp"
-              alt=""
-              width={GEAR_ICON}
-              height={GEAR_ICON}
-              style={{
-                display: 'block',
-                width: `${GEAR_ICON}px`,
-                height: `${GEAR_ICON}px`,
-                flexShrink: 0,
-                transform: capCentre(GEAR_ICON),
-              }}
-            />
-            built a tool
-          </CardTag>
-        </span>{' '}
-        to help with that.
-      </p>
+      <HeroParagraphs />
     </div>
+  )
+}
+
+/**
+ * Hi's three paragraphs, shared by the tabbed home's `Hero` and the scrolling
+ * home's intro (`ScrollHome`), which can show only some of them (`include`, by
+ * index) and at its own size.
+ */
+export function HeroParagraphs({
+  maxWidth = 700,
+  include = [0, 1, 2],
+  fontSize = 16,
+  color: ink = TEXT,
+}: {
+  maxWidth?: number | string
+  include?: number[]
+  fontSize?: number | string
+  color?: string
+}) {
+  const body: React.CSSProperties = {
+    margin: 0,
+    maxWidth: typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth,
+    fontSize: typeof fontSize === 'number' ? `${fontSize}px` : fontSize,
+    fontWeight: 400,
+    lineHeight: 1.4,
+    letterSpacing: 0,
+  }
+  const show = (index: number) => include.includes(index)
+
+  return (
+    <>
+      {show(0) && (
+        <p style={{ ...body, color: ink }}>
+          I&rsquo;m a super fast learner and eager to explore and embrace new tech, ideas
+          and workflows to hone my craft. I design with{' '}
+          <span style={{ marginLeft: LEAD_ROOM }}>
+            <CardTag card={NO3Y_CARD} crop={NO3Y_CROP} gap={4} iconAlign="baseline">
+              <span style={{ display: 'block', transform: capCentre(LEAF_ICON) }}>
+                <LeafMark size={LEAF_ICON} />
+              </span>
+              AI every day
+            </CardTag>
+          </span>
+          , and I&rsquo;m comfortable in this evolving era of the industry because it
+          empowers me to explore, design, build and iterate faster than ever before. I
+          have multiple years of experience{' '}
+          <span style={{ marginLeft: LEAD_ROOM }}>
+            <CardTag card={ONBOARDING_CARD} crop={ONBOARDING_CROP} gap={4} iconAlign="baseline">
+              <PixelHeart />
+              using data, UX research, and empathy
+            </CardTag>
+          </span>{' '}
+          to solve business problems with product design.
+        </p>
+      )}
+      {show(1) && (
+        <p style={{ ...body, color: ink }}>
+          I&rsquo;ve worked on consumer-facing products and features like onboarding
+          users, driving engagement and simple flows. I also got to design
+          complex workflows, admin tools and user management systems. Using words,
+          diagrams and research, I laid out clear conceptual models that served as
+          the blueprint for the UX/UI.
+        </p>
+      )}
+      {show(2) && (
+        <p style={{ ...body, color: ink }}>
+          I spend much of my free time gaming, hanging with friends and exercising. I
+          have been a hardcore gamer for more than a decade. My most played and
+          favorite game is Destiny 2. Participating in World First races and other PvE
+          challenges requires a lot of optimization. So I designed and{' '}
+          <span style={{ marginLeft: LEAD_ROOM }}>
+            <CardTag card={STAT_BUILDER_CARD} crop={STAT_BUILDER_CROP} gap={4} iconAlign="baseline">
+              <img
+                src="/work/pixel-art/psyche-speeders.webp"
+                alt=""
+                width={GEAR_ICON}
+                height={GEAR_ICON}
+                style={{
+                  display: 'block',
+                  width: `${GEAR_ICON}px`,
+                  height: `${GEAR_ICON}px`,
+                  flexShrink: 0,
+                  transform: capCentre(GEAR_ICON),
+                }}
+              />
+              built a tool
+            </CardTag>
+          </span>{' '}
+          to help with that.
+        </p>
+      )}
+    </>
   )
 }

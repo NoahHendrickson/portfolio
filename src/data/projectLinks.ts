@@ -1,3 +1,5 @@
+/** The fork's repo. */
+export const NO3Y_CODE_REPO = 'https://github.com/NoahHendrickson/t3code'
 /** Desktop builds — GitHub Releases on the fork. `WorkList`'s card links here too. */
 export const NO3Y_CODE_DOWNLOAD = 'https://github.com/NoahHendrickson/t3code/releases'
 /** Crisp’s GitHub Pages download. The case-study CTA points here. */
