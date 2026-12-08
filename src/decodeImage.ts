@@ -1,4 +1,4 @@
-/** Loads and decodes an image off the main thread, ahead of it being shown (a game stop, a carousel's next slide). */
+/** Loads and decodes an image off the main thread, ahead of it being shown (a carousel's next slide). */
 export function decodeImage(img: HTMLImageElement): Promise<void> {
   if (img.loading === 'lazy') img.loading = 'eager'
   img.decoding = 'async'

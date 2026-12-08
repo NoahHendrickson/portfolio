@@ -1,4 +1,4 @@
-import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { ArrowRight, ArrowUp, ArrowUpRight } from '@phosphor-icons/react'
 import AppLink from '../AppLink'
 import { resolveOpacity, resolvePalette, type ButtonVariant } from '../design-system/buttonStyles'
@@ -22,21 +22,10 @@ import FlipText from './FlipText'
 import { PICTURE, withoutPicture } from '../flipPicture'
 import { HeroParagraphs, NameTag } from './Hero'
 import IntroPager from './IntroPager'
-import ModeChooser from './ModeChooser'
 import LeafMark from './LeafMark'
 import ThemeToggle from './ThemeToggle'
 import { TextureCanvas } from './PixelTexture'
 import { LANDING_SETTINGS } from '../textureSettings'
-import { cellsPath, figure, FIGURE_ROWS } from '../game/art'
-import { setHomeMode, useHomeMode } from '../homeMode'
-import { preloadable } from '../preloadable'
-import type { GameStop } from './PlatformGame'
-
-/** The home page as a platformer, in its own chunk: only a visitor who's asked to play loads it. */
-const PlatformGame = preloadable(() => import('./PlatformGame'))
-const preloadGame = () => void PlatformGame.preload().catch(() => {})
-/** It's played with a keyboard, so a touch screen isn't offered it. */
-const GAME_QUERY = '(hover: hover) and (pointer: fine)'
 
 /*
   The scrolling home page (Dec 4 2026, `HOME_STYLE = 'scroll'`): one page, no
@@ -162,7 +151,9 @@ const SECTIONS: Section[] = [
           />
         )}
         <ContactLabels fontSize="var(--sh-body)" />
-        <HiButtons />
+        <Actions>
+          <CalmButton />
+        </Actions>
       </>
     ),
     media: null,
@@ -366,63 +357,6 @@ function Tags({ items }: { items: string[] }) {
         </li>
       ))}
     </ul>
-  )
-}
-
-/** Under Hi's contact labels: pause the texture, or play the site as a game. The game has its own up top. */
-function HiButtons() {
-  const mode = useHomeMode()
-  const isMobile = useIsMobile()
-  const canPlay = useMediaQuery(GAME_QUERY) && !isMobile
-  if (mode === 'game' && canPlay) return null
-  return (
-    <Actions>
-      <CalmButton />
-      {canPlay && <PlayButton />}
-    </Actions>
-  )
-}
-
-const PLAYER = cellsPath(figure('jump').ink)
-
-/** Into the game, on the calm button's square-cornered outline, led by the stick figure. */
-function PlayButton() {
-  const [hovered, setHovered] = useState(false)
-  const state = hovered ? 'hover' : 'default'
-  const palette = resolvePalette('ghost', state)
-  return (
-    <button
-      type="button"
-      onClick={() => setHomeMode('game')}
-      onMouseEnter={() => {
-        setHovered(true)
-        preloadGame()
-      }}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={preloadGame}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: space.sm,
-        height: control.md,
-        boxSizing: 'border-box',
-        padding: `0 ${space.lg} 0 ${space.md}`,
-        borderRadius: 0,
-        border: `1px solid ${palette.borderColor}`,
-        background: palette.background,
-        color: palette.color,
-        opacity: resolveOpacity('ghost', state),
-        cursor: 'pointer',
-        whiteSpace: 'nowrap',
-        ...type['label-l'],
-        transition: 'background 150ms ease, border-color 150ms ease',
-      }}
-    >
-      <svg aria-hidden width={13} height={FIGURE_ROWS} viewBox={`-6 0 13 ${FIGURE_ROWS}`} shapeRendering="crispEdges">
-        <path d={PLAYER} fill="currentColor" />
-      </svg>
-      Play the game
-    </button>
   )
 }
 
@@ -1015,67 +949,9 @@ const SECOND_LINES = [...SECTIONS.map((s) => s.lines[1]), ...SMALL_CARDS.map((c)
 const GRID_INSET = 'clamp(32px, 8%, 120px)'
 const GRID_MAX = 760
 
-/** The same sections as the game's stops. */
-const GAME_STOPS: GameStop[] = SECTIONS.map((section) => ({
-  id: section.id,
-  label: section.label,
-  href: section.href,
-  copy: (shown) => (
-    <>
-      <Reserve texts={[withoutPicture(section.headline)]} style={HEADLINE}>
-        <FlipText as="h2" text={shown ? section.headline : ''} picture={PHOTO} link={NAME} style={HEADLINE} />
-      </Reserve>
-      <div>
-        {section.lines.map((line, i) => (
-          <Reserve key={line} texts={[line]} style={LINE}>
-            <FlipText as="p" text={shown ? line : ''} style={{ ...LINE, color: i ? color.text.muted : color.text.primary }} />
-          </Reserve>
-        ))}
-      </div>
-      <div
-        className="scroll-home-copy"
-        data-active={shown || undefined}
-        style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: section.id === 'hi' ? HI_W : COPY_W }}
-      >
-        {section.body}
-      </div>
-    </>
-  ),
-  media: section.grid ? (
-    <SmallProjectGrid columns={5} gap="12px" />
-  ) : section.media ? (
-    <Panel section={section} style={{ height: '100%' }} />
-  ) : null,
-  // The pager holds room for its longest page.
-  mediaHeight: section.id === 'about' ? 640 : undefined,
-}))
-
-/**
- * The home page: the phone's, or on a desktop the scrolling one or the game
- * (`homeMode.ts`), with `ModeChooser` over the scrolling one until a first
- * visitor has picked.
- */
+/** The home page: the phone's or the desktop's. */
 export default function ScrollHome() {
-  const isMobile = useIsMobile()
-  const canPlay = useMediaQuery(GAME_QUERY)
-  const mode = useHomeMode()
-  if (isMobile) return <PhoneHome />
-  if (canPlay && mode === 'game') {
-    return (
-      <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: color.bg.primary }} />}>
-        <PlatformGame stops={GAME_STOPS} />
-      </Suspense>
-    )
-  }
-  const choosing = canPlay && mode === null
-  return (
-    <>
-      <div inert={choosing}>
-        <DesktopHome />
-      </div>
-      {choosing && <ModeChooser onReady={preloadGame} />}
-    </>
-  )
+  return useIsMobile() ? <PhoneHome /> : <DesktopHome />
 }
 
 function DesktopHome() {

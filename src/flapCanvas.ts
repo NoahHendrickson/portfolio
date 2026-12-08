@@ -102,7 +102,7 @@ export class FlapCanvas {
     canvas.style.left = '0px'
     canvas.style.top = '0px'
     canvas.style.width = '100px'
-    // Screen px to a CSS px here: the game shrinks its stops with `zoom`.
+    // Screen px to a CSS px here: a parent can shrink the line with `zoom`.
     const probe = canvas.getBoundingClientRect()
     const zoom = probe.width / 100 || 1
     const boxes = cells.map((cell) => cell.getBoundingClientRect())
