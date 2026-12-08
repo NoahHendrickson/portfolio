@@ -28,6 +28,8 @@ type Props = {
   trailingInset?: string
   /** Pass `false` on pages whose design is just the tab bar. */
   showProfile?: boolean
+  /** Back and Contact as plain text, the quiet project layout's (`Quiet.tsx`). */
+  quiet?: boolean
 }
 
 export default function Header({
@@ -37,6 +39,7 @@ export default function Header({
   contentInset,
   trailingInset,
   showProfile = true,
+  quiet = false,
 }: Props) {
   const isMobile = useIsMobile()
   const bar = barInset ?? (isMobile ? '20px' : '120px')
@@ -55,7 +58,7 @@ export default function Header({
           padding: isMobile ? `12px ${trailing} 12px ${bar}` : `16px ${trailing} 16px ${bar}`,
         }}
       >
-        {leading === 'back' ? <BackLink /> : <TabBar active={active} />}
+        {leading === 'back' ? <BackLink quiet={quiet} /> : <TabBar active={active} />}
         {/* On the same top as the leading pill, so the two sit on one line. On a phone the
             light / dark switch sits beside Contact rather than floating over the copy. */}
         <div
@@ -69,7 +72,7 @@ export default function Header({
           }}
         >
           <ThemeToggle inline />
-          <ContactMenu />
+          <ContactMenu quiet={quiet} />
         </div>
       </div>
 
@@ -95,11 +98,11 @@ export default function Header({
  * `index.css`. Kept as an `<a>` — `Button` renders a <button>, and nesting one
  * inside a link is invalid.
  */
-function BackLink() {
+function BackLink({ quiet }: { quiet: boolean }) {
   return (
     <AppLink
       href="/work"
-      className="back-pill hit-40"
+      className={quiet ? 'quiet-back hit-40' : 'back-pill hit-40'}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -107,7 +110,7 @@ function BackLink() {
         height: control.sm,
         boxSizing: 'border-box',
         // 12 a side rather than the `sm` button's 16 — matched by Contact (Nov 4 2026).
-        padding: `0 ${space.md}`,
+        padding: quiet ? 0 : `0 ${space.md}`,
         borderRadius: radius.full,
         color: VARIANTS.ghost.default.color,
         fontSize: type['label-m'].fontSize,
@@ -117,7 +120,7 @@ function BackLink() {
         whiteSpace: 'nowrap',
       }}
     >
-      <ArrowLeft size={16} />
+      {!quiet && <ArrowLeft size={16} />}
       Back
     </AppLink>
   )

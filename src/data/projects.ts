@@ -284,6 +284,8 @@ export type StorySection =
       frame: { left: number; top: number; width: number }
       shot: LandingShot
       overlay?: ShotOverlay
+      /** The art's own baked background, carried on round it as its plate (Nacho Box's cream). */
+      ground?: string
     }
   /**
    * A full-bleed closing band — no3y Code's "Learning to Design Engineer". The
@@ -883,9 +885,10 @@ export const projects: Record<string, Project> = {
       sheet: {
         // The app icon's leaves without its green tile (`app-icon.svg` keeps it).
         icon: '/work/no3y-code/app-mark.svg',
-        // Nov 26 2026: the lockup from the no3y code Figma file (1qVCaK2XuosbVJtYqa3n0n, 65:256, "Lockup · on
-        // light"): the noey pixel wordmark, the leaf mark, then code, its letters in each theme's text color.
-        lockup: { light: '/work/no3y-code/lockup-light.svg', dark: '/work/no3y-code/lockup-dark.svg', aspect: 964 / 180 },
+        // Dec 7 2026: the lockup from the no3y code Figma file (1qVCaK2XuosbVJtYqa3n0n, 100:2878): the app's
+        // new mark in white on teal, then the pixel wordmark in white on green, the same in both themes. Redrawn
+        // on one grid (a mark square is 8, a letter's block 10) so the squares land on whole pixels.
+        lockup: { light: '/work/no3y-code/lockup-color.svg', dark: '/work/no3y-code/lockup-color.svg', aspect: 354 / 72 },
         facts: [
           {
             heading: 'Tools',
@@ -911,7 +914,7 @@ export const projects: Record<string, Project> = {
         // The theme slider (Nov 15 2026; rebuilt Nov 24 2026): the new agent screen in Basic, Flat
         // Glass and Inlet Black, split by two dividers the visitor drags (`CompareSlider`), shown in
         // the design-system chapter. Since Nov 24 the
-        // Flat Glass layer is the story hero itself (hero-flat-solo, off custom 0456ab91b4 in Cinnabar Sans), and
+        // Flat Glass layer is the hero's own shot (hero-flat-solo, on the Jolly Petal, off custom 0456ab91b4 in Cinnabar Sans), and
         // Basic (Darker Neutral) and Inlet Black were retaken to match it, off custom d01b458341: the
         // same seed in the user's own names, no project picked so "Start something new" shows, the
         // same typed prompt, the Petals grid, Inter 15 / sidebar 14 (inlet/takes/hero-theme-capture.mjs),
@@ -919,7 +922,7 @@ export const projects: Record<string, Project> = {
         // mirrored Jolly Petal (hero/hero-theme-solo.mjs), in ~/.t3-fork/scratch/no3y-capture/. The
         // newer build words the last launchpad suggestion differently and has no Drafts row. Before:
         // all three off 7f1fe1fc9e on the fluted wallpaper (hero-basic / -glass / -inlet).
-        // All three layers were last retaken Dec 6 2026, off custom 5964cb6039.
+        // All three layers were last retaken Dec 7 2026, off custom cd4081e726.
         compare: {
           layers: [
             {
@@ -977,24 +980,23 @@ export const projects: Record<string, Project> = {
           gap: 80,
           heading: 'Projects',
           body: [
-            'Projects are how I group a chunk of work. I give a project the job, and it spins up threads in the right folder to get it done. It keeps everything together, instead of one huge list in my sidebar when I’m working on a few things at once.',
-            'They can be short or long-standing. Some are quick, like fixing a few things that broke after a release, and they wrap up in an afternoon. Others stick around, like polishing the iOS app, and I keep coming back to them and adding work over days or weeks.',
-            'I still do a bit of both. For some projects I let the project lead take over and just talk to it. For others I’m still in the individual threads, looking at the screenshots and checking the work.',
-            'I don’t have to wait for one thing to finish before asking for the next. If I think of another fix while it’s working, I just send it, and the project starts a second thread beside the first. Everything it started stays listed in the Threads panel, so I can see what’s working and what’s done.',
-            'When a thread needs me, its question shows up right in the project’s chat, and I can answer it there without opening the thread. When the work is done, the project opens the PR.',
+            'Projects use a main thread to delegate and orchestrate work to other threads. These threads can talk to each other and take direction from the orchestrator or me. Each project has a base set of rules that I can add to and customize per project.',
+            'Relevant context and questions are surfaced to me in the orchestrator’s chat, which acts as a command center for all the work I’m doing. This UX is the evolution of the standard group by folder except now it manages and coordinates work with or for you.',
+            'This UX supports the two ways I work. I can be really hands on with every single thread I’m working on and have full context on what they are all doing. At other times I can talk to just the orchestrator and let that thread manage the details of everything we are working on.',
           ],
           copyWidth: 700,
           stack: true,
           video: {
-            src: '/work/no3y-code/project-drop.mp4',
+            src: '/work/no3y-code/project-merge.mp4',
             // 10-bit HEVC first where it plays (Nov 20 2026): 8-bit H.264 bands the dark glass's gradients.
             // Since Dec 6 2026 the project take (inlet/out/project-drop-dec6/): the app renamed sprints to projects
             // and gave them tiles, so the sprint clip's story (inlet/out/sprint-checkout-dec5-pink/) is told again
             // in D2 Conflux, with the user's own three projects and tiles in the sidebar, on the same pink and
-            // purple backdrop and glass.
-            hevc: '/work/no3y-code/project-drop-hevc.mp4',
-            poster: '/work/no3y-code/project-drop-poster.jpg',
-            alt: 'A project in no3y Code on the Flat Glass theme: the sidebar lists three projects with their own icon tiles, D2 Conflux, Cinnabar IF and no3y code; D2 Conflux finishes and is opened, showing the request to fix loadout UI that broke in the last release and the thread it started to fix the layout, listed in the Threads panel on the right; a second message asks it to fix the stat sliders on mobile, and a second thread starts beside the first; the layout thread asks where saved loadouts should go, answered Above the items; the sliders thread finishes, the project says it is opening a PR, and #437 turns ready to merge, the window on a pink and purple wallpaper',
+            // purple backdrop and glass. Retaken Dec 7 2026 off custom cd4081e726 (inlet/out/project-drop-dec7/): the
+            // new no3y code tile, question card and merge card; renamed so cached copies of the Dec 6 files are skipped.
+            hevc: '/work/no3y-code/project-merge-hevc.mp4',
+            poster: '/work/no3y-code/project-merge-poster.jpg',
+            alt: 'A project in no3y Code on the Flat Glass theme: the sidebar lists three projects with their own icon tiles, D2 Conflux, Cinnabar IF and no3y code; D2 Conflux finishes and is opened, showing the request to fix loadout UI that broke in the last release and the thread it started to fix the layout, listed in the Threads panel on the right; a second message asks it to fix the stat sliders on mobile, and a second thread starts beside the first; the layout thread asks where saved loadouts should go, answered Above the items; the sliders thread finishes, the project says it is opening a PR, and #437 turns ready to merge on a card with a Merge PR button, the window on a pink and purple wallpaper',
             aspect: '16 / 9',
           },
         },
@@ -1039,13 +1041,11 @@ export const projects: Record<string, Project> = {
           copyWidth: 700,
           stack: true,
           video: {
-            // Nov 24 2026: the drag-to-split take on Flat Glass (`inlet/takes/sidebar-split.mjs`, off
-            // custom 0456ab91b4, in Cinnabar Sans). A new name, so Basic and Inlet show it too rather than their older
-            // focus-mode takes, which are keyed on `focus-mode.mp4`.
-            src: '/work/no3y-code/focus-mode-projects.mp4',
-            hevc: '/work/no3y-code/focus-mode-projects-hevc.mp4',
-            poster: '/work/no3y-code/focus-mode-projects-poster.jpg',
-            alt: 'Focus mode in no3y Code on the Flat Glass theme: a lumen thread is dragged from the sidebar onto the open lumen thread to split the view, the sidebar collapses into a row of thread tabs, and the tabs filter to the lumen project',
+            // Dec 7 2026: the app's new split drag (`inlet/takes/sidebar-split.mjs`, off custom 0d5a540270).
+            src: '/work/no3y-code/focus-mode-carry.mp4',
+            hevc: '/work/no3y-code/focus-mode-carry-hevc.mp4',
+            poster: '/work/no3y-code/focus-mode-carry-poster.jpg',
+            alt: 'Focus mode in no3y Code on the Flat Glass theme: a lumen thread is dragged from the sidebar into the open chat, which slides aside to make room, and the two split side by side, the sidebar collapses into a row of thread tabs, and the tabs filter to the lumen project',
             aspect: '16 / 9',
           },
         },
@@ -1418,6 +1418,7 @@ export const projects: Record<string, Project> = {
           width: 1272,
           height: 679,
           frame: { left: 191, top: 0, width: 890 },
+          ground: '#f9f5d5',
           shot: {
             src: '/work/nacho-box/alphabet.svg',
             alt: 'A hand-drawn A–Z in outlined block capitals, above the words TORTILLA, CHIPS, GUAC, VERDE, JALAPENO, HOT, DIPS, QUESO and CHILE set in the same face, each in a different color',
@@ -1445,6 +1446,7 @@ export const projects: Record<string, Project> = {
           width: 1272,
           height: 94,
           frame: { left: 191, top: 0, width: 890 },
+          ground: '#f9f5d5',
           shot: {
             src: '/work/nacho-box/icon-banner.svg',
             alt: 'The ten finished icons in a line: tomato, avocado, chile, lime wedge, jalapeño slice, tortilla chip, salsa bowl, pepper, lime slice and a second chip',
@@ -1456,6 +1458,7 @@ export const projects: Record<string, Project> = {
           width: 1272,
           height: 648,
           frame: { left: 0, top: 0, width: 1272 },
+          ground: '#f9f5d5',
           shot: {
             src: '/work/nacho-box/patterns.svg',
             alt: 'Eight pattern sets laid out in a grid, each shown in three colorways: chips, chips with lime, chips with jalapeño, chips with chile, chiles, avocados, tomatoes and limes',

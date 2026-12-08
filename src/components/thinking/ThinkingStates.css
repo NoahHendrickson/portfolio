@@ -48,6 +48,14 @@
   }
 }
 
+/* A dark stage standing straight on the page, which steps up off it when the page is dark too. */
+.ts-stage {
+  background: var(--color-bg-primary);
+}
+:root[data-theme='dark'] .ts-stage {
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-bg-primary));
+}
+
 /* The page's playground controls: a muted option that brightens when chosen,
    like the no3y Code sidebar's (`.n3sb-option`). */
 .ts-option {
@@ -97,7 +105,7 @@
   }
 }
 .ts-swatch[aria-pressed='true'] {
-  box-shadow: 0 0 0 2px var(--color-bg-primary), 0 0 0 3px var(--color-text-primary);
+  box-shadow: 0 0 0 2px var(--ts-ground, var(--color-bg-primary)), 0 0 0 3px var(--color-text-primary);
 }
 /* A family's icons: each one picks that chip into the playground. No box round
    them: the picked one is marked by a short bar under it. */

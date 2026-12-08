@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { COMPOSER_COPY } from '../data/no3yComposer'
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react'
 import IconButton from '../design-system/IconButton'
 import { PlayGate } from '../hooks/playGate'
@@ -8,10 +9,12 @@ import { color, control, space, type } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { nearestDot } from '../carouselDots'
+import { decodeImage } from '../decodeImage'
 import { CURVED_INNER, LEADING, SHEET_BODY, SHEET_HEADING, curvedInset, toParagraphs } from '../sheetStyle'
 import { Runs } from './ProjectIntro'
 import type { Prose } from '../data/projects'
 import { getTheme, subscribeToTheme } from '../theme'
+import { QUIET_GAP, QUIET_INNER_RADIUS, QUIET_PANEL, QUIET_RADIUS } from '../quietStyle'
 import { KIT_BORDER, KIT_BREAKOUT, KIT_TILE } from '../kitTile'
 
 export type WorkflowFeature = {
@@ -26,6 +29,8 @@ export type WorkflowFeature = {
   label?: string
   /** The media's own ratio, which the carousel's clip box holds at the least (16:9 if unset). */
   aspect?: string
+  /** The quiet layout's text, which stands above the carousel in place of the heading and body. */
+  caption?: ReactNode
 }
 
 export type ComposerStateItem = {
@@ -66,6 +71,8 @@ function Wide({ large = false, children }: { large?: boolean; children: ReactNod
   const width = `max(100%, min(${max}px, calc(100vw - ${edge * 2}px)))`
   return <div style={{ width, marginLeft: `calc((100% - ${width}) / 2)` }}>{children}</div>
 }
+
+const WideLarge = ({ children }: { children: ReactNode }) => <Wide large>{children}</Wide>
 
 /**
  * The story layout's framed bento (Nov 19 2026), after the Cinnabars page: one dark box round a cream
@@ -232,8 +239,19 @@ const DOT_OPACITY = 0.4
  * track follows the finger and snaps on release, by distance or a flick), on a trackpad's sideways
  * swipe, by the arrows, by the dots (a tablist: arrows, Home / End) and by arrow keys on the slide. Only the shown slide's
  * clip loads and plays (`PlayGate`); there's no autoplay.
+ *
+ * `quiet` (Dec 7 2026) is the quiet layout's: each slide the clip alone, in a thin border of the light
+ * cards' fill on the text column, and the shown slide's `caption` above it, cross-fading on a change.
  */
-export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) {
+export function WorkflowCarousel({
+  features,
+  quiet = false,
+  label = 'Focus mode, Split agent and Scheduled tasks',
+}: {
+  features: WorkflowFeature[]
+  quiet?: boolean
+  label?: string
+}) {
   const isMobile = useIsMobile()
   const pageTheme = useSyncExternalStore(subscribeToTheme, getTheme)
   const [index, setIndex] = useState(0)
@@ -267,6 +285,23 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
     observer.observe(viewport)
     return () => observer.disconnect()
   }, [isMobile])
+
+  // The other slides' pictures sit clipped off to the side, where lazy loading only fetches them
+  // once they slide in, blank. They load as the carousel nears the screen instead.
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        viewport.querySelectorAll('img').forEach((img) => void decodeImage(img))
+      },
+      { rootMargin: '600px 0px' },
+    )
+    observer.observe(viewport)
+    return () => observer.disconnect()
+  }, [])
 
   /** The track at a slide, shifted by `dx` px (a drag). */
   const placeTrack = useCallback((at: number, dx = 0) => {
@@ -303,11 +338,11 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
     placeTrack(index)
     // In case the transition never reports (a background tab), the clip still starts once it would have landed.
     const landed = window.setTimeout(() => setSettled(index), still ? 0 : SETTLE_FALLBACK_MS)
-    return () => window.clearTimeout(landed)
     if (focusPanel.current) {
       focusPanel.current = false
       panelRefs.current[index]?.focus({ preventScroll: true })
     }
+    return () => window.clearTimeout(landed)
   }, [index, placeTrack, still])
 
   const go = useCallback(
@@ -429,23 +464,35 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
   const arrowSize = isMobile ? 'lg' : 'md'
   const dotHeight = isMobile ? control.lg : control.md
 
-  const frame = FRAME[pageTheme]
+  const frame = quiet ? QUIET_PANEL : FRAME[pageTheme]
+  const inner = quiet ? QUIET_INNER_RADIUS : BENTO_RADIUS
+  const Breakout = quiet ? Fragment : WideLarge
 
   if (count === 0) return null
   return (
-    <Wide large>
+    <Breakout>
       <section
         aria-roledescription="carousel"
-        aria-label="Focus mode, Split agent and Scheduled tasks"
+        aria-label={label}
         style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
       >
+        {/* All of them in one cell, so the tallest sets the height and the clip never moves. */}
+        {quiet && (
+          <div style={{ display: 'grid', alignSelf: 'stretch', paddingBottom: isMobile ? space.xl : QUIET_GAP }}>
+            {features.map((feature, i) => (
+              <div key={feature.id} className="wf-caption" data-shown={i === index || undefined} aria-hidden={i !== index} inert={i !== index}>
+                {feature.caption}
+              </div>
+            ))}
+          </div>
+        )}
         {/* The frame hugs the slides; the controls hang under it on a tab (`ControlsTab`). */}
         {/* On a phone the frame runs the screen's full width, square, with the clip edge to edge at its top. */}
         <div
           style={
             isMobile
               ? { alignSelf: 'stretch', width: '100vw', marginInline: 'calc(50% - 50vw)', paddingBottom: BENTO_GAP, background: frame }
-              : { alignSelf: 'stretch', padding: BENTO_GAP, background: frame, borderRadius: BENTO_RADIUS + BENTO_GAP }
+              : { alignSelf: 'stretch', padding: BENTO_GAP, background: frame, borderRadius: inner + BENTO_GAP }
           }
         >
           <div
@@ -465,7 +512,7 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
             onPointerDownCapture={() => {
               suppressClick.current = false
             }}
-            style={{ borderRadius: isMobile ? 0 : BENTO_RADIUS }}
+            style={{ borderRadius: isMobile ? 0 : inner }}
           >
             <div
               ref={trackRef}
@@ -494,7 +541,7 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
                     className="wf-slide"
                   >
                     <PlayGate.Provider value={active && (still || settled === i)}>
-                      <WorkflowSlide feature={feature} isMobile={isMobile} stacked={stacked} />
+                      {quiet ? feature.media : <WorkflowSlide feature={feature} isMobile={isMobile} stacked={stacked} />}
                     </PlayGate.Provider>
                   </div>
                 )
@@ -503,7 +550,7 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
           </div>
         </div>
 
-        <ControlsTab fill={frame}>
+        <ControlsTab fill={frame} theme={quiet ? undefined : 'dark'}>
           <CarouselArrow label="Previous" size={arrowSize} icon={<ArrowLeft />} off={index === 0} onClick={() => go(index - 1)} />
           <div
             ref={dotsRef}
@@ -549,17 +596,18 @@ export function WorkflowCarousel({ features }: { features: WorkflowFeature[] }) 
           {announce}
         </div>
       </section>
-    </Wide>
+    </Breakout>
   )
 }
 
-/** The site's tab join: 24, the curved cards' concave, and the tab's own foot corners. */
-const TAB_CURVE = BENTO_RADIUS
+/** The tab's concave joins and its foot corners: the quiet layout's 20 (24 until Dec 7 2026). */
+const TAB_CURVE = QUIET_RADIUS
 /**
- * The tab's padding round the controls, top and bottom: enough that its sides run straight between
- * the concave join and the rounded foot (64 tall against the two curves' 48, so 16 of straight).
+ * The tab's padding under the controls. Over them it's less by the frame's own border, so they centre
+ * between the clip and the tab's foot. 52 tall against the two curves' 40, so its sides still run
+ * straight for 12 (64 tall until Dec 7 2026; the user wanted it shorter).
  */
-const TAB_PAD_Y = 14
+const TAB_PAD_Y = 12
 
 /** How far the tab's shape reaches up into the frame, so the frame's own foot edge is covered. */
 const TAB_OVERLAP = 4
@@ -586,13 +634,13 @@ function tabPath(w: number, h: number) {
 
 /**
  * The controls on a tab hanging off the frame's foot, centred (Nov 30 2026, the user's ask), in the
- * frame's own colour: the curved cards' tab, joined to the frame on a concave 24 either side, then
- * straight down, then rounded 24 at its foot, so the frame and the tab read as one shape. The tab
+ * frame's own colour: the curved cards' tab, joined to the frame on a concave curve either side, then
+ * straight down, then rounded at its foot, so the frame and the tab read as one shape. The tab
  * and both joins are one SVG path reaching `TAB_OVERLAP` up into the frame: drawn as separate
  * pieces (a rounded box and two gradient fillets), every point where two antialiased edges met left
  * a faint light seam.
  */
-function ControlsTab({ fill, children }: { fill: string; children: ReactNode }) {
+function ControlsTab({ fill, theme, children }: { fill: string; theme?: 'dark'; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
@@ -612,7 +660,7 @@ function ControlsTab({ fill, children }: { fill: string; children: ReactNode }) 
   return (
     <div
       ref={ref}
-      data-theme="dark"
+      data-theme={theme}
       style={{
         position: 'relative',
         // Its own stacking context, so the shape (z -1) paints under the controls but over the page.
@@ -622,7 +670,7 @@ function ControlsTab({ fill, children }: { fill: string; children: ReactNode }) 
         justifyContent: 'center',
         // The arrows sit tight to the dots (Nov 30 2026: spread out, the three didn't read as one control).
         gap: space.xs,
-        padding: `${TAB_PAD_Y}px ${BENTO_GAP * 2}px`,
+        padding: `${TAB_PAD_Y - BENTO_GAP}px ${BENTO_GAP * 2}px ${TAB_PAD_Y}px`,
       }}
     >
       {box.w > 0 && (
@@ -633,7 +681,7 @@ function ControlsTab({ fill, children }: { fill: string; children: ReactNode }) 
           viewBox={`${-r} ${-TAB_OVERLAP} ${box.w + r * 2} ${box.h + TAB_OVERLAP}`}
           style={{ position: 'absolute', left: -r, top: -TAB_OVERLAP, zIndex: -1, pointerEvents: 'none', overflow: 'visible' }}
         >
-          <path d={tabPath(box.w, box.h)} fill={fill} />
+          <path d={tabPath(box.w, box.h)} style={{ fill }} />
         </svg>
       )}
       {children}
@@ -864,7 +912,7 @@ export function ComposerShowcase({ states }: { states: ComposerStateItem[] }) {
       <SoloCard style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
         <CurvedCopy
           heading="Inside the composer"
-          body="Most of your day in an agent app happens inside one bar, so I sweated the micro-interactions around it: keeping an eye on background work, subagents and pull requests, picking models, checking usage limits, queuing follow-ups, answering clarifying questions inline, and dictating locally."
+          body={COMPOSER_COPY}
         />
       </SoloCard>
       <div ref={boardRef}>

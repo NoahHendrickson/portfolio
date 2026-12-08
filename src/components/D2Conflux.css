@@ -3,11 +3,11 @@
  * home page's mockup frame in place of the Chrome frame with tabs and a toolbar):
  * traffic lights and a centred address pill on one bar. Every length is in `--s`,
  * one px of a 1600 window, so the bar keeps its proportion to the capture at any
- * size. It fills its curved card's media box, which rounds it.
+ * size (`--of` sets another width for a phone's cropped window). It stands on
+ * the page's yellow, so it rounds itself and casts the home page's drop.
  */
 .cfx-browser {
   container-type: inline-size;
-  --s: calc(100cqw / 1600);
   display: block;
   margin: 0;
 }
@@ -17,8 +17,23 @@
 .cfx-browser *::after { box-sizing: border-box; }
 
 .cfx-browser-window {
+  --of: 1600;
+  --s: calc(100cqw / var(--of));
+  position: relative;
   overflow: hidden;
+  border-radius: max(8px, 20 * var(--s));
   background: #20242b;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), var(--sh-window-drop);
+}
+
+/* The window's light inner edge, over the capture. */
+.cfx-browser-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  pointer-events: none;
 }
 
 .cfx-browser-window > img,

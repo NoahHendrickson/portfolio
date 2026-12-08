@@ -74,6 +74,7 @@ import {
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { BEAD_RING_PERIOD, bakeBeadRingFilm } from './no3yBeadRing'
 import './No3ySidebar.css'
+import { InsetSurface } from './Quiet'
 
 /*
   no3y Code's thread sidebar, rebuilt so the page can run it live: switch the
@@ -2545,6 +2546,7 @@ export default function SidebarPlayground({
   options,
   copy,
   radius,
+  surface,
   isMobile,
 }: {
   options: SidebarPlaygroundOption[]
@@ -2552,6 +2554,8 @@ export default function SidebarPlayground({
   copy: ReactNode
   /** The project pages' shared mockup corner. */
   radius: string
+  /** An opaque fill for one surface round it all (`InsetSurface`); without it everything stands on the page. */
+  surface?: string
   isMobile: boolean
 }) {
   // Grouped by status with compact cards, the hero's sidebar (Nov 30 2026, the user's pick). The page opened
@@ -2661,7 +2665,7 @@ export default function SidebarPlayground({
                 {option.label}
               </span>
             </span>
-            <span className="n3sb-option-caption" style={{ paddingLeft: 26, fontSize: 16, fontWeight: 400, lineHeight: 1.4 }}>
+            <span className="n3sb-option-caption" style={{ paddingLeft: 26, fontSize: 16, fontWeight: 400, lineHeight: 1.4, textWrap: 'balance' }}>
               {option.caption}
             </span>
           </button>
@@ -2669,6 +2673,8 @@ export default function SidebarPlayground({
       })}
     </div>
   )
+
+  if (surface) return <InsetSurface fill={surface} stage={stage} text={<>{copy}{controls}</>} />
 
   // Mobile stacks the controls under the stage, so a tap changes what's on screen.
   if (isMobile) {

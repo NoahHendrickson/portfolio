@@ -1,359 +1,370 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import MeridialLogo from './MeridialLogo'
 import PhoneCrop from './PhoneCrop'
 import PhoneSwipe from './PhoneSwipe'
 import type { PhoneCropRect } from '../phoneCrop'
-import { ChartLineUp, DeviceMobile, Lightning, type Icon } from '@phosphor-icons/react'
-import Reveal from './Reveal'
-import { CurvedCard, CurvedCopy, CurvedFacts, CurvedPanel } from './Curved'
-import { SheetIntro, SheetPage } from './Sheet'
+import OnboardingFlows from './OnboardingFlows'
+import { CardRow, CardWindow, InsetSurface, Lead, Note, QuietCard, QuietMedia, QuietPage, QuietSection, TextCards } from './Quiet'
 import WorkGate from './WorkGate'
 import { radius, space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { PROJECT_MAX, PROJECT_MOBILE_PAD } from '../layout'
-import { CURVED_BODY_SIZE, LEADING, RULE, SHEET_BODY, SHEET_HEADING, TEXT, TEXT_SOFT, curvedInset, sheetGap } from '../sheetStyle'
-import { MERIDIAL_ACCENT, MERIDIAL_ACCENT_HOVER, MERIDIAL_PLATE, MERIDIAL_THEME } from '../meridialTheme'
+import { QUIET_INNER_RADIUS, QUIET_PANEL, QUIET_RADIUS, QUIET_SOFT, QUIET_TUCK, quietCardText } from '../quietStyle'
+import { TEXT } from '../sheetStyle'
+import { MERIDIAL_ACCENT, MERIDIAL_PLATE, MERIDIAL_THEME } from '../meridialTheme'
 import { isUnlocked } from '../workGate'
 
 /*
-  `/work/invisible/onboarding`, on the curved cards no3y Code runs (`Curved.tsx`,
-  Nov 9 2026): the intro, then each step of the study as its media on a rounded
-  card with its copy on a tab hanging off the card's foot. Role / Team / Partners
-  the process's four steps and the key findings stand apart as cards of their own
-  under the media they sit beside, and the process is split into two cards, its first half under the
-  research board and its second under the journey map it describes.
-  After the design, one copy-only card (no media yet) in three parts: the design
-  system, the product copy and the taxonomy.
+  `/work/invisible/onboarding`, in the quiet layout no3y Code runs (`Quiet.tsx`, Dec 7 2026; the curved
+  cards before): big two-tone text in place of headings, the shipped screens on Meridial's gradient, and
+  the charts, boards and close-ups on the light cards.
 
-  The page is the site's like every other, but what it shows takes its
-  colour from the product it describes — Meridial's pale-blue panel, white
-  cards, soft greys and its magenta — so the screenshots stand on their own
-  light rather than being cut into a different one. It borrows the palette, not
-  the product's UI: the chrome, type and layout are the portfolio's.
+  Told as a case study (Dec 7 2026, the user's ask to get the story right): the problem, the research, four
+  findings, then what changed for each in the same order, how it was built, the experiment and what's next.
+  The words are the user's, from the page before and their Figma draft (`110:4308`). The three design
+  decisions were a carousel until then, and the removed assessment, the biggest win, only came up in the results.
 
-  The palette was read straight off the prototype captures (`prototype-*.webp`),
-  so like `ProjectStory`'s screenshot chrome it stays as hexes here rather than
-  theme tokens — it is this page's colour, not the site's.
+  What it shows takes its color from the product it describes (the pale blue, white and magenta read off
+  the prototype captures), so those stay hexes here. It borrows the palette, not the product's UI.
 */
 const MERIDIAL = {
   canvas: '#ffffff',
   surface: '#f7f7f7',
   border: '#ececec',
   ink: '#141414',
-  body: '#4a4a4a',
-  muted: '#7c7c7c',
   accent: MERIDIAL_ACCENT,
-  accentHover: MERIDIAL_ACCENT_HOVER,
-  accentWash: '#f9ecf7',
 } as const
 
 const PLATE = MERIDIAL_PLATE
 
-/**
- * The site's accent, re-pointed to the product's magenta. The page keeps the
- * sheet's dark surfaces and text; only what reads the accent — `ContactMenu`'s
- * button — picks up Meridial's colour.
- */
-const THEME = MERIDIAL_THEME
-
-/** Chrome inside a plate (the charts' cards, the research board) keeps its corner. */
-const MOCKUP_RADIUS = radius.xl
-
+const DIR = '/work/invisible/onboarding'
 const media = {
-  research: '/work/invisible/onboarding/research.webp',
-  journey: '/work/invisible/onboarding/journey.webp',
-  prototypeProfile: '/work/invisible/onboarding/prototype-profile.webp',
-  prototypeAddress: '/work/invisible/onboarding/prototype-address.webp',
-  next: '/work/invisible/onboarding/next.webp',
+  research: `${DIR}/research.webp`,
+  prototypeProfile: `${DIR}/prototype-profile.webp`,
+  prototypeAddress: `${DIR}/prototype-address.webp`,
 } as const
 
-/** The exports' own ratios. */
-const BOARD_ASPECT = '1515 / 844'
-const RESEARCH_ASPECT = '1742 / 1622'
 const PROTOTYPE_ASPECT = '1620 / 1089'
-/**
- * The research board is held to what fits on a laptop's screen with its copy, since it
- * is nearly square. The prototype windows are 2× captures of an 810 frame, so they
- * stay sharp up to 960; they run as wide as the plate allows (640 read too small).
- */
-const RESEARCH_MAX = 560
-/** The charts' card on its plate — wide enough to read, narrow enough not to sprawl. */
-const CHART_MAX = 760
-const PROTOTYPE_MAX = 960
 
-/** The intro's Role / Team / Partners, as the card beside the problem. */
+/** Who worked on it, and what with: the two cards under the hero's results. */
 const FACTS = [
-  { heading: 'Role', items: ['Design Lead'] },
-  { heading: 'Team', items: ['1.5 designers', '1 PM', '5 engineers'] },
-  { heading: 'Partners', items: ['Legal', 'Compliance', 'Hiring', 'Operations'] },
-]
-
-/** Tools and Skills, as the card beside the opener's results (no3y Code and D2 Conflux carry theirs the same way). */
-const TOOLS_AND_SKILLS = [
-  { heading: 'Tools', items: ['Figma', 'Cursor', 'Claude Code', 'Mixpanel', 'Microsoft Clarity'] },
-  {
-    heading: 'Skills',
-    items: [
-      'A/B testing',
-      'User research',
-      'User testing',
-      'Journey mapping',
-      'Wireframes',
-      'Data interpretation',
-      'Competitor analysis',
-      'Cross-functional facilitation',
-    ],
-  },
+  [
+    { head: 'Role.', text: 'Design Lead' },
+    { head: 'Team.', text: '1.5 designers, 1 PM, 5 engineers' },
+    { head: 'Partners.', text: 'Legal, Compliance, Hiring, Operations' },
+  ],
+  [
+    { head: 'Tools.', text: 'Figma, Cursor, Claude Code, Mixpanel, Microsoft Clarity' },
+    {
+      head: 'Skills.',
+      text: 'A/B testing, user research, user testing, journey mapping, wireframes, data interpretation, competitor analysis, cross-functional facilitation',
+    },
+  ],
 ]
 
 export default function InvisibleOnboarding() {
   const isMobile = useIsMobile()
   const [unlocked, setUnlocked] = useState(isUnlocked)
 
-  if (!unlocked) {
-    /** The gate's Back and Contact, as they were. */
-    const inset = isMobile ? PROJECT_MOBILE_PAD : `max(48px, calc((100vw - ${PROJECT_MAX}px) / 2))`
-    return <WorkGate onUnlock={() => setUnlocked(true)} barInset={inset} />
-  }
+  if (!unlocked) return <WorkGate onUnlock={() => setUnlocked(true)} />
 
+  const big = quietCardText(isMobile)
+  const panel: CSSProperties = { background: QUIET_PANEL, borderRadius: QUIET_RADIUS, padding: isMobile ? 20 : 32 }
   return (
-    <div style={THEME}>
-      <SheetPage>
-        <SheetIntro
-          title="Revitalizing Meridial’s onboarding flow"
-          helper="Invisible Technologies"
-          description={[
-            'Meridial is Invisible’s talent marketplace for AI training projects. It’s where users sign up and onboard and actually complete tasks. I led the research and redesign of this platform to improve our onboarding metrics as they were straining business and operational needs.',
-          ]}
-          inset={0}
-          bodySize={CURVED_BODY_SIZE}
-        />
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
-          <CurvedCard bleed media={<Showcase />} copy={<ShowcaseResults />} side={<CurvedFacts facts={TOOLS_AND_SKILLS} />} />
-
-          <div id="problem">
-            <Reveal>
-              <CurvedCard
-                media={
-                  <Plate maxWidth={CHART_MAX}>
-                    <FunnelCard />
-                  </Plate>
-                }
-                copy={
-                  <CurvedCopy
-                    heading="The problem"
-                    body="Meridial’s onboarding conversion rate was severely underperforming. Its many high-friction steps caused significant drop-off. This strained operations as teams tried to staff projects on time and deliver results to clients."
-                  />
-                }
-                side={<CurvedFacts facts={FACTS} />}
-              />
-            </Reveal>
-          </div>
-
-          <div id="process" style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
-            <Reveal>
-              <CurvedCard
-                media={
-                  <Plate maxWidth={RESEARCH_MAX}>
-                    <Board
-                      src={media.research}
-                      alt="Competitive research and onboarding references organized in FigJam"
-                      aspect={RESEARCH_ASPECT}
-                      onPlate
-                    />
-                  </Plate>
-                }
-                copy={
-                  <CurvedCopy
-                    heading="The process"
-                    caption="Competitor onboarding flows, collected and grouped in FigJam."
-                    body={[
-                      'We needed to move fast to identify where users were getting stuck and improve our onboarding conversion. To figure out where the biggest opportunities were, one of our marketing designers and I kicked things off by studying how our competitors handled their own onboarding. Because the marketing site served as the primary front door to our product, we partnered closely with the marketing team right from the start. We documented and dissected competitor flows inside a shared FigJam board that quickly became the foundation for the entire initiative.',
-                      'As we analyzed each competitor, we wanted to understand what made their experiences work well or feel painful. We looked closely at the exact information they asked for upfront, how they ordered and paced the steps, and how long it realistically took to finish. We also evaluated how easy or forgiving the experience felt, paying attention to how strict they were with mandatory requirements and form validation versus letting users get into the product with less upfront friction.',
-                    ]}
-                  />
-                }
-                side={<NumberedList heading="The steps" items={STEPS} />}
-              />
-            </Reveal>
-            <Reveal>
-              <CurvedCard
-                media={<Board src={media.journey} alt="Annotated onboarding journey, risks and user flow in FigJam" aspect={BOARD_ASPECT} />}
-                copy={
-                  <CurvedCopy
-                    caption="The journey as it stood, with high-risk areas, questions and ideas pinned to each step."
-                    body={[
-                      'With that baseline in place, it was time to turn the mirror on ourselves and map out what our own process actually looked like. As we walked through the end-to-end user journey, we annotated friction points, open questions, and early ideas. What immediately stood out was how fragmented our entry points were. Instead of a single, coherent path, users coming from different campaigns or pages were dropped into completely different experiences. Right from their first interaction, the journey felt disjointed, confusing, and inconsistent.',
-                      'To make sure we spent our design energy where it would move the needle most, we layered those journey-map risks over our quantitative drop-off data. This gave us a clear, evidence-backed strategy to tackle on two fronts: zooming out to clean up the overall flow and sequence across entry points, while simultaneously zooming in to strip away friction on the specific steps where we were losing the most people.',
-                    ]}
-                  />
-                }
-                side={<NumberedList heading="Key findings" items={FINDINGS} />}
-              />
-            </Reveal>
-          </div>
-
-          <div id="design">
-            <Reveal>
-              <CurvedCard
-                bleed
-                media={<PrototypeViewer />}
-                copy={
-                  <CurvedCopy
-                    heading="The design"
-                    body={[
-                      'Once the research and journey mapping showed us where to focus, I moved into design. Each decision went back to a question we’d asked in the process.',
-                      'First, the order and pacing. People were landing in different places depending on how they came in, then dropped on the homepage with a list of “optional” setup steps. I replaced that with a directive, sequential flow: a standard onboarding wizard that takes everyone through the same steps in the same order.',
-                      'Next, what we asked for upfront. The profile asked for far more than our teams used, so I cut profile details back to what our sourcing tools actually read: a resume, skills, and languages. Everything else came out of the flow.',
-                      'Verification was the strictest part of the flow, and it showed up with no warning. We asked for ID and proof of address without saying why. Now each of those steps starts with a short tip on why we need it and what to have ready, so people can gather everything before they begin.',
-                      'Given the short timeline, I suggested a new workflow in which a vibe-coded prototype served as the design source of truth. We could iterate quickly, then hand engineers working frontend code to accelerate the build.',
-                    ]}
-                  />
-                }
-              />
-            </Reveal>
-          </div>
-
-          <div id="design-system">
-            <Reveal>
-              {/* One card, three parts: the design system, the product copy and the taxonomy. */}
-              <CopyPanel gap={space['3xl']}>
-                <CopyPart
-                  heading="Owning the design system"
-                  body="We used shadcn for our component library. I created and managed Meridial’s design system and component library in Figma and contributed to the Storybook as well. I worked with marketing on the brand, and carried that design language into the product."
-                />
-                <CopyPart
-                  heading="Writing the product copy"
-                  body="I worked with product marketing on the copy across the flow. Some of the old copy set the wrong expectations, especially around verification, so we went through it screen by screen. We needed to get rid of internal jargon that had crept its way into the product."
-                />
-                <CopyPart
-                  heading="Taxonomy"
-                  body="I worked closely with leadership, Eng and PMs to make sure our taxonomy was as simple and familiar as it could be. This was particularly challenging due to some constraints to remain legal and compliant. We worked with independent contractors during the huge boom of AI training projects. To people, this feels like applying to a job (no matter if you were engaging with us or our competitors) but we could not compliantly use those words. So it was a real challenge choosing the correct taxonomy to not confuse or deter people."
-                />
-              </CopyPanel>
-            </Reveal>
-          </div>
-
-          <div id="outcomes" style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
-            <Reveal>
-              <CurvedCard
-                media={
-                  <Plate maxWidth={CHART_MAX}>
-                    <ExperimentCard />
-                  </Plate>
-                }
-                copy={
-                  <CurvedCopy
-                    heading="Measurable outcomes"
-                    body={[
-                      'We placed the new flow behind a feature flag and ran a 50/50 experiment against the existing onboarding experience, tracking results with Mixpanel and Microsoft Clarity.',
-                      'After three weeks, the results supported our original hypotheses about the high-risk areas we targeted.',
-                    ]}
-                  />
-                }
-              />
-            </Reveal>
-            <Reveal>
-              <Results />
-            </Reveal>
-          </div>
-
-          <div id="next">
-            <Reveal>
-              <CurvedCard
-                media={<Board src={media.next} alt="Updated onboarding source-of-flow map in FigJam" aspect={BOARD_ASPECT} />}
-                copy={
-                  <CurvedCopy
-                    heading="What’s next?"
-                    caption="The updated source-of-flow map, used to find the next risks to design for."
-                    body="I wanted to carry the experiment’s momentum into the next onboarding improvements. I reviewed both variants and documented why one outperformed the other. The flow still contained legacy requirements we could not address in this release, so I returned to research to identify the next risks that needed design attention."
-                  />
-                }
-              />
-            </Reveal>
-          </div>
+    <div style={MERIDIAL_THEME}>
+      <QuietPage>
+        <div id="overview">
+          <header style={{ paddingTop: isMobile ? space.xl : space['3xl'], paddingBottom: isMobile ? space['2xl'] : space['4xl'] }}>
+            <h1 className="sr-only">Revitalizing Meridial’s onboarding flow</h1>
+            <MeridialLogo />
+            <Lead
+              max={1080}
+              head="Revitalizing Meridial’s onboarding flow."
+              text="Meridial is Invisible’s talent marketplace for AI training projects. It’s where users sign up and onboard and actually complete tasks. I led the research and redesign of this platform to improve our onboarding metrics as they were straining business and operational needs."
+              style={{ paddingTop: isMobile ? space['2xl'] : space['3xl'], paddingBottom: 0 }}
+            />
+          </header>
+          <QuietMedia>
+            <Showcase />
+          </QuietMedia>
+          <TextCards columns={3}>
+            {HEADLINES.map(({ figure, label }) => (
+              <div key={label}>
+                <Figure>{figure}</Figure>
+                <p style={{ ...big, margin: `${space.sm} 0 0`, color: QUIET_SOFT }}>{label}</p>
+              </div>
+            ))}
+          </TextCards>
+          <TextCards>
+            {FACTS.map((facts) => (
+              <div key={facts[0].head} style={{ display: 'flex', flexDirection: 'column', gap: space.md }}>
+                {facts.map((fact) => (
+                  <Note key={fact.head} {...fact} style={big} />
+                ))}
+              </div>
+            ))}
+          </TextCards>
         </div>
-      </SheetPage>
+
+        <QuietSection id="problem" title="The problem">
+          <Lead
+            max={940}
+            head="The problem."
+            text="The business relied on Meridial to onboard users, scale our AI training work and meet the requirements set by our clients. But its conversion rate was severely underperforming. Its many high-friction steps caused significant drop-off, which strained operations as teams tried to staff projects on time and deliver results to clients."
+          />
+          <Funnel />
+        </QuietSection>
+
+        <QuietSection id="competitors" title="Starting with competitors">
+          <Lead
+            max={940}
+            head="Starting with competitors."
+            text="We needed to move fast to identify where users were getting stuck. To figure out where the biggest opportunities were, one of our marketing designers and I kicked things off by studying how our competitors handled their own onboarding."
+          />
+          <InsetSurface
+            text={
+              // The board's own text (Dec 7 2026): loose under the board, it read as belonging to nothing.
+              <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
+                <Note text="I felt strongly that we needed to work with the marketing team, because the marketing site was the front door to our product. We documented and dissected competitor flows inside a shared FigJam board that quickly became the foundation for the entire initiative." style={{ ...big, fontSize: 18 }} />
+                <Note text="We wanted to understand what made each experience work well or feel painful. We looked at the exact information they asked for upfront, how they ordered and paced the steps, how long it realistically took to finish, and how strict they were with requirements and form validation." style={{ ...big, fontSize: 18 }} />
+              </div>
+            }
+            stage={
+              // Whole, or cropped at the sides where the text runs taller than it.
+              <div style={{ position: 'relative', borderRadius: QUIET_INNER_RADIUS, overflow: 'hidden' }}>
+                <div style={{ paddingTop: `${(1622 / 1742) * 100}%` }} />
+                <img
+                  src={media.research}
+                  alt="Competitor onboarding flows, collected and grouped in FigJam"
+                  loading="lazy"
+                  decoding="async"
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'left top' }}
+                />
+              </div>
+            }
+          />
+        </QuietSection>
+
+        <QuietSection id="journey" title="Then our own journey">
+          <Lead
+            max={940}
+            head="Then our own journey."
+            text="With that baseline in place, it was time to turn the mirror on ourselves and map out what our own process actually looked like, from finding Meridial to setting up an account."
+          />
+          <FlowMap src={`${DIR}/journey-map.webp`} width={2436} height={718} alt="The onboarding journey as it stood, from discovery to account setup, mapped in FigJam" />
+          <CardRow>
+            <BoardCard
+              text="As we walked through the journey, we annotated friction points, open questions, and early ideas. Then we layered those risks over our drop-off data, to spend our design energy where it would move the needle most."
+              picture={{ src: `${DIR}/journey-risks.webp`, alt: 'Sticky notes of high-risk areas, questions and ideas from the journey map', width: 750, height: 342 }}
+            />
+            <BoardCard
+              text="I also diagrammed the important actions people take and what each one requires. Just because five steps are needed to get verified for work doesn’t mean they should all happen in the same place in the flow."
+              picture={{ src: `${DIR}/journey-entry.webp`, alt: 'A diagram of the ways into the product, and what each one asks for', width: 1300, height: 894 }}
+            />
+          </CardRow>
+        </QuietSection>
+
+        <QuietSection id="findings" title="What we found">
+          <Lead
+            max={940}
+            head="What we found."
+            text="Four things stood out, and they gave us two fronts to work on: zooming out to clean up the overall flow and sequence, and zooming in to strip away friction on the specific steps where we were losing the most people."
+          />
+          <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: QUIET_TUCK }}>
+            {FINDINGS.map((finding, i) => (
+              <li key={finding.title} style={{ ...panel, display: 'flex', gap: isMobile ? space.md : space.lg }}>
+                <span style={{ ...big, minWidth: 12, color: MERIDIAL.accent }}>{i + 1}</span>
+                <Note head={`${finding.title}.`} text={finding.body} style={big} />
+              </li>
+            ))}
+          </ol>
+        </QuietSection>
+
+        <QuietSection id="flow" title="Zooming out: one path for everyone">
+          <Lead
+            max={940}
+            head="Zooming out: one path for everyone."
+            text="People were landing in different places depending on how they came in, then dropped on the homepage with a list of “optional” setup steps. I replaced that with a directive, sequential flow: a standard onboarding wizard that takes everyone through the same steps in the same order."
+          />
+          <OnboardingFlows />
+        </QuietSection>
+
+        <QuietSection id="steps" title="Zooming in: removing the step that lost the most people">
+          <Lead
+            max={940}
+            head="Zooming in: removing the step that lost the most people."
+            text="The largest impact didn’t actually require designs. We took the initial assessment ourselves, then met with various teams to learn whether they used the results in a meaningful way. They didn’t, so we removed the step entirely."
+          />
+          <Step
+            step="profile"
+            notes={[
+              { head: 'Only what we use.', text: 'I cut profile details back to what our sourcing tools actually read: a resume, skills, and languages. Everything else came out of the flow.' },
+              { head: 'Better on a phone.', text: 'Roughly 35% of our users were onboarding on mobile, so I took a close look at our mobile screens and redesigned them.' },
+            ]}
+          />
+          <div style={{ paddingTop: isMobile ? space['2xl'] : space['4xl'] }}>
+            <Step
+              step="address"
+              notes={[
+                {
+                  head: 'Say why, and what to have ready.',
+                  text: 'Verification was the strictest part of the flow, and it showed up with no warning. Now each of those steps starts with a short tip on why we need it and what to have ready, so people can gather everything before they begin.',
+                },
+              ]}
+            />
+          </div>
+        </QuietSection>
+
+        <QuietSection id="build" title="Building it">
+          <Lead
+            max={940}
+            head="Building it."
+            text="Given the short timeline, and the direction the industry was moving, I suggested we use a vibe-coded prototype as the design source of truth. We could iterate quickly, then hand engineers working frontend code to accelerate the build."
+          />
+          {/* The two shorter ones stacked beside the taxonomy, which runs about as tall as both. */}
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: QUIET_TUCK }}>
+            {CRAFT.map((part, i) => (
+              <div key={part.head} style={{ ...panel, ...(i === 2 && !isMobile ? { gridColumn: 2, gridRow: '1 / span 2' } : null) }}>
+                <Note {...part} style={big} />
+              </div>
+            ))}
+          </div>
+        </QuietSection>
+
+        <QuietSection id="outcomes" title="The experiment">
+          <Lead
+            max={940}
+            head="The experiment."
+            text="We placed the new flow behind a feature flag and ran a 50/50 experiment against the existing onboarding experience, tracking results with Mixpanel and Microsoft Clarity. After three weeks, the results supported our original hypotheses about the high-risk areas we targeted."
+          />
+          <InsetSurface
+            flip
+            stage={<Experiment />}
+            text={
+              <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: space['2xl'] }}>
+                {RESULTS.map(({ figure, title, body }) => (
+                  <li key={title} style={{ display: 'flex', flexDirection: 'column', gap: space.sm }}>
+                    <Figure>{figure}</Figure>
+                    <Note head={`${title}.`} text={body} style={{ ...big, fontSize: 18 }} />
+                  </li>
+                ))}
+              </ul>
+            }
+          />
+        </QuietSection>
+
+        <QuietSection id="next" title="What’s next">
+          <Lead
+            max={940}
+            head="What’s next."
+            text="I wanted to carry the experiment’s momentum into the next onboarding improvements. I went through both variants step by step and documented why I thought one outperformed the other. The flow still contained legacy requirements we could not address in this release, so I returned to research to identify the next risks that needed design attention."
+          />
+          <FlowMap src={`${DIR}/next-variants.webp`} width={2610} height={530} alt="Every screen of both variants laid out in FigJam: the new flow, 1.1, over the old one, 1.0" />
+        </QuietSection>
+      </QuietPage>
     </div>
   )
 }
 
-/* ------------------------------------------------------------------------ */
-/* Layout                                                                    */
-/* ------------------------------------------------------------------------ */
-
-/**
- * The ground for a visual that shouldn't run the whole card: the palette's
- * gradient across it, with the visual centred on it at `maxWidth`.
- */
-function Plate({ maxWidth, children }: { maxWidth: number; children: ReactNode }) {
+/** A result's number, in the product's magenta. */
+function Figure({ children }: { children: ReactNode }) {
   const isMobile = useIsMobile()
   return (
-    <div
-      style={{
-        background: PLATE,
-        padding: isMobile ? '16px' : '48px',
-        display: 'flex',
-        justifyContent: 'center',
-      }}
-    >
-      <div style={{ width: '100%', maxWidth: `${maxWidth}px`, minWidth: 0 }}>{children}</div>
-    </div>
-  )
-}
-
-/** A FigJam board: across its card, or with its own corner when it floats on a plate. */
-function Board({ src, alt, aspect, onPlate = false }: { src: string; alt: string; aspect: string; onPlate?: boolean }) {
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      style={{
-        display: 'block',
-        width: '100%',
-        height: 'auto',
-        aspectRatio: aspect,
-        ...(onPlate && {
-          borderRadius: MOCKUP_RADIUS,
-          outline: `1px solid ${MERIDIAL.border}`,
-          outlineOffset: '-1px',
-        }),
-      }}
-    />
-  )
-}
-
-/** A white card on the product's border — the charts' frame. It sets its own ink, since the page's is light. */
-function Card({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return (
-    <div
-      style={{
-        border: `1px solid ${MERIDIAL.border}`,
-        borderRadius: MOCKUP_RADIUS,
-        background: MERIDIAL.canvas,
-        color: MERIDIAL.ink,
-        ...style,
-      }}
-    >
+    <span style={{ display: 'block', fontSize: isMobile ? 40 : 48, fontWeight: 400, lineHeight: 1, letterSpacing: '-0.03em', color: MERIDIAL.accent }}>
       {children}
-    </div>
+    </span>
   )
 }
 
-/* ------------------------------------------------------------------------ */
-/* Opening                                                                   */
-/* ------------------------------------------------------------------------ */
+/** A wide FigJam map, whole. A phone, where that would be a thin strip, shows its left part at a size that reads. */
+function FlowMap({ src, width, height, alt }: { src: string; width: number; height: number; alt: string }) {
+  const isMobile = useIsMobile()
+  return (
+    <QuietMedia>
+      <img
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        loading="lazy"
+        decoding="async"
+        style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: isMobile ? '4 / 3' : `${width} / ${height}`, objectFit: 'cover', objectPosition: 'left top' }}
+      />
+    </QuietMedia>
+  )
+}
 
-/** The page's entrance: the windows rise into place and the callouts pop in after. */
+/** A light card with a piece of the board standing in it, running off its foot. */
+function BoardCard({ text, picture }: { text: string; picture: { src: string; alt: string; width: number; height: number } }) {
+  return (
+    <QuietCard text={<Note text={text} />}>
+      <CardWindow picture={picture} shown={0.45} />
+    </QuietCard>
+  )
+}
+
+const HEADLINES = [
+  { figure: '2×', label: 'overall funnel conversion' },
+  { figure: '4×', label: 'from removing the highest-friction step' },
+  { figure: '+50%', label: 'profile completion on mobile' },
+]
+
+const RESULTS = [
+  {
+    figure: '2×',
+    title: 'Overall funnel conversion',
+    body: 'The new design increased the number of users completing the flow by 100%.',
+  },
+  {
+    figure: '4×',
+    title: 'Conversion at our highest-friction step',
+    body: 'This came from removing the initial assessment.',
+  },
+  {
+    figure: '+50%',
+    title: 'Profile completion for mobile users',
+    body: 'This came from redesigning our mobile screens.',
+  },
+]
+
+const CRAFT = [
+  {
+    head: 'Owning the design system.',
+    text: 'We used shadcn for our component library. I created and managed Meridial’s design system and component library in Figma and contributed to the Storybook as well. I worked with marketing on the brand, and carried that design language into the product.',
+  },
+  {
+    head: 'Writing the product copy.',
+    text: 'I worked with product marketing on the copy across the flow. Some of the old copy set the wrong expectations, especially around verification, so we went through it screen by screen. We needed to get rid of internal jargon that had crept its way into the product.',
+  },
+  {
+    head: 'Taxonomy.',
+    text: 'I worked closely with leadership, Eng and PMs to make sure our taxonomy was as simple and familiar as it could be. This was particularly challenging due to some constraints to remain legal and compliant. We worked with independent contractors during the huge boom of AI training projects. To people, this feels like applying to a job (no matter if you were engaging with us or our competitors) but we could not compliantly use those words. So it was a real challenge choosing the correct taxonomy to not confuse or deter people.',
+  },
+]
+
+/** The four findings. What changed for each follows in this order. */
+const FINDINGS = [
+  {
+    title: 'Our entry points were fragmented',
+    body: 'Instead of a single, coherent path, users coming from different campaigns or pages were dropped into completely different experiences.',
+  },
+  {
+    title: 'The assessment lost the most people',
+    body: 'The initial assessment had the biggest drop-off in the flow, and teams barely used the results.',
+  },
+  {
+    title: 'We asked for data no one used',
+    body: 'The profile asked for far more than our internal teams needed, and almost none of it fed into how we sourced people for projects.',
+  },
+  {
+    title: 'Verification came out of nowhere',
+    body: 'We asked for ID and proof of address without explaining why, and some of the copy set the wrong expectation.',
+  },
+]
+
+/** The page's entrance: the windows rise into place. */
 const SHOWCASE_KEYFRAMES = `
 @keyframes onb-rise {
   from { opacity: 0; transform: translateY(40px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes onb-pop {
-  from { opacity: 0; transform: translateY(12px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -361,9 +372,7 @@ const SHOWCASE_KEYFRAMES = `
 }
 `
 
-const enter = (name: 'rise' | 'pop', delay: number): CSSProperties => ({
-  animation: `onb-${name} ${name === 'rise' ? 900 : 500}ms cubic-bezier(0.2, 0.8, 0.2, 1) ${delay}ms both`,
-})
+const enter = (delay: number): CSSProperties => ({ animation: `onb-rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) ${delay}ms both` })
 
 /**
  * The shipped flow on its plate: the profile step in front, address
@@ -389,7 +398,7 @@ function Showcase() {
       <div>
         <style>{SHOWCASE_KEYFRAMES}</style>
         {/* The profile step's form edge to edge, rather than the whole window small on the plate. */}
-        <div className="onb-enter" style={{ position: 'relative', ...enter('rise', 0) }}>
+        <div className="onb-enter" style={{ position: 'relative', ...enter(0) }}>
           {/* The whole step two screens wide (`PhoneSwipe`), the Meridial panel then the form, its window sliding over the plate, which holds still. */}
           <PhoneSwipe
             plate={PLATE}
@@ -426,30 +435,13 @@ function Showcase() {
           background: PLATE,
         }}
       >
-        <div className="onb-enter" style={{ ...at(540, 52, 700), ...enter('rise', 120) }}>
+        <div className="onb-enter" style={{ ...at(540, 52, 700), ...enter(120) }}>
           <BrowserWindow src={media.prototypeAddress} alt={SHOWCASE_ALT.address} />
         </div>
-        <div className="onb-enter" style={{ ...at(40, 120, 880), ...enter('rise', 0) }}>
+        <div className="onb-enter" style={{ ...at(40, 120, 880), ...enter(0) }}>
           <BrowserWindow src={media.prototypeProfile} alt={SHOWCASE_ALT.profile} />
         </div>
       </div>
-    </div>
-  )
-}
-
-/** The three headline results, on the stage's tab. */
-function ShowcaseResults() {
-  const isMobile = useIsMobile()
-  const callouts: { icon: Icon; figure: string; label: string }[] = [
-    { icon: ChartLineUp, figure: '2×', label: 'overall funnel conversion' },
-    { icon: Lightning, figure: '4×', label: 'at the highest-friction step' },
-    { icon: DeviceMobile, figure: '+50%', label: 'profile completion on mobile' },
-  ]
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: space.xl }}>
-      {callouts.map((callout, index) => (
-        <Callout key={callout.label} {...callout} delay={500 + index * 120} />
-      ))}
     </div>
   )
 }
@@ -508,516 +500,141 @@ function BrowserWindow({ src, alt }: { src: string; alt: string }) {
   )
 }
 
-function Callout({
-  icon: CalloutIcon,
-  figure,
-  label,
-  delay,
-}: {
-  icon: Icon
-  figure: string
-  label: string
-  delay: number
-}) {
-  // A result on the tab: the product's magenta icon well, the figure on the
-  // card's ink, the label soft.
+/**
+ * A redesigned step: its whole window on the gradient, with its text on light cards under it (Dec 7 2026, the user's
+ * ask for a simpler layout that shows more of the screens; two inset surfaces with cropped windows before).
+ */
+function Step({ step, notes }: { step: 'profile' | 'address'; notes: { head: string; text: string }[] }) {
+  const isMobile = useIsMobile()
+  const shot = <BrowserWindow src={step === 'profile' ? media.prototypeProfile : media.prototypeAddress} alt={SHOWCASE_ALT[step]} />
   return (
-    <div className="onb-enter" style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', ...enter('pop', delay) }}>
-      <span
-        style={{
-          width: '36px',
-          height: '36px',
-          flexShrink: 0,
-          borderRadius: radius.md,
-          // The magenta at 18%, not the product's pale wash, which all but vanished on the cream card.
-          background: `color-mix(in srgb, ${MERIDIAL.accent} 18%, transparent)`,
-          display: 'grid',
-          placeItems: 'center',
-          color: MERIDIAL.accent,
-        }}
-      >
-        <CalloutIcon size={20} />
-      </span>
-      <span style={{ display: 'flex', flexDirection: 'column', gap: space.xs }}>
-        <span style={{ fontSize: '22px', fontWeight: 500, lineHeight: 1.2, letterSpacing: '-0.02em', color: TEXT }}>{figure}</span>
-        <span style={{ fontSize: '14px', color: TEXT_SOFT }}>{label}</span>
-      </span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? space.lg : QUIET_TUCK }}>
+      <QuietMedia>
+        {isMobile ? (
+          // Two screens wide like the hero, so the type reads: the blue panel, then the form.
+          <PhoneSwipe plate={PLATE} pad={8} label={`The ${step} step, two screens wide: swipe for the form`} fallback={shot}>
+            {shot}
+          </PhoneSwipe>
+        ) : (
+          <div style={{ padding: '56px 11%', background: PLATE }}>{shot}</div>
+        )}
+      </QuietMedia>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : `repeat(${notes.length}, minmax(0, 1fr))`, gap: QUIET_TUCK }}>
+        {notes.map((note) => (
+          <div key={note.head} style={{ background: QUIET_PANEL, borderRadius: QUIET_RADIUS, padding: isMobile ? 20 : 32 }}>
+            <Note {...note} style={{ ...quietCardText(isMobile), maxWidth: 860 }} />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
-/* ------------------------------------------------------------------------ */
-/* Section media                                                             */
-/* ------------------------------------------------------------------------ */
 
-/** The process in five steps, for the card beside the research board: the study's process, design and outcomes boiled down. */
-const STEPS = [
-  { title: 'Break down competitors', body: 'What they asked for, in what order, and how strict they were.' },
-  { title: 'Map our own journey', body: 'Friction points, open questions and early ideas at every step.' },
-  { title: 'Layer in the data', body: 'Mixpanel and Clarity for the conversion rate at each step, to measure where people dropped off.' },
-  { title: 'Prototype and test', body: 'A coded prototype as the design source of truth, quick to iterate on and ready to hand to engineers.' },
-  { title: 'A/B test', body: 'The new flow behind a feature flag, 50/50 against the old one for three weeks.' },
-]
-
-/** The three findings, for the card beside the journey map's tab. */
-const FINDINGS = [
-  {
-    title: 'We asked for data no one used',
-    body: 'The profile asked for far more than our internal teams needed, and almost none of it fed into how we sourced people for projects.',
-  },
-  {
-    title: 'Verification came out of nowhere',
-    body: 'We asked for ID and proof of address without explaining why, and some of the copy set the wrong expectation.',
-  },
-  {
-    title: 'The assessment lost the most people',
-    body: 'The initial assessment had the biggest drop-off in the flow, and like the profile details, teams barely used the results.',
-  },
-]
-
-/** A heading over numbered items, each a short title and a line under it: a side card's content. */
-function NumberedList({ heading, items }: { heading: string; items: { title: string; body: string }[] }) {
+/** A chart's name and what it counts. */
+function ChartHead({ title, unit, color, soft }: { title: string; unit: string; color: string; soft: string }) {
   return (
-    <>
-      <CurvedCopy heading={heading} />
-      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: space.xl }}>
-        {items.map(({ title, body }, index) => (
-          <li key={title} style={{ display: 'flex', flexDirection: 'column', gap: space.sm }}>
-            <span
-              style={{
-                width: '28px',
-                height: '28px',
-                boxSizing: 'border-box',
-                borderRadius: '50%',
-                border: RULE,
-                display: 'grid',
-                placeItems: 'center',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: TEXT,
-              }}
-            >
-              {index + 1}
-            </span>
-            <span style={{ fontSize: CURVED_BODY_SIZE, fontWeight: 500, lineHeight: LEADING, color: TEXT }}>{title}</span>
-            <span style={{ ...SHEET_BODY, fontSize: '14px', color: TEXT_SOFT }}>{body}</span>
+    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.lg, fontSize: 16, lineHeight: 1.5 }}>
+      <figcaption style={{ color }}>{title}</figcaption>
+      <span style={{ color: soft }}>{unit}</span>
+    </div>
+  )
+}
+
+/**
+ * The original funnel. The steps and their order are the user's, from memory (Dec 7 2026). The shares are made up
+ * to show the shape of the drop, steepest at the assessment, which is why the chart says illustrative and has no numbers.
+ */
+const FUNNEL = [
+  { step: 'Email', share: 100 },
+  { step: 'Terms of service', share: 86 },
+  { step: 'Phone verification', share: 72 },
+  { step: 'Profile', share: 54 },
+  { step: 'Assessment', share: 18 },
+  { step: 'ID and address verification', share: 11 },
+  { step: 'Bank and payment details', share: 8 },
+]
+
+/** Each bar is the people still in the flow after that step, straight on a light card. Seven don't fit across a phone, so there they run down it. */
+function Funnel() {
+  const isMobile = useIsMobile()
+  const track: CSSProperties = { display: 'flex', alignItems: 'flex-end', borderRadius: isMobile ? 8 : QUIET_INNER_RADIUS, background: `color-mix(in srgb, ${MERIDIAL.accent} 14%, transparent)`, overflow: 'hidden' }
+  const bar: CSSProperties = { borderRadius: 'inherit', background: MERIDIAL.accent }
+  return (
+    <figure style={{ margin: 0, background: QUIET_PANEL, borderRadius: QUIET_RADIUS, padding: isMobile ? 20 : 32 }}>
+      <ChartHead title="Original onboarding funnel" unit="Users remaining, illustrative" color={TEXT} soft={QUIET_SOFT} />
+      <ol
+        style={{
+          margin: `${isMobile ? 20 : 32}px 0 0`,
+          padding: 0,
+          listStyle: 'none',
+          display: 'grid',
+          gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : `repeat(${FUNNEL.length}, minmax(0, 1fr))`,
+          gap: isMobile ? space.lg : QUIET_TUCK,
+        }}
+      >
+        {FUNNEL.map(({ step, share }) => (
+          <li key={step} style={{ display: 'flex', flexDirection: isMobile ? 'column-reverse' : 'column', gap: isMobile ? 6 : space.md }}>
+            <div aria-hidden style={{ ...track, height: isMobile ? 24 : 320 }}>
+              <div style={{ ...bar, width: isMobile ? `${share}%` : '100%', height: isMobile ? '100%' : `${share}%` }} />
+            </div>
+            <span style={{ fontSize: 16, lineHeight: 1.35, color: QUIET_SOFT }}>{step}</span>
           </li>
         ))}
       </ol>
-    </>
-  )
-}
-
-/**
- * The two prototype screens, one at a time behind a two-way toggle, on a plate
- * across the card, the current one's caption under the toggle. The two windows share one grid cell and cross-fade, so
- * the plate never changes height as the screen changes.
- */
-function PrototypeViewer() {
-  const isMobile = useIsMobile()
-  const screens = [
-    {
-      label: 'Profile details',
-      src: media.prototypeProfile,
-      alt: 'Meridial onboarding prototype: the profile details step, with resume upload, skills and languages',
-      caption: 'Profile details, cut back to what our sourcing tools actually read: a resume, skills and languages.',
-    },
-    {
-      label: 'Address verification',
-      src: media.prototypeAddress,
-      alt: 'Meridial onboarding prototype: the address verification step, with the tips panel beside it',
-      caption: 'Address verification now says why it’s asked for and what to have ready before it starts.',
-    },
-  ]
-  const [current, setCurrent] = useState(0)
-
-  return (
-    <figure style={{ margin: 0 }}>
-      <div
-        style={{
-          position: 'relative',
-          overflow: 'hidden',
-          background: PLATE,
-          padding: isMobile ? '20px 0 12px' : '32px 32px 40px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: isMobile ? '16px' : '28px',
-        }}
-      >
-        <div
-          role="tablist"
-          aria-label="Prototype screens"
-          style={{
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            gap: space.xs,
-            padding: '4px',
-            borderRadius: radius.full,
-            background: 'rgba(255, 255, 255, 0.7)',
-          }}
-        >
-          {screens.map((screen, index) => (
-            <button
-              key={screen.label}
-              type="button"
-              role="tab"
-              aria-selected={current === index}
-              onClick={() => setCurrent(index)}
-              onMouseEnter={() => setCurrent(index)}
-              style={{
-                height: '32px',
-                padding: '0 14px',
-                border: 'none',
-                borderRadius: radius.full,
-                background: current === index ? MERIDIAL.canvas : 'transparent',
-                boxShadow: current === index ? '0 1px 3px rgba(20, 20, 20, 0.12)' : 'none',
-                color: current === index ? MERIDIAL.ink : MERIDIAL.muted,
-                fontFamily: 'inherit',
-                fontSize: isMobile ? '13px' : '14px',
-                fontWeight: current === index ? 500 : 400,
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                transition: 'background 200ms ease, color 200ms ease',
-              }}
-            >
-              {screen.label}
-            </button>
-          ))}
-        </div>
-
-        {/* On the pale plate at every theme, so it sets the product's ink. */}
-        <figcaption style={{ fontSize: '14px', lineHeight: LEADING, color: MERIDIAL.body, textAlign: 'center', padding: isMobile ? '0 12px' : 0 }}>
-          {screens[current].caption}
-        </figcaption>
-
-        {/* On a phone the window runs two screens wide in the heroes' swipe (`PhoneSwipe`), sliding over
-            the plate, which holds still; the toggle still swaps the step in place. Its dots sit on the
-            pale plate, so they take the light theme's ink. */}
-        <div data-theme="light" style={{ width: '100%', color: 'inherit' }}>
-          <PhoneSwipe
-            pad={8}
-            label="The prototype step, two screens wide: swipe for the other side"
-            fallback={
-              <div style={{ display: 'flex', justifyContent: 'center' }}>
-                <PrototypeWindow screens={screens} current={current} crop />
-              </div>
-            }
-          >
-            <PrototypeWindow screens={screens} current={current} />
-          </PhoneSwipe>
-        </div>
-      </div>
     </figure>
   )
 }
 
-/** The prototype's window: both screens in one grid cell, cross-fading to the `current` one. */
-function PrototypeWindow({
-  screens,
-  current,
-  crop = false,
-}: {
-  screens: { src: string; alt: string }[]
-  current: number
-  /** On a phone with the swipe off, both steps show their form, cropped alike so the toggle swaps in place. */
-  crop?: boolean
-}) {
-  const images = (
-    <div style={{ display: 'grid' }}>
-      {screens.map((screen, index) => (
-        <img
-          key={screen.src}
-          src={screen.src}
-          alt={screen.alt}
-          loading="lazy"
-          decoding="async"
-          aria-hidden={current !== index}
-          style={{
-            gridArea: '1 / 1',
-            display: 'block',
-            width: '100%',
-            aspectRatio: PROTOTYPE_ASPECT,
-            opacity: current === index ? 1 : 0,
-            transition: 'opacity 280ms ease',
-          }}
-        />
-      ))}
-    </div>
-  )
-  return (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        maxWidth: `${PROTOTYPE_MAX}px`,
-        borderRadius: radius.lg,
-        overflow: 'hidden',
-        background: MERIDIAL.canvas,
-        boxShadow: WINDOW_SHADOW,
-      }}
-    >
-      {crop ? (
-        <PhoneCrop crop={PROTOTYPE_PHONE_CROP} aspect={PROTOTYPE_RATIO}>
-          {images}
-        </PhoneCrop>
-      ) : (
-        images
-      )}
-    </div>
-  )
-}
-
-/** A section with no media yet: its copy on a plain card. */
-function CopyPanel({ children, gap = space.xl }: { children: ReactNode; gap?: string }) {
+/** The 50/50 experiment: the old flow against the new, at the old frame's 132 / 288 bar heights, rising off the gradient's foot. */
+function Experiment() {
   const isMobile = useIsMobile()
-  return (
-    <CurvedPanel style={{ padding: curvedInset(isMobile), display: 'flex', flexDirection: 'column', gap }}>
-      {children}
-    </CurvedPanel>
-  )
-}
-
-/** One part of a copy card that holds several: its heading over its paragraph. */
-function CopyPart({ heading, body }: { heading: string; body: string }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
-      <CurvedCopy heading={heading} body={body} />
-    </div>
-  )
-}
-
-/** The three results, a row of cards under the outcomes (stacked on a phone). */
-function Results() {
-  const isMobile = useIsMobile()
-  const results = [
-    {
-      figure: '4×',
-      title: 'Conversion at our highest-friction step',
-      body: 'Research showed the largest drop-off at the required initial assessment. We completed it ourselves and met with teams to learn whether they used the results meaningfully. They didn’t, so we removed the step entirely.',
-    },
-    {
-      figure: '+50%',
-      title: 'Profile completion for mobile users',
-      body: 'Roughly 35% of our users were onboarding on mobile, so I took a close look at our mobile screens and redesigned them.',
-    },
-    {
-      figure: '2×',
-      title: 'Overall funnel conversion',
-      body: 'The new design increased the number of users completing the flow by 100%.',
-    },
+  const pad = isMobile ? 20 : 32
+  const bars = [
+    { label: 'Existing flow', value: 132, fill: 'rgb(255 255 255 / 0.72)', ink: MERIDIAL.ink },
+    { label: 'New flow', value: 288, fill: MERIDIAL.accent, ink: '#ffffff', figure: '2×' },
   ]
-
-  /*
-    Each cell spans three rows of the outer grid and lays its figure, title and
-    body on them through `subgrid`, so a title that wraps to two lines pushes
-    every cell's body down together instead of staggering them.
-  */
   return (
-    <ul
+    <figure
       style={{
         margin: 0,
-        padding: 0,
-        listStyle: 'none',
-        display: 'grid',
-        gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(3, minmax(0, 1fr))',
-        columnGap: space.xl,
-        rowGap: isMobile ? space.md : 0,
+        boxSizing: 'border-box',
+        [isMobile ? 'height' : 'minHeight']: isMobile ? 380 : 660,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: pad,
+        padding: `${pad}px ${pad}px 0`,
+        borderRadius: QUIET_INNER_RADIUS,
+        background: PLATE,
+        overflow: 'hidden',
       }}
     >
-      {results.map(({ figure, title, body }) => (
-        <CurvedPanel
-          as="li"
-          key={title}
-          style={{
-            padding: curvedInset(isMobile),
-            display: 'grid',
-            ...(isMobile ? {} : { gridRow: 'span 3', gridTemplateRows: 'subgrid' }),
-            rowGap: space.md,
-            alignContent: 'start',
-          }}
-        >
-          <span
+      <ChartHead title="Funnel conversion, after three weeks" unit="50/50 experiment" color={MERIDIAL.ink} soft="rgb(20 20 20 / 0.62)" />
+      <div
+        role="img"
+        aria-label="New onboarding conversion substantially outperforming the old flow"
+        style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: QUIET_TUCK, alignItems: 'end' }}
+      >
+        {bars.map(({ label, value, fill, ink, figure }) => (
+          <div
+            key={label}
             style={{
-              fontSize: isMobile ? '48px' : '56px',
-              fontWeight: 400,
-              lineHeight: 1,
-              letterSpacing: '-0.03em',
-              color: MERIDIAL.accent,
+              boxSizing: 'border-box',
+              height: `${(value / 288) * 100}%`,
+              display: 'flex',
+              flexDirection: 'column',
+              padding: isMobile ? 16 : 24,
+              borderRadius: `${QUIET_INNER_RADIUS}px ${QUIET_INNER_RADIUS}px 0 0`,
+              background: fill,
+              color: ink,
+              fontSize: 16,
+              lineHeight: 1.5,
             }}
           >
-            {figure}
-          </span>
-          <span style={{ ...SHEET_HEADING, fontSize: '18px', marginTop: space.sm }}>{title}</span>
-          <span style={{ ...SHEET_BODY, fontSize: CURVED_BODY_SIZE, color: TEXT_SOFT }}>{body}</span>
-        </CurvedPanel>
-      ))}
-    </ul>
-  )
-}
-
-/**
- * The original funnel: four steps, each bar the share of users still in the
- * flow. Heights are the old frame's (357 / 232 / 132 / 28 of 357), unlabelled
- * there and here — it shows the shape of the drop, not a reported number.
- */
-function FunnelCard() {
-  const isMobile = useIsMobile()
-  const fills = [357, 232, 132, 28]
-
-  return (
-    <figure style={{ margin: 0 }}>
-      <Card style={{ padding: isMobile ? '20px' : '28px 32px 24px' }}>
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: isMobile ? 'column' : 'row',
-            justifyContent: 'space-between',
-            alignItems: isMobile ? 'flex-start' : 'baseline',
-            gap: isMobile ? '2px' : space.lg,
-            marginBottom: '24px',
-          }}
-        >
-          <figcaption style={{ fontSize: '15px', fontWeight: 500 }}>Original onboarding funnel</figcaption>
-          <span style={{ fontSize: '13px', color: MERIDIAL.muted }}>Users remaining</span>
-        </div>
-        <div
-          role="img"
-          aria-label="Onboarding conversion falling sharply across four steps"
-          style={{
-            height: isMobile ? '180px' : '240px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-            gap: isMobile ? '10px' : '16px',
-          }}
-        >
-          {fills.map((fill) => (
-            <div
-              key={fill}
-              style={{
-                position: 'relative',
-                borderRadius: radius.md,
-                background: MERIDIAL.accentWash,
-                overflow: 'hidden',
-              }}
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 'auto 0 0',
-                  height: `${(fill / fills[0]) * 100}%`,
-                  borderRadius: radius.md,
-                  background: MERIDIAL.accent,
-                }}
-              />
-            </div>
-          ))}
-        </div>
-        <div
-          aria-hidden
-          style={{
-            marginTop: '12px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-            gap: isMobile ? '10px' : '16px',
-            fontSize: '13px',
-            color: MERIDIAL.muted,
-          }}
-        >
-          {fills.map((fill, index) => (
-            <span key={fill}>Step {index + 1}</span>
-          ))}
-        </div>
-      </Card>
-    </figure>
-  )
-}
-/**
- * The 50/50 experiment: the old flow against the new, at the old frame's
- * 132 / 288 bar heights.
- */
-function ExperimentCard() {
-  const isMobile = useIsMobile()
-  const bars = [
-    { label: 'Existing flow', value: 132, fill: '#d9d9d9' },
-    { label: 'New flow', value: 288, fill: MERIDIAL.accent },
-  ]
-
-  return (
-    <figure style={{ margin: 0 }}>
-      <Card style={{ padding: isMobile ? '20px' : '28px 32px 24px' }}>
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: isMobile ? 'column' : 'row',
-            justifyContent: 'space-between',
-            alignItems: isMobile ? 'flex-start' : 'baseline',
-            gap: isMobile ? '2px' : space.lg,
-            marginBottom: '24px',
-          }}
-        >
-          <figcaption style={{ fontSize: '15px', fontWeight: 500 }}>
-            Funnel conversion, after three weeks
-          </figcaption>
-          <span style={{ fontSize: '13px', color: MERIDIAL.muted }}>50/50 experiment</span>
-        </div>
-        <div
-          role="img"
-          aria-label="New onboarding conversion substantially outperforming the old flow"
-          style={{
-            height: isMobile ? '180px' : '240px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 180px))',
-            justifyContent: 'center',
-            gap: isMobile ? '24px' : '64px',
-            alignItems: 'end',
-          }}
-        >
-          {bars.map(({ label, value, fill }) => (
-            <div
-              key={label}
-              style={{
-                position: 'relative',
-                height: `${(value / 288) * 100}%`,
-                borderRadius: radius.md,
-                background: fill,
-              }}
-            >
-              {fill === MERIDIAL.accent && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '14px',
-                    left: '16px',
-                    fontSize: '28px',
-                    fontWeight: 400,
-                    letterSpacing: '-0.02em',
-                    color: '#ffffff',
-                  }}
-                >
-                  2×
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-        <div
-          aria-hidden
-          style={{
-            marginTop: '12px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 180px))',
-            justifyContent: 'center',
-            gap: isMobile ? '24px' : '64px',
-            fontSize: '13px',
-            color: MERIDIAL.muted,
-          }}
-        >
-          {bars.map(({ label }) => (
-            <span key={label}>{label}</span>
-          ))}
-        </div>
-      </Card>
+            {figure && <span style={{ fontSize: isMobile ? 48 : 72, lineHeight: 1, letterSpacing: '-0.03em', marginBottom: space.sm }}>{figure}</span>}
+            {label}
+          </div>
+        ))}
+      </div>
     </figure>
   )
 }

@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import Reveal from './Reveal'
-import { SheetIntro, SheetPage } from './Sheet'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { DownloadSimple } from '@phosphor-icons/react'
+import { QuietIntro, QuietPage } from './Quiet'
+import Appear from './Appear'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { CURVED_BODY_SIZE } from '../sheetStyle'
+import { ICON_SIZE, VARIANTS } from '../design-system/buttonStyles'
+import { control, radius, space, type } from '../design-system/tokens'
 
 /*
   `/work/dither-studio` (Dec 6 2026), hand-built with no `projects` entry: a short intro
@@ -16,6 +18,9 @@ import { CURVED_BODY_SIZE } from '../sheetStyle'
   `~/.t3-fork/scratch/dither-page/`, off the `.dither.json`), lossless: a dither shrunk by
   the browser goes to mush and moire. `Wallpaper` draws a cell as a whole number of the
   screen's own pixels, the fewest that fill the box, and crops the rest.
+
+  Hovering a wallpaper (a tap, on a touch screen) brings up Download, which saves its
+  full-size PNG from `full/` (Dec 7 2026, the user's ask; `download.mjs` there makes them).
 */
 
 const ASSET = '/work/dither-studio'
@@ -102,18 +107,15 @@ export default function DitherStudio() {
 
   return (
     <div style={THEME}>
-      <SheetPage>
-        <SheetIntro
+      <QuietPage>
+        <QuietIntro
           title="Dither Studio"
-          helper={['Side project', '2026']}
-          description={[
-            'A tool I built for making wallpapers, dithered or smooth. I can paint them, start from a photo, or shuffle swirls until I get one I like. These are some of the ones I’ve made.',
-          ]}
-          inset={0}
-          bodySize={CURVED_BODY_SIZE}
+          meta={['Side project', '2026']}
+          head="Dither Studio."
+          text="A tool I built for making wallpapers, dithered or smooth. I can paint them, start from a photo, or shuffle swirls until I get one I like. These are some of the ones I’ve made."
         />
         {isMobile ? <PhoneWall /> : <Wall />}
-      </SheetPage>
+      </QuietPage>
     </div>
   )
 }
@@ -131,7 +133,7 @@ function Wall() {
     >
       <Wallpaper piece={HERO} ratio={2} eager />
       {ROWS.map((row) => (
-        <Reveal key={row[0].name}>
+        <Appear key={row[0].name}>
           <div style={{ display: 'flex', gap: GAP.desktop }}>
             {row.map((p) => (
               // Sharing the row by shape gives every piece in it the same height.
@@ -140,7 +142,7 @@ function Wall() {
               </Cell>
             ))}
           </div>
-        </Reveal>
+        </Appear>
       ))}
     </div>
   )
@@ -175,7 +177,68 @@ function PhoneWall() {
 
 const FRAME: CSSProperties = { position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-xl)' }
 
-function Wallpaper({ piece, ratio, eager = false }: { piece: Piece; ratio: number; eager?: boolean }) {
+function Wallpaper(props: { piece: Piece; ratio: number; eager?: boolean }) {
+  const box = useRef<HTMLDivElement>(null)
+  // Touch has no hover, so a tap on the wallpaper shows its button and a tap anywhere else puts it away.
+  const [tapped, setTapped] = useState(false)
+  useEffect(() => {
+    if (!tapped) return
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setTapped(false)
+    }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [tapped])
+
+  return (
+    <div
+      ref={box}
+      className="wallpaper"
+      data-tapped={tapped || undefined}
+      onClick={() => {
+        if (window.matchMedia('(hover: none)').matches) setTapped(true)
+      }}
+    >
+      <Picture {...props} />
+      <Download piece={props.piece} />
+    </div>
+  )
+}
+
+/** The `secondary` button at `sm`, as a link to the full-size PNG; a narrow wallpaper keeps only the icon. */
+function Download({ piece: { name, alt } }: { piece: Piece }) {
+  const colors = VARIANTS.secondary.default
+  return (
+    <a
+      className="wallpaper-download hit-40"
+      href={`${ASSET}/full/${name}.png`}
+      download={`${name}.png`}
+      aria-label={`Download PNG: ${alt}`}
+      style={{
+        position: 'absolute',
+        right: space.md,
+        bottom: space.md,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.sm,
+        height: control.sm,
+        boxSizing: 'border-box',
+        borderRadius: radius.full,
+        background: colors.background,
+        color: colors.color,
+        ...type['label-m'],
+        whiteSpace: 'nowrap',
+        textDecoration: 'none',
+      }}
+    >
+      <DownloadSimple size={ICON_SIZE.sm} />
+      <span className="wallpaper-download-label">Download</span>
+    </a>
+  )
+}
+
+function Picture({ piece, ratio, eager = false }: { piece: Piece; ratio: number; eager?: boolean }) {
   if (!piece.smooth) return <Dithered piece={piece} ratio={ratio} />
   const src = `${ASSET}/${piece.name}.jpg`
   return (

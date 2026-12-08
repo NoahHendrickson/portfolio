@@ -2,18 +2,18 @@ import { useState } from 'react'
 import PhoneCrop from './PhoneCrop'
 import PhoneSwipe from './PhoneSwipe'
 import { bandAround, type PhoneCropRect } from '../phoneCrop'
-import { CurvedCard, CurvedCopy } from './Curved'
-import Reveal from './Reveal'
-import { SheetImg, SheetIntro, SheetPage } from './Sheet'
+import { InsetSurface, Lead, Note, QuietIntro, QuietMedia, QuietPage, QuietSection, TextCards } from './Quiet'
+import { SheetImg } from './Sheet'
 import WorkGate from './WorkGate'
+import { space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { CURVED_BODY_SIZE, sheetGap } from '../sheetStyle'
+import { QUIET_INNER_RADIUS, quietCardText } from '../quietStyle'
 import { isUnlocked } from '../workGate'
 
 /*
-  `/work/invisible/synapse`, on the curved cards no3y Code runs (`Curved.tsx`, Nov 9
-  2026): the intro, the blueprint on a rounded card with "The process" on a tab
-  hanging off its foot, then the library with "Make it reusable" the same way.
+  `/work/invisible/synapse`, in the quiet layout (`Quiet.tsx`, Dec 7 2026; the curved cards before):
+  the blueprint as the hero with the team on cards under it, the process beside the second task
+  window, then the component library.
 
   Both screenshots come out of section `319:30670` whole rather than as loose
   captures the page composes. The blueprint is two task windows on a Monterey
@@ -75,108 +75,117 @@ export default function InvisibleSynapse() {
 
   if (!unlocked) return <WorkGate onUnlock={() => setUnlocked(true)} />
 
+  const big = quietCardText(isMobile)
   return (
     <div style={THEME}>
-      <SheetPage>
-        <SheetIntro
+      <QuietPage>
+        <QuietIntro
           title="Launching New AI Training Interfaces"
-          helper="Invisible Technologies"
-          description={[
-            'I led design for the launch of Synapse, Invisible’s annotation platform. I created reusable components for AI training tasks and directed the experience through high-fidelity mockups tailored to specific client requirements.',
-            'The small team included me, three to four engineers, and a product manager. The project did not follow a traditional product roadmap or launch process: the foundation was built before I joined to define and direct the UX.',
-          ]}
-          inset={0}
-          bodySize={CURVED_BODY_SIZE}
+          meta={['Invisible Technologies']}
+          max={1080}
+          head="Launching New AI Training Interfaces."
+          text="I led design for the launch of Synapse, Invisible’s annotation platform. I created reusable components for AI training tasks and directed the experience through high-fidelity mockups tailored to specific client requirements."
         />
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: sheetGap(isMobile) }}>
-          {/*
-            The problem, the process and the blueprint told as one story: a single
-            paragraph under the blueprint, which opens the page as its hero.
-          */}
-          <CurvedCard
-            bleed
-            media={
-              <PhoneSwipe
-                aspect={1328 / 586}
-                crop={BLUEPRINT_SWIPE}
-                // The windows slide over the wallpaper, which holds still: the windows are the blueprint
-                // clipped to their own boxes, the wallpaper the blueprint with them filled in.
-                backdrop={<img src={media.blueprintPlate} alt="" decoding="async" style={{ display: 'block', width: '100%', height: 'auto' }} />}
-                label="The two task windows, one to a screen: swipe for the other"
-                fallback={
-                  isMobile ? (
-                    // A phone stacks the two windows, each cropped off the picture to fill the width.
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      {BLUEPRINT_WINDOWS.map((crop, i) => (
-                        <PhoneCrop key={i} crop={crop} aspect={1328 / 586}>
-                          <SheetImg priority shot={{ src: media.blueprint, alt: i === 0 ? BLUEPRINT_ALT : '', aspect: '1328 / 586' }} />
-                        </PhoneCrop>
-                      ))}
-                    </div>
-                  ) : (
-                    <SheetImg priority shot={{ src: media.blueprint, alt: BLUEPRINT_ALT, aspect: '1328 / 586' }} />
-                  )
-                }
-              >
-                <div style={{ position: 'relative' }}>
-                  {BLUEPRINT_PANES.map((clip, i) => (
-                    <img
-                      key={clip}
-                      src={media.blueprint}
-                      alt={i === 0 ? BLUEPRINT_ALT : ''}
-                      fetchPriority="high"
-                      decoding="async"
-                      style={{
-                        display: 'block',
-                        width: '100%',
-                        height: 'auto',
-                        aspectRatio: '1328 / 586',
-                        clipPath: clip,
-                        ...(i ? { position: 'absolute', inset: 0 } : {}),
-                      }}
-                    />
+        <QuietMedia>
+          <PhoneSwipe
+            aspect={1328 / 586}
+            crop={BLUEPRINT_SWIPE}
+            // The windows slide over the wallpaper, which holds still: the windows are the blueprint
+            // clipped to their own boxes, the wallpaper the blueprint with them filled in.
+            backdrop={<img src={media.blueprintPlate} alt="" decoding="async" style={{ display: 'block', width: '100%', height: 'auto' }} />}
+            label="The two task windows, one to a screen: swipe for the other"
+            fallback={
+              isMobile ? (
+                // A phone stacks the two windows, each cropped off the picture to fill the width.
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {BLUEPRINT_WINDOWS.map((crop, i) => (
+                    <PhoneCrop key={i} crop={crop} aspect={1328 / 586}>
+                      <SheetImg priority shot={{ src: media.blueprint, alt: i === 0 ? BLUEPRINT_ALT : '', aspect: '1328 / 586' }} />
+                    </PhoneCrop>
                   ))}
                 </div>
-              </PhoneSwipe>
+              ) : (
+                <SheetImg priority shot={{ src: media.blueprint, alt: BLUEPRINT_ALT, aspect: '1328 / 586' }} />
+              )
             }
-            copy={
-              <CurvedCopy
-                heading="The process"
-                body="Our legacy platform was not designed for AI training tasks, so it was too rigid to support the range of client use cases we needed. We couldn’t quickly show clients we were capable of the work, building interfaces was extremely complicated, spinning up an interface and its data schema took weeks, and the UX for our experts was very poor. I met with the team that built the foundation of our “next-gen” annotation platform to ask questions, offer suggestions, and understand what they needed from design, and I interviewed subject-matter experts, users, and operations managers to learn what an AI training interface needed to support. From there, I started with an RLHF interface to establish the product’s foundation. One clear UX improvement was adding in-context instructions to guide users through each task: the right panel housed those instructions, while tooltips pointed to the elements that required input."
-              />
-            }
-          />
+          >
+            <div style={{ position: 'relative' }}>
+              {BLUEPRINT_PANES.map((clip, i) => (
+                <img
+                  key={clip}
+                  src={media.blueprint}
+                  alt={i === 0 ? BLUEPRINT_ALT : ''}
+                  fetchPriority="high"
+                  decoding="async"
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    height: 'auto',
+                    aspectRatio: '1328 / 586',
+                    clipPath: clip,
+                    ...(i ? { position: 'absolute', inset: 0 } : {}),
+                  }}
+                />
+              ))}
+            </div>
+          </PhoneSwipe>
+        </QuietMedia>
+        <TextCards>
+          <Note text="The small team included me, three to four engineers, and a product manager." style={big} />
+          <Note text="The project did not follow a traditional product roadmap or launch process: the foundation was built before I joined to define and direct the UX." style={big} />
+        </TextCards>
 
-          <Reveal>
-            <CurvedCard
-              bleed
-              media={
-                <PhoneCrop crop={LIBRARY_PHONE_CROP} aspect={(2554 - 2 * LIBRARY_INSET) / (1682 - 2 * LIBRARY_INSET)}>
-                <InsetImg
-                  src={media.library}
-                  alt={LIBRARY_ALT}
-                  width={2554}
-                  height={1682}
-                  inset={LIBRARY_INSET}
-                />
-                </PhoneCrop>
-              }
-              copy={
-                <CurvedCopy
-                  heading="Make it reusable"
-                  body="I created reusable Figma components so designing interfaces for new use cases and clients was faster and more consistent."
-                />
-              }
-            />
-          </Reveal>
-        </div>
-      </SheetPage>
+        <QuietSection id="process" title="The process">
+          <Lead
+            max={940}
+            text="Our legacy platform was not designed for AI training tasks, so it was too rigid to support the range of client use cases we needed. We couldn’t quickly show clients we were capable of the work, building interfaces was extremely complicated, spinning up an interface and its data schema took weeks, and the UX for our experts was very poor."
+          />
+          <InsetSurface
+            text={
+              <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
+                <Note text="I met with the team that built the foundation of our “next-gen” annotation platform to ask questions, offer suggestions, and understand what they needed from design, and I interviewed subject-matter experts, users, and operations managers to learn what an AI training interface needed to support." style={{ ...big, fontSize: 18 }} />
+                <Note text="From there, I started with an RLHF interface to establish the product’s foundation. One clear UX improvement was adding in-context instructions to guide users through each task: the right panel housed those instructions, while tooltips pointed to the elements that required input." style={{ ...big, fontSize: 18 }} />
+              </div>
+            }
+            stage={<SecondTask />}
+          />
+        </QuietSection>
+
+        <QuietSection id="reusable" title="Make it reusable">
+          <Lead head="Make it reusable." text="I created reusable Figma components so designing interfaces for new use cases and clients was faster and more consistent." />
+          <QuietMedia>
+            <PhoneCrop crop={LIBRARY_PHONE_CROP} aspect={(2554 - 2 * LIBRARY_INSET) / (1682 - 2 * LIBRARY_INSET)}>
+              <InsetImg src={media.library} alt={LIBRARY_ALT} width={2554} height={1682} inset={LIBRARY_INSET} />
+            </PhoneCrop>
+          </QuietMedia>
+        </QuietSection>
+      </QuietPage>
     </div>
   )
 }
 
-/** A still across its card, cropped `inset` export px in on every side. */
+/** The blueprint's second task window, large on its wallpaper: the instructions panel and a tooltip. */
+function SecondTask() {
+  // The part of the picture that fills the stage's width: the window and a band either side of it.
+  const { x, w } = { x: 0.4925, w: 0.4645 }
+  return (
+    <div style={{ position: 'relative', borderRadius: QUIET_INNER_RADIUS, overflow: 'hidden' }}>
+      <div style={{ paddingTop: '82%' }} />
+      <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${(-x / w) * 100}%`, width: `${100 / w}%` }}>
+        <img
+          src={media.blueprint}
+          alt="The second task step: the task panel’s instructions on the right, and a tooltip pointing at a response’s annotate button"
+          loading="lazy"
+          decoding="async"
+          // Where the text makes the stage taller, the picture grows about the window's middle.
+          style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', objectPosition: '72% 50%' }}
+        />
+      </div>
+    </div>
+  )
+}
+
+/** A still across its box, cropped `inset` export px in on every side. */
 function InsetImg({
   src,
   alt,

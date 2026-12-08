@@ -1825,8 +1825,15 @@ export function TextureCanvas({
     let lastScrollAt = 0
     let stillRefresh: (() => void) | null = null
     let stillFrame = 0
+    // The box that pins the canvas to the window, if one does (none with a transformed
+    // ancestor, which `offsetParent` then names): a scroll outside it can't move the canvas,
+    // so there's nothing to measure mid-scroll.
+    let pin: HTMLElement | null = canvas
+    while (pin && getComputedStyle(pin).position !== 'fixed') pin = pin.parentElement
+    if (pin?.offsetParent) pin = null
     const onScroll = (event: Event) => {
-      if (event.target instanceof Node && event.target.contains(canvas)) {
+      const outside = pin && event.target !== pin && event.target instanceof Node && event.target.contains(pin)
+      if (!outside && event.target instanceof Node && event.target.contains(canvas)) {
         refreshCanvasRect()
       }
       scrolled = true

@@ -290,6 +290,34 @@ html, body {
   }
 }
 
+/* The project pages' content coming in as you scroll (`Appear`): it rises into place, pictures
+   and clips growing to full size as they do, with no bounce. The fade is over early, so what you
+   see is the move (Dec 7 2026; a 600ms fade over a 20px rise read as only a fade). */
+.appear {
+  opacity: 0;
+  transform: translateY(48px);
+  transform-origin: 50% 0;
+  transition:
+    opacity 220ms ease-out,
+    transform 900ms cubic-bezier(0.3, 0.4, 0.15, 1);
+}
+.appear:has(img, video) {
+  transform: translateY(88px) scale(0.93);
+}
+.appear[data-shown],
+.appear[data-shown]:has(img, video) {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .appear,
+  .appear:has(img, video) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 /* A curved page's copy tab (`ProjectCurved`): it starts as a stub under the
    media and grows to the right on the same spring. The
    surface's edge moves rather than scaling, so its corner and the concave curve
@@ -983,7 +1011,24 @@ html, body {
     opacity: 1;
   }
 }
+/* The quiet layout's text over the carousel: the old one goes first, then the new one comes in. */
+.wf-caption {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 140ms ease-out,
+    visibility 0s 140ms;
+}
+.wf-caption[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 260ms ease-out 140ms;
+}
 @media (prefers-reduced-motion: reduce) {
+  .wf-caption,
+  .wf-caption[data-shown],
   .wf-track,
   .wf-dot-mark {
     transition: none;
@@ -1006,11 +1051,8 @@ html, body {
 
 /* Split-flap text (`FlipText`, the scrolling home's headline, Dec 4 2026). A cell is
    sized by its final letter (`.flap-sizer`, hidden) with the letter it shows laid
-   over it. Mid-flip it shows the board's two halves: the new letter's top and the
-   old letter's bottom stand still, the old top folds down to edge-on, then the new
-   bottom folds down from edge-on over the old bottom. The folding halves carry the
-   page's colour so they hide what's under them, as a real flap would. 55ms a half,
-   `FLAP_MS` (110) in `FlipText`. */
+   over it. The flips themselves are drawn on a canvas (`flapCanvas.ts`, Dec 7 2026):
+   each folding half was a CSS 3D element, and so a browser layer, before. */
 .flap {
   position: relative;
   display: inline-block;
@@ -1064,31 +1106,12 @@ html, body {
   align-items: center;
   justify-content: center;
 }
-.flap-top {
-  clip-path: inset(0 0 50% 0);
-}
-.flap-bottom {
-  clip-path: inset(50% 0 0 0);
-}
-.flap-fold-top,
-.flap-fold-bottom {
-  background: var(--flap-ground, var(--color-bg-primary));
-  transform-origin: 50% 50%;
-  backface-visibility: hidden;
-}
-.flap-fold-top {
-  animation: flap-fold-top 55ms ease-in both;
-}
-.flap-fold-bottom {
-  animation: flap-fold-bottom 55ms 55ms ease-out both;
-}
-@keyframes flap-fold-top {
-  from { transform: perspective(3em) rotateX(0deg); }
-  to { transform: perspective(3em) rotateX(-90deg); }
-}
-@keyframes flap-fold-bottom {
-  from { transform: perspective(3em) rotateX(90deg); }
-  to { transform: perspective(3em) rotateX(0deg); }
+/* The canvas a change is drawn on (`FlapCanvas` places and sizes it), over the line. */
+.flap-canvas {
+  position: absolute;
+  display: none;
+  max-width: none;
+  pointer-events: none;
 }
 
 /* The scrolling home's left column and mockup sizes (`ScrollHome`). The column
@@ -1175,9 +1198,11 @@ html, body {
    rest once the panel's top reaches the window's. `--enter` (0 to 1) is set from the
    scroll by `ScrollHome` (CSS scroll timelines would read body, which the html / body
    `overflow-x: hidden` makes a scroll container that never scrolls); without it, at rest. */
+@property --enter { syntax: '<number>'; inherits: false; initial-value: 1; }
 .scroll-home-lift {
   transform: translateY(calc((1 - var(--enter, 1)) * 48px)) scale(calc(0.94 + 0.06 * var(--enter, 1)));
-  opacity: calc(0.4 + 0.6 * var(--enter, 1));
+  /* Solid by half way in, so a card reads as soon as it shows. */
+  opacity: calc(0.6 + 0.8 * var(--enter, 1));
   /* Its own layer, drawn once: without it the browser redraws the card (its big images and
      blurred window shadows) at every new scale on every scroll frame, which dropped frames. */
   will-change: transform, opacity;
@@ -1217,6 +1242,7 @@ html, body {
 }
 
 /* The held copy, sliding from the middle of the page to its column as Hi scrolls away (`useIntroSlide`). */
+@property --slide { syntax: '<number>'; inherits: false; initial-value: 0; }
 .scroll-home-held {
   transform: translateX(calc((1 - var(--slide, 0)) * var(--sh-hi-centre)));
   will-change: transform;
@@ -1611,15 +1637,19 @@ html, body {
    Dec 5 2026): its thumb a gradient of the section on screen's backdrop colors,
    switching at once from one section's to the next (an eased switch restyled the whole
    page every frame for 600ms, mid-scroll). Desktop only, on that page only. */
-@property --sb-1 { syntax: '<color>'; inherits: true; initial-value: #a174f3; }
-@property --sb-2 { syntax: '<color>'; inherits: true; initial-value: #fda57d; }
-@property --sb-3 { syntax: '<color>'; inherits: true; initial-value: #fdd17a; }
+/* Not inherited, or each switch would restyle every element on the page; the thumb asks for them. */
+@property --sb-1 { syntax: '<color>'; inherits: false; initial-value: #a174f3; }
+@property --sb-2 { syntax: '<color>'; inherits: false; initial-value: #fda57d; }
+@property --sb-3 { syntax: '<color>'; inherits: false; initial-value: #fdd17a; }
 :root.sh-bars::-webkit-scrollbar {
   /* A 4px thumb, 3 clear of each side (8px until Dec 6 2026). */
   width: 10px;
   background: var(--color-bg-primary);
 }
 :root.sh-bars::-webkit-scrollbar-thumb {
+  --sb-1: inherit;
+  --sb-2: inherit;
+  --sb-3: inherit;
   border: 3px solid transparent;
   border-radius: 999px;
   /* Faint at rest (Dec 6 2026: full strength read too strong), a step up under the pointer. */
@@ -1762,8 +1792,17 @@ html, body {
   width: 8px;
   height: 8px;
   background: #f95b1c;
-  transform: translateX(calc(var(--at, 0) * 28px));
+  will-change: transform;
   pointer-events: none;
+}
+/* Inside the game, mockups do not scroll-settle via --enter, so skip the extra promoted layer. */
+.game .scroll-home-lift {
+  transform: none;
+  opacity: 1;
+  will-change: auto;
+}
+.game .flap-face {
+  contain: layout style;
 }
 .game-note {
   position: absolute;
@@ -1791,9 +1830,24 @@ html, body {
 }
 /* A project's links wait until its tower's been climbed; this says so in their place. */
 [data-locked] .pill-go { display: none !important; }
+/* The game engine places the stops near the window and parks the rest just under it, still drawn. */
+.game-stop {
+  position: absolute;
+  top: 76px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  contain: layout style;
+  transform: translate3d(0, 100vh, 0);
+  will-change: transform;
+}
 .game-door-name {
   position: absolute;
-  transform: translate(-50%, -100%);
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  transform: translate3d(-99999px, 0, 0);
   font-size: 20px;
   font-weight: 500;
   line-height: 1.2;
@@ -1871,4 +1925,83 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .game-media { transform: none; transition: none; }
   .game-enter { transition: none; }
+}
+
+/* The quiet project layout (`Quiet.tsx`). */
+@media (hover: hover) {
+  .quiet-back:hover {
+    text-decoration: underline !important;
+    text-underline-offset: 4px;
+  }
+}
+.quiet-inline-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.quiet-inline-link:focus-visible,
+.quiet-back:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* Dither Studio's wallpapers: the Download pill comes up under the pointer, on
+   keyboard focus, or after a tap (`data-tapped`). Hidden, it lets the tap
+   through to the wallpaper. */
+.wallpaper {
+  position: relative;
+  container-type: inline-size;
+}
+.wallpaper-download {
+  padding: 0 14px;
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity 160ms ease-out, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wallpaper[data-tapped] .wallpaper-download,
+.wallpaper-download:focus-visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  .wallpaper:hover .wallpaper-download {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .wallpaper:hover .wallpaper-download:hover { opacity: 0.88; }
+}
+.wallpaper-download:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
+}
+@container (max-width: 150px) {
+  .wallpaper-download { width: 32px; padding: 0; }
+  .wallpaper-download-label { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper-download { transform: none; transition-property: opacity; }
+}
+
+/* The password page's field, with Unlock inside it (`WorkGate`). */
+.gate-field {
+  display: flex;
+  width: 100%;
+  max-width: 360px;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-bg-primary));
+  transition: border-color 150ms ease-out;
+}
+.gate-field:focus-within {
+  border-color: color-mix(in srgb, var(--color-text-primary) 35%, transparent);
+}
+.gate-field[data-error] {
+  border-color: var(--color-orange-text);
 }

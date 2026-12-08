@@ -33,11 +33,19 @@ function limb(cells: Cell[], x: number, y: number, upper: number, lower: number,
   line(cells, kx, ky, kx + Math.sin(lower) * length, ky + Math.cos(lower) * length)
 }
 
-/** The stick figure facing right. `phase` is the run's frame. */
+const FIGURE_CACHE = new Map<string, Figure>()
+const GHOST_INK_CACHE = new WeakMap<Figure, Cell[]>()
+
+/** The stick figure facing right. `phase` is the run's frame. Cached so each frame allocates nothing. */
 export function figure(pose: Pose, phase = 0, blink = false): Figure {
+  const step = pose === 'run' ? phase : 0
+  const key = `${pose}|${step}|${blink ? 1 : 0}`
+  const cached = FIGURE_CACHE.get(key)
+  if (cached) return cached
+
   const ink: Cell[] = []
   const face: Cell[] = []
-  const p = (phase / RUN_FRAMES) * Math.PI * 2
+  const p = (step / RUN_FRAMES) * Math.PI * 2
   const bob = pose === 'run' && Math.abs(Math.sin(p)) < 0.5 ? -1 : 0
   const hip = 11 + bob
   const arm = 7 + bob
@@ -86,7 +94,25 @@ export function figure(pose: Pose, phase = 0, blink = false): Figure {
       line(ink, side * 2, arm + 1, side * 3, 11)
     }
   }
-  return { ink: ink.map(([x, y]): Cell => [x, Math.min(16, y)]), face: inside }
+  const built: Figure = { ink: ink.map(([x, y]): Cell => [x, Math.min(16, y)]), face: inside }
+  FIGURE_CACHE.set(key, built)
+  return built
+}
+
+/** Deduplicated ink cells for translucent ghosts so overlapping limbs never double-darken. */
+export function ghostInk(body: Figure): Cell[] {
+  const cached = GHOST_INK_CACHE.get(body)
+  if (cached) return cached
+  const seen = new Set<number>()
+  const unique: Cell[] = []
+  for (const cell of body.ink) {
+    const key = ((cell[0] + 32) << 8) | (cell[1] + 32)
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push(cell)
+  }
+  GHOST_INK_CACHE.set(body, unique)
+  return unique
 }
 
 export const cellsPath = (cells: Cell[]) => cells.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')
@@ -104,6 +130,26 @@ export const BALL_SPANS: [from: number, to: number][] = Array.from({ length: BAL
 
 /* -------------------------------------------------------------- texture -- */
 
+/** Draws one texture cell into `ctx` at `(ox, oy)` at `size` device px. */
+function paintCell(ctx: CanvasRenderingContext2D, ox: number, oy: number, glyph: number, color: string, size: number, bare: boolean) {
+  const at = (unit: number) => Math.round((unit * size) / 20)
+  ctx.fillStyle = color
+  if (!bare) {
+    const x0 = at(1)
+    const y0 = at(1)
+    ctx.fillRect(ox + x0, oy + y0, at(19) - x0, at(19) - y0)
+  }
+  const inset = (20 - GLYPH_SIZE) / 2
+  for (const [x, y, w, h] of GLYPHS[glyph].rects) {
+    const x0 = at(x + inset)
+    const y0 = at(y + inset)
+    const rw = at(x + inset + w) - x0
+    const rh = at(y + inset + h) - y0
+    if (bare) ctx.fillRect(ox + x0, oy + y0, rw, rh)
+    else ctx.clearRect(ox + x0, oy + y0, rw, rh)
+  }
+}
+
 /**
  * One cell of the home texture: an 18-unit tile in a 20-unit cell with a
  * glyph cut clean through it, `size` device px across. `bare` is the glyph
@@ -112,17 +158,55 @@ export const BALL_SPANS: [from: number, to: number][] = Array.from({ length: BAL
 export function cellSprite(glyph: number, color: string, size: number, bare = false) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
-  const ctx = canvas.getContext('2d')!
-  const at = (unit: number) => Math.round((unit * size) / 20)
-  const rect = (x: number, y: number, w: number, h: number) => [at(x), at(y), at(x + w) - at(x), at(y + h) - at(y)] as const
-  ctx.fillStyle = color
-  if (!bare) ctx.fillRect(...rect(1, 1, 18, 18))
-  const inset = (20 - GLYPH_SIZE) / 2
-  for (const [x, y, w, h] of GLYPHS[glyph].rects) {
-    if (bare) ctx.fillRect(...rect(x + inset, y + inset, w, h))
-    else ctx.clearRect(...rect(x + inset, y + inset, w, h))
-  }
+  paintCell(canvas.getContext('2d')!, 0, 0, glyph, color, size, bare)
   return canvas
+}
+
+export type SpriteEntry = { canvas: HTMLCanvasElement; sx: number; sy: number; size: number }
+
+const ATLAS_SIZE = 2048
+
+/**
+ * Packs cell sprites onto shared 2048x2048 atlas canvases so every tile draw
+ * binds one GPU texture instead of switching between hundreds of small canvases.
+ */
+export class SpriteAtlas {
+  private pages: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; x: number; y: number; rowH: number }[] = []
+  private entries = new Map<number, SpriteEntry>()
+
+  clear() {
+    this.pages = []
+    this.entries.clear()
+  }
+
+  get(glyph: number, colorIdx: number, color: string, size: number, bare = false): SpriteEntry {
+    const key = (size << 14) | (colorIdx << 8) | (glyph << 1) | (bare ? 1 : 0)
+    const hit = this.entries.get(key)
+    if (hit) return hit
+
+    const pad = size + 1
+    let page = this.pages[this.pages.length - 1]
+    if (!page || (page.x + pad > ATLAS_SIZE && page.y + page.rowH + pad > ATLAS_SIZE)) {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = ATLAS_SIZE
+      page = { canvas, ctx: canvas.getContext('2d')!, x: 0, y: 0, rowH: 0 }
+      this.pages.push(page)
+    }
+    if (page.x + pad > ATLAS_SIZE) {
+      page.x = 0
+      page.y += page.rowH
+      page.rowH = 0
+    }
+    const sx = page.x
+    const sy = page.y
+    page.x += pad
+    if (pad > page.rowH) page.rowH = pad
+
+    paintCell(page.ctx, sx, sy, glyph, color, size, bare)
+    const entry: SpriteEntry = { canvas: page.canvas, sx, sy, size }
+    this.entries.set(key, entry)
+    return entry
+  }
 }
 
 /** A ball's skin: small cells of the texture on a dark ground, bigger than the ball so it can turn inside its edge. */
@@ -144,6 +228,36 @@ export function ballSkin(size: number, ground: string) {
     }
   }
   return canvas
+}
+
+export type BallStrip = { canvas: HTMLCanvasElement; frameSize: number; half: number }
+
+/**
+ * Pre-renders a ball skin's 8 discrete rotation steps clipped to `BALL_SPANS`,
+ * turning per-ball save/clip/rotate/restore into a single drawImage call.
+ */
+export function ballStrip(skinSize: number, q: number, half: number, ground: string): BallStrip {
+  const skin = ballSkin(skinSize, ground)
+  const frameSize = Math.ceil(BALL_SQUARES * q)
+  const canvas = document.createElement('canvas')
+  canvas.width = frameSize * 8
+  canvas.height = frameSize
+  const ctx = canvas.getContext('2d')!
+  for (let step = 0; step < 8; step++) {
+    const ox = step * frameSize
+    ctx.save()
+    ctx.beginPath()
+    for (let row = 0; row < BALL_SPANS.length; row++) {
+      const [from, to] = BALL_SPANS[row]
+      ctx.rect(ox + from * q, row * q, (to - from) * q, q)
+    }
+    ctx.clip()
+    ctx.translate(ox + half, half)
+    ctx.rotate((step * Math.PI) / 4)
+    ctx.drawImage(skin, -skin.width / 2, -skin.height / 2)
+    ctx.restore()
+  }
+  return { canvas, frameSize, half }
 }
 
 /** A fixed pick for a tile, so the ground keeps its glyphs as it scrolls past. */

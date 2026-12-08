@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react'
 import Button from '../design-system/Button'
 import { color, space } from '../design-system/tokens'
 import { DIFFICULTIES, loadDifficulty, saveDifficulty, type Difficulty } from '../game/difficulty'
-import { startGame, type Game } from '../game/engine'
+import { startGame, type DoorNode, type Game, type StopNode } from '../game/engine'
 import { buildWorld, DEPTH, MIDDLE, TILE } from '../game/level'
 import { PROGRESS_KEY, setHomeMode } from '../homeMode'
 import { useTexturePaused } from '../hooks/useTexturePaused'
 import { navigate } from '../navigation'
 import { HEART_ROWS, pixelPath } from '../pixelFaces'
+import { decodeImage } from '../decodeImage'
 import { prefetchRoute } from '../routeLoaders'
 import { CalmButton } from './ContactButtons'
 import LeafMark from './LeafMark'
@@ -24,8 +25,9 @@ import LeafMark from './LeafMark'
   work once you've climbed it.
 
   The game is `src/game/` (the level, the movement, the drawing); this is the
-  page round it. The sections are real DOM on a layer the game slides along, so
-  their links, popovers and text work as they do on the site.
+  page round it. The sections are real DOM the game moves one by one, so their
+  links, popovers and text work as they do on the site; the ones out of view
+  wait just under the window, already drawn, so going to one never stutters.
 */
 export type GameStop = {
   id: string
@@ -74,6 +76,16 @@ function useWindowSize() {
   return size
 }
 
+/** Schedules work during an idle window so background warming stays off active frames. */
+function runIdle(fn: () => void, timeout = 300): () => void {
+  if (typeof requestIdleCallback === 'function') {
+    const id = requestIdleCallback(fn, { timeout })
+    return () => cancelIdleCallback(id)
+  }
+  const id = window.setTimeout(fn, 32)
+  return () => clearTimeout(id)
+}
+
 /** WASD rather than the arrows (the user's ask), by place on the keyboard, so other layouts keep the shape. */
 const KEYS: Record<string, 'left' | 'right' | 'jump'> = {
   KeyA: 'left',
@@ -86,9 +98,11 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
   const { w, h } = useWindowSize()
   const calm = useTexturePaused()
   const canvas = useRef<HTMLCanvasElement>(null)
-  const layer = useRef<HTMLDivElement>(null)
   const marker = useRef<HTMLSpanElement>(null)
   const game = useRef<Game | null>(null)
+  const stopEls = useRef(new Map<string, HTMLElement>())
+  const doorEls = useRef(new Map<string, HTMLElement>())
+  const warmed = useRef(new Set<string>())
 
   const [start] = useState(loadProgress)
   const latest = useRef({ stops, found: start.found })
@@ -108,9 +122,31 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
   const world = useMemo(() => buildWorld(stopTiles), [stopTiles])
   const room = h - DEPTH * TILE * scale - HUD - HEADROOM * scale
 
+  const stopById = useMemo(() => new Map(stops.map((stop) => [stop.id, stop])), [stops])
+
+  const warmStop = useCallback((id: string): Promise<void> => {
+    if (warmed.current.has(id)) return Promise.resolve()
+    warmed.current.add(id)
+    const el = stopEls.current.get(id)
+    if (!el) return Promise.resolve()
+    const imgs = Array.from(el.querySelectorAll('img'))
+    if (!imgs.length) return Promise.resolve()
+    return Promise.all(imgs.map(decodeImage)).then(() => {})
+  }, [])
+
+  const registerStop = useCallback((id: string, el: HTMLElement | null) => {
+    if (el) stopEls.current.set(id, el)
+    else stopEls.current.delete(id)
+  }, [])
+
+  const registerDoor = useCallback((id: string, el: HTMLElement | null) => {
+    if (el) doorEls.current.set(id, el)
+    else doorEls.current.delete(id)
+  }, [])
+
   // A layout effect, like the world's below it, which needs the game to be there.
   useLayoutEffect(() => {
-    const running = startGame(canvas.current!, layer.current!, start.at, startRules, {
+    const running = startGame(canvas.current!, start.at, startRules, {
       onZone: (id) => {
         setZone(id)
         if (!id) return
@@ -123,27 +159,97 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
         setZone(null)
       },
       onDoor: (id) => {
-        const { stops, found } = latest.current
-        const href = stops.find((stop) => stop.id === id)?.href
+        const { stops: curStops, found: curFound } = latest.current
+        const href = curStops.find((stop) => stop.id === id)?.href
         if (!href) return
-        saveProgress({ at: id, found, opened: [...new Set([...start.opened, id])] })
+        saveProgress({ at: id, found: curFound, opened: [...new Set([...start.opened, id])] })
         navigate(href)
       },
-      onProgress: (at) => marker.current?.style.setProperty('--at', String(at)),
+      onProgress: (at) => {
+        const el = marker.current
+        if (!el) return
+        const dpr = window.devicePixelRatio || 1
+        const px = Math.round(at * 28 * dpr) / dpr
+        el.style.transform = `translate3d(${px}px, 0, 0)`
+      },
+      onApproach: (id) => {
+        void warmStop(id)
+      },
+      onEntering: (id) => {
+        const href = latest.current.stops.find((stop) => stop.id === id)?.href
+        if (href) void prefetchRoute(href)
+      },
     })
     game.current = running
     return () => {
       running.stop()
       game.current = null
     }
-  }, [start, startRules])
+  }, [start, startRules, warmStop])
 
   useLayoutEffect(() => {
-    game.current?.setWorld(world, scale)
-  }, [world, scale, w, h])
+    const stopNodes: StopNode[] = []
+    const doorNodes: DoorNode[] = []
+    for (const z of world.zones) {
+      const el = stopEls.current.get(z.id)
+      if (el) {
+        stopNodes.push({
+          id: z.id,
+          el,
+          worldX: ((z.x0 + z.contentX1) / 2) * scale - stopWidth / 2,
+          width: stopWidth,
+        })
+      }
+      if (z.tower) {
+        const doorEl = doorEls.current.get(z.id)
+        if (doorEl) {
+          doorNodes.push({
+            id: z.id,
+            el: doorEl,
+            worldX: z.tower.doorX * scale,
+            worldY: h - (DEPTH * TILE + z.tower.doorY + 112) * scale,
+          })
+        }
+      }
+    }
+    game.current?.setWorld(world, scale, stopNodes, doorNodes)
+  }, [world, scale, stopWidth, w, h])
   useEffect(() => game.current?.setCalm(calm), [calm])
 
-  // Finding a stop lights its ground and gets its page ready.
+  // Preload and decode stop mockups in the background from nearest to farthest, so stops never decode on arrival.
+  useEffect(() => {
+    let live = true
+    let cancelIdle: (() => void) | null = null
+    let timer = 0
+    const startIdx = Math.max(0, world.zones.findIndex((z) => z.id === start.at))
+    const queue = world.zones
+      .map((z, i) => ({ id: z.id, dist: Math.abs(i - startIdx) }))
+      .sort((a, b) => a.dist - b.dist)
+      .map((item) => item.id)
+
+    let cursor = 0
+    const step = () => {
+      if (!live || cursor >= queue.length) return
+      const id = queue[cursor++]
+      void warmStop(id).then(() => {
+        if (!live) return
+        timer = window.setTimeout(() => {
+          if (live) cancelIdle = runIdle(step, 400)
+        }, 30)
+      })
+    }
+    timer = window.setTimeout(() => {
+      if (live) cancelIdle = runIdle(step, 400)
+    }, 150)
+
+    return () => {
+      live = false
+      clearTimeout(timer)
+      cancelIdle?.()
+    }
+  }, [world, start.at, warmStop])
+
+  // Finding a stop lights its ground; its page's code loads as the runner goes through its door (`onEntering`).
   useEffect(() => {
     latest.current = { stops, found: [...found] }
     game.current?.setFound(found)
@@ -151,9 +257,7 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
   useEffect(() => {
     if (!zone) return
     saveProgress({ at: zone, found: [...found], opened: start.opened })
-    const href = stops.find((stop) => stop.id === zone)?.href
-    if (href) void prefetchRoute(href)
-  }, [zone, found, stops, start])
+  }, [zone, found, start])
 
   // The keys. Anything a section's own control has already used is left alone.
   useEffect(() => {
@@ -188,56 +292,47 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
     }
   }, [])
 
-  const pickDifficulty = (next: Difficulty) => {
+  const pickDifficulty = useCallback((next: Difficulty) => {
     setDifficulty(next)
     saveDifficulty(next)
     game.current?.setRules(DIFFICULTIES[next])
-  }
+  }, [])
 
-  const goTo = useCallback((id: string) => game.current?.goTo(id), [])
-  const names = new Map(stops.map((stop) => [stop.id, stop.label]))
+  const goTo = useCallback((id: string) => {
+    void warmStop(id)
+    game.current?.goTo(id)
+  }, [warmStop])
 
   return (
     <div className="game" style={{ position: 'fixed', inset: 0, overflow: 'clip', background: color.bg.primary }}>
-      <div ref={layer} style={{ position: 'absolute', top: 0, left: 0, height: '100%', willChange: 'transform' }}>
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
         {world.zones.map((z) => {
-          const stop = stops.find((s) => s.id === z.id)
-          const active = zone === z.id
+          const stop = stopById.get(z.id)
           return (
-            <section
+            <StopSlot
               key={z.id}
-              aria-label={stop?.label ?? 'The middle'}
-              inert={!active}
-              data-stop-active={active || undefined}
-              data-locked={(z.tower && !opened.has(z.id)) || undefined}
-              style={{
-                position: 'absolute',
-                top: HUD,
-                left: ((z.x0 + z.contentX1) / 2) * scale - stopWidth / 2,
-                width: stopWidth,
-                height: room,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Fit room={room}>
-                {stop ? <Stop stop={stop} shown={found.has(stop.id)} locked={!!z.tower && !opened.has(z.id)} width={stopWidth} room={room} /> : <Middle difficulty={difficulty} onPick={pickDifficulty} />}
-              </Fit>
-            </section>
+              id={z.id}
+              stop={stop}
+              active={zone === z.id}
+              shown={found.has(z.id)}
+              locked={!!z.tower && !opened.has(z.id)}
+              width={stopWidth}
+              room={room}
+              difficulty={stop ? undefined : difficulty}
+              onPick={stop ? undefined : pickDifficulty}
+              onRegister={registerStop}
+            />
           )
         })}
         {world.zones.map(
           (z) =>
             z.tower && (
-              <span
+              <DoorLabel
                 key={z.id}
-                aria-hidden
-                className="game-door-name"
-                style={{ left: z.tower.doorX * scale, top: h - (DEPTH * TILE + z.tower.doorY + 112) * scale }}
-              >
-                {names.get(z.id)}
-              </span>
+                id={z.id}
+                label={stopById.get(z.id)?.label ?? ''}
+                onRegister={registerDoor}
+              />
             ),
         )}
       </div>
@@ -257,7 +352,7 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
         <nav aria-label="Map" className="game-map">
           {world.zones.map((z) => {
             const open = z.id === MIDDLE || found.has(z.id)
-            const name = names.get(z.id) ?? 'The middle'
+            const name = stopById.get(z.id)?.label ?? 'The middle'
             return (
               <button
                 key={z.id}
@@ -267,6 +362,8 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
                 data-middle={z.id === MIDDLE || undefined}
                 aria-disabled={!open}
                 aria-label={open ? `Go to ${name}` : `${name}, not reached yet`}
+                onMouseEnter={() => open && void warmStop(z.id)}
+                onFocus={() => open && void warmStop(z.id)}
                 onClick={() => open && goTo(z.id)}
               >
                 <span aria-hidden className="game-map-name">
@@ -290,6 +387,72 @@ export default function PlatformGame({ stops }: { stops: GameStop[] }) {
     </div>
   )
 }
+
+const StopSlot = memo(function StopSlot({
+  id,
+  stop,
+  active,
+  shown,
+  locked,
+  width,
+  room,
+  difficulty,
+  onPick,
+  onRegister,
+}: {
+  id: string
+  stop?: GameStop
+  active: boolean
+  shown: boolean
+  locked: boolean
+  width: number
+  room: number
+  difficulty?: Difficulty
+  onPick?: (next: Difficulty) => void
+  onRegister: (id: string, el: HTMLElement | null) => void
+}) {
+  const ref = useCallback((el: HTMLElement | null) => onRegister(id, el), [id, onRegister])
+  return (
+    <section
+      ref={ref}
+      aria-label={stop?.label ?? 'The middle'}
+      className="game-stop"
+      inert={!active}
+      data-stop-active={active || undefined}
+      data-locked={locked || undefined}
+      style={{
+        width,
+        height: room,
+        pointerEvents: active ? 'auto' : 'none',
+      }}
+    >
+      <Fit room={room}>
+        {stop ? (
+          <Stop stop={stop} shown={shown} locked={locked} width={width} room={room} />
+        ) : (
+          <Middle difficulty={difficulty!} onPick={onPick!} />
+        )}
+      </Fit>
+    </section>
+  )
+})
+
+const DoorLabel = memo(function DoorLabel({
+  id,
+  label,
+  onRegister,
+}: {
+  id: string
+  label: string
+  onRegister: (id: string, el: HTMLElement | null) => void
+}) {
+  const ref = useCallback((el: HTMLSpanElement | null) => onRegister(id, el), [id, onRegister])
+  return (
+    <span ref={ref} aria-hidden className="game-door-name">
+      {label}
+    </span>
+  )
+})
 
 /** Scales what's in it down to `room` px tall where a short window leaves it less than it needs. */
 function Fit({ room, children }: { room: number; children: ReactNode }) {

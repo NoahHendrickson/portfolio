@@ -3,8 +3,8 @@ import { CalmButton } from './ContactButtons'
 import { CurvedCopy } from './Curved'
 import { Interlock, Piece } from './Interlock'
 import { TextureCanvas } from './PixelTexture'
-import Reveal from './Reveal'
-import { SheetIntro, SheetPage } from './Sheet'
+import { Note, QuietIntro, QuietPage } from './Quiet'
+import Appear from './Appear'
 import {
   GlyphSheet,
   LeafField,
@@ -24,7 +24,7 @@ import { radius, space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useTexturePaused } from '../hooks/useTexturePaused'
-import { CURVED_BODY_SIZE, TEXT_SOFT, sheetGap } from '../sheetStyle'
+import { TEXT_SOFT, sheetGap } from '../sheetStyle'
 import { DEFAULT_SETTINGS, LANDING_SETTINGS } from '../textureSettings'
 
 /*
@@ -209,17 +209,17 @@ export default function BrandGuidelines() {
   const gap = sheetGap(isMobile)
 
   return (
-    <SheetPage>
-      <SheetIntro
+    <QuietPage>
+      <QuietIntro
         title="Noey brand"
-        helper={['Brand identity', '2026']}
-        description={[
-          'I would describe my style as color puke and kind of art poppy. I really like the connective, fluid look and animation for the UI that feels very natural and organic juxtaposed with pixel art and stuff that is very rigid. I think that’s just a nice play on each other.',
-          'That’s what I wanted to do for my personal brand is definitely pixel art forward, very colorful along with some organic vibes to it. It’s also heavily inspired, I think, a little bit by Legos, where I started out with these primary colors of the green, the orange, the yellow, and the blue, which felt very Lego-esque to me.',
-        ]}
-        inset={0}
-        bodySize={CURVED_BODY_SIZE}
-      />
+        meta={['Brand identity', '2026']}
+        text="I would describe my style as color puke and kind of art poppy. I really like the connective, fluid look and animation for the UI that feels very natural and organic juxtaposed with pixel art and stuff that is very rigid. I think that’s just a nice play on each other."
+      >
+        <Note
+          text="That’s what I wanted to do for my personal brand is definitely pixel art forward, very colorful along with some organic vibes to it. It’s also heavily inspired, I think, a little bit by Legos, where I started out with these primary colors of the green, the orange, the yellow, and the blue, which felt very Lego-esque to me."
+          style={{ maxWidth: 820, marginTop: space.lg }}
+        />
+      </QuietIntro>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap }}>
         {/* Hero: the lockup over the landing texture, the copy on a tab, two posts in its notch. */}
@@ -282,7 +282,7 @@ export default function BrandGuidelines() {
         </Wide>
 
         {/* Logo: construction, the leaves apart, the word on its blocks, the lockups; the mark post in a notch. */}
-        <Reveal>
+        <Appear>
           <Wide>
             <Interlock
               {...layout(
@@ -335,10 +335,10 @@ export default function BrandGuidelines() {
               </Piece>
             </Interlock>
           </Wide>
-        </Reveal>
+        </Appear>
 
         {/* Colour: the clash post in the top-left notch, the four leaves beside it, accents and neutrals under. */}
-        <Reveal>
+        <Appear>
           <Wide>
             <Interlock
               {...layout(
@@ -392,10 +392,10 @@ export default function BrandGuidelines() {
               </Piece>
             </Interlock>
           </Wide>
-        </Reveal>
+        </Appear>
 
         {/* Posts: the flood and the leaf pattern beside the wallpaper. */}
-        <Reveal>
+        <Appear>
           <Wide>
             <Interlock
               {...layout(isMobile, ['flood flood flood flood parade parade parade parade wall wall wall wall'], ['flood', 'parade', 'wall'])}
@@ -455,10 +455,10 @@ export default function BrandGuidelines() {
               </Piece>
             </Interlock>
           </Wide>
-        </Reveal>
+        </Appear>
 
         {/* Pixel art: every glyph, the heart post in the notch, the chrome's own glyphs under. */}
-        <Reveal>
+        <Appear>
           <Wide>
             <Interlock
               {...layout(
@@ -484,13 +484,13 @@ export default function BrandGuidelines() {
               </Piece>
             </Interlock>
           </Wide>
-        </Reveal>
+        </Appear>
 
         {/*
           Bots: the avatars top right and the copy bottom left, overlapping by two columns so the
           surface steps down between them on concave curves. Their eyes follow the pointer.
         */}
-        <Reveal>
+        <Appear>
           <Wide>
             <Interlock
               {...layout(
@@ -520,10 +520,10 @@ export default function BrandGuidelines() {
               </Piece>
             </Interlock>
           </Wide>
-        </Reveal>
+        </Appear>
 
         {/* Texture: live, paused beside it, the treatments; the story post down the right, wrapped under. */}
-        <Reveal>
+        <Appear>
           <Wide>
             <Interlock
               {...layout(
@@ -575,10 +575,10 @@ export default function BrandGuidelines() {
               </Piece>
             </Interlock>
           </Wide>
-        </Reveal>
+        </Appear>
 
         {/* Shape and type: two posts down the left, the rule, the radii and the type stepping beside them. */}
-        <Reveal>
+        <Appear>
           <Wide>
             <Interlock
               {...layout(
@@ -625,10 +625,10 @@ export default function BrandGuidelines() {
               </Piece>
             </Interlock>
           </Wide>
-        </Reveal>
+        </Appear>
 
         {/* Posts: the last two, beside a word on what they are. */}
-        <Reveal>
+        <Appear>
           <Wide>
             <Interlock
               {...layout(isMobile, ['copy copy copy copy blocks blocks blocks blocks streaks streaks streaks streaks'], ['copy', 'blocks', 'streaks'])}
@@ -648,8 +648,8 @@ export default function BrandGuidelines() {
               </Piece>
             </Interlock>
           </Wide>
-        </Reveal>
+        </Appear>
       </div>
-    </SheetPage>
+    </QuietPage>
   )
 }

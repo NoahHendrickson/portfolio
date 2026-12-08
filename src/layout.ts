@@ -204,6 +204,14 @@ export const HOME_TEXTURE = true
 export const HOME_WORDMARK = true
 
 /**
+ * How no3y Code's page is laid out (Dec 6 2026, the user's pick of the project page mockups; the other
+ * projects took it Dec 7): `quiet` sets its media straight on the page on their own
+ * backdrops, with two-tone text and light cards for the close-ups (`Quiet.tsx`,
+ * `No3yQuietSections.tsx`); `curved` is the curved cards every project page ran before.
+ */
+export const NO3Y_STYLE: 'quiet' | 'curved' = 'quiet'
+
+/**
  * Which home page `/` renders (Dec 4 2026, on trial on `t3/scrolling-project-flipboard-redesign`):
  * `scroll` is one page with no tabs (`ScrollHome`): the copy held on the left while the projects'
  * mockups scroll past on the right, the headline flipping like a departures board to each project's

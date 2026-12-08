@@ -1,8 +1,9 @@
-import Reveal from './Reveal'
+import Appear from './Appear'
 import PhoneCrop, { PhoneBleed } from './PhoneCrop'
-import { SheetClip, SheetImg, SheetIntro, SheetPage } from './Sheet'
+import { QuietIntro, QuietPage } from './Quiet'
+import { SheetClip, SheetImg } from './Sheet'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { CURVED_BODY_SIZE, sheetGap } from '../sheetStyle'
+import { sheetGap } from '../sheetStyle'
 
 const KERN_ALT =
   'Cinnabar Studio: “Typography, by hand” set large at Medium with kerning values under each pair, the T and y pair selected, and its kerning panel showing the value at every weight beside the x-height, cap height, weight and tracking controls'
@@ -59,23 +60,19 @@ export default function CinnabarSans() {
 
   return (
     <div style={THEME}>
-      <SheetPage>
-        <SheetIntro
-          icon={`${ASSET}/icon.svg`}
+      <QuietPage>
+        <QuietIntro
           title={NAME}
-          titleWeight={400}
-          helper={['Typeface', '2026']}
-          description={[
-            'Cuz ya know, why not? Now that anyone can do anything, I wanted to make my own font. Started with a single prompt of inspiration and what I was looking for and made it to an interface that I can tweak it by hand. Type design takes perfectionism to a whole new level. I’ve never stared at letters for so long making 1px adjustments.',
-          ]}
-          inset={0}
-          bodySize={CURVED_BODY_SIZE}
+          logo={<img src={`${ASSET}/icon.svg`} alt="" style={{ display: 'block', width: 48, height: 48 }} />}
+          meta={['Typeface', '2026']}
+          head={`${NAME}.`}
+          text="Cuz ya know, why not? Now that anyone can do anything, I wanted to make my own font. Started with a single prompt of inspiration and what I was looking for and made it to an interface that I can tweak it by hand. Type design takes perfectionism to a whole new level. I’ve never stared at letters for so long making 1px adjustments."
         />
 
         <Weights />
 
         <div aria-hidden style={{ height: gap / 2 }} />
-        <Reveal>
+        <Appear>
           <div style={bleed(STUDIO_BAND)}>
             {/* On a phone the clip zooms onto the g and the weight row it steps through (`PhoneCrop`). */}
             <PhoneBleed>
@@ -92,10 +89,10 @@ export default function CinnabarSans() {
             </PhoneCrop>
             </PhoneBleed>
           </div>
-        </Reveal>
+        </Appear>
 
         <div aria-hidden style={{ height: gap }} />
-        <Reveal>
+        <Appear>
           <div style={bleed(STUDIO_BAND)}>
             {/* On a phone, the set line and its kerning values fill the band. */}
             <PhoneBleed>
@@ -110,12 +107,12 @@ export default function CinnabarSans() {
             </PhoneCrop>
             </PhoneBleed>
           </div>
-        </Reveal>
+        </Appear>
 
         {/* The g over its stacked shadow (frame 9:139), standing on the page with no ground of
             its own: the front g is the light page's cream, so in light it reads cut out. */}
         <div aria-hidden style={{ height: isMobile ? 48 : 100 }} />
-        <Reveal>
+        <Appear>
           <img
             src={`${ASSET}/g-stack-bare.svg`}
             alt="A lowercase g in Cinnabar Interface over a stacked shadow of magenta, teal and orange layers stepping down to the left"
@@ -125,8 +122,8 @@ export default function CinnabarSans() {
             decoding="async"
             style={{ display: 'block', margin: '0 auto', width: isMobile ? '60%' : 479, height: 'auto' }}
           />
-        </Reveal>
-      </SheetPage>
+        </Appear>
+      </QuietPage>
     </div>
   )
 }

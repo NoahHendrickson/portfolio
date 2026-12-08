@@ -47,8 +47,8 @@ const GAME_QUERY = '(hover: hover) and (pointer: fine)'
   backdrop, on the page's own ground. As a section reaches the middle of the
   window the left side's headline and its two lines flip to that section's
   like a departures board (`FlipText`), and the body under them cross-fades. Hi's copy starts in the
-  middle of the page and slides to the left column with the scroll (`useIntroSlide`), there before it
-  flips to the first project. The project pages are unchanged: each section
+  middle of the page and slides to the left column as the first project's card comes up
+  (`useIntroSlide`), there before it flips to that project. The project pages are unchanged: each section
   links to its own.
 
   A phone has no room for a held column, so each section stacks its title and
@@ -172,7 +172,7 @@ const SECTIONS: Section[] = [
     id: 'no3y-code',
     // Spelled "Noey Code" on this page, at the user's ask (the project page and cards keep no3y).
     label: 'Noey Code',
-    thumb: { src: '/work/no3y-code/hero-flat-solo-1280.webp' },
+    thumb: { src: '/work/no3y-code/hero-fluted-1280.webp' },
     headline: 'Noey Code',
     lines: [NO3Y_CARD.subtitle, 'Fork of T3 Code · 2026'],
     body: (
@@ -518,14 +518,14 @@ function FloatCard({ ratio, ground, children }: { ratio: number; ground: string;
   const inside = (
     <>
       {children}
-      {/* A light inner edge round the backdrop, drawn over what's in it. */}
+      {/* A dark inner edge round the backdrop, drawn over what's in it (light until Dec 7 2026). */}
       <div
         aria-hidden
         style={{
           position: 'absolute',
           inset: 0,
           borderRadius: 'inherit',
-          boxShadow: 'inset 0 0 0 2px rgb(255 255 255 / 0.4)',
+          boxShadow: 'inset 0 0 0 2px rgb(0 0 0 / 0.16)',
           pointerEvents: 'none',
         }}
       />
@@ -600,7 +600,7 @@ const CARD_RATIO = 2000 / 1293
 const WINDOW_SHARE = '76%'
 
 /*
-  The Flat Glass window alone, `hero-flat-window.webp` (1976 × 1283, on
+  The Flat Glass window alone, `hero-fluted-window.webp` (1976 × 1283, on
   transparency with its drop baked round it), cut to the window's own box
   (measured off its alpha: 18, 19, 1940 × 1245) so the baked drop can't show
   its edges on a new ground; the card draws its own. The clip rounds at 24,
@@ -696,17 +696,17 @@ function WindowBar({ height, of, label }: { height: number; of: number; label?: 
 const WINDOW_SIZES = '(max-width: 900px) 70vw, 42vw'
 
 /**
- * no3y Code's mockup: the page's hero window on the fluted pink, yellow and
- * purple gradient the user picked for the home page (Dec 4 2026,
- * `home-backdrop.webp`, lossless).
+ * no3y Code's mockup: the project page's hero, its window and its fluted blue and green
+ * piece (Dec 7 2026, the user's ask; `home-fluted.webp`, lossless, is the whole piece, which the
+ * 16 / 9 hero crops). A pink, yellow and purple gradient (`home-backdrop.webp`) before.
  */
 function No3yMedia() {
   const win = NO3Y_WINDOW
   return (
-    <FloatCard ratio={CARD_RATIO} ground="#5a2a55">
+    <FloatCard ratio={CARD_RATIO} ground="#1fb3cf">
       <img
-        src="/work/no3y-code/home-backdrop.webp"
-        srcSet="/work/no3y-code/home-backdrop-1200.webp 1200w, /work/no3y-code/home-backdrop.webp 2000w"
+        src="/work/no3y-code/home-fluted.webp"
+        srcSet="/work/no3y-code/home-fluted-1200.webp 1200w, /work/no3y-code/home-fluted.webp 2000w"
         sizes="(max-width: 900px) 90vw, 55vw"
         alt=""
         width={2000}
@@ -717,7 +717,7 @@ function No3yMedia() {
       />
       <MockWindow>
         <img
-          src="/work/no3y-code/hero-flat-window.webp"
+          src="/work/no3y-code/hero-fluted-window.webp"
           alt={NO3Y_CARD.art.alt}
           width={win.imageW}
           height={win.imageH}
@@ -900,38 +900,72 @@ function useActiveSection(ids: string[], enabled: boolean) {
 
 const SECTION_IDS = SECTIONS.map((section) => section.id)
 
-/**
- * How far down the first screen the scroll has Hi's copy over on the left, as a
- * share of the window's height: before the first project's card, coming up from
- * the foot, reaches it, and before the headline flips (at half).
- */
-const SLIDE_OVER = 0.36
+/** The first project's panel starts at least this far down, so there's scroll left for the slide before the headline flips at half. */
+const FIRST_TOP_MIN = 0.66
 
-/** Slides the held copy from the middle of the page to the left with the scroll (`--slide`, 0 to 1; `.scroll-home-held`). */
+/**
+ * Where the first project starts and the scroll Hi's copy slides over (Dec 7 2026, the user's ask:
+ * a whole screen of Hi left about 220px of scroll where nothing moved). Hi is cut short so the
+ * card's top edge waits right at the window's foot, and the first pixel of scroll brings it in and
+ * starts the slide, which is over as the card reaches the copy's foot, and before the headline
+ * flips. The card's settle is counted (`.scroll-home-lift`: 48px low and at 94% a whole screen away).
+ */
+function introLayout(held: HTMLElement, still: boolean): { top: number; slide: number } {
+  const height = window.innerHeight
+  const card = document.getElementById(SECTION_IDS[1])?.querySelector<HTMLElement>('.scroll-home-card')?.offsetHeight ?? height * 0.65
+  const foot = held.querySelector('.scroll-home-copy > :last-child')?.getBoundingClientRect().bottom ?? height * 0.7
+  // The card's top edge at `y` puts its panel's top here.
+  const panelAt = (y: number) => (height * (y - (height - card) / 2)) / (still ? height : height + 0.03 * card + 48)
+  const top = Math.round(Math.min(height, Math.max(height * FIRST_TOP_MIN, panelAt(height))))
+  const flip = top - height / 2
+  return { top, slide: Math.max(height * 0.12, Math.min(top - panelAt(foot), flip - height * 0.02)) }
+}
+
+/** Sets Hi's height, and slides the held copy from the middle of the page to the left with the scroll (`--slide`, 0 to 1; `.scroll-home-held`). */
 function useIntroSlide(still: boolean) {
   const held = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
+    const el = held.current
+    if (!el) return
     let frame = 0
     let written = ''
+    const hi = document.getElementById(SECTION_IDS[0])
+    let slideOver = 1
+    const layout = () => {
+      const next = introLayout(el, still)
+      slideOver = next.slide
+      if (hi) hi.style.height = `${next.top}px`
+    }
+    layout()
     const read = () => {
       frame = 0
-      const t = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * SLIDE_OVER)))
+      const t = Math.min(1, Math.max(0, window.scrollY / slideOver))
       // Under reduced motion it changes sides once, with no slide.
       const slide = (still ? Math.round(t) : t * t * (3 - 2 * t)).toFixed(4)
       if (slide === written) return
       written = slide
-      held.current?.style.setProperty('--slide', slide)
+      el.style.setProperty('--slide', slide)
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(read)
     }
+    const measure = () => {
+      layout()
+      schedule()
+    }
     read()
     window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
+    window.addEventListener('resize', measure)
+    // The copy's height moves as the font loads, and the card's as the scrollbar takes its room.
+    const observer = new ResizeObserver(measure)
+    el.querySelectorAll('.scroll-home-copy').forEach((copy) => observer.observe(copy))
+    const card = document.getElementById(SECTION_IDS[1])?.querySelector('.scroll-home-card')
+    if (card) observer.observe(card)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
+      window.removeEventListener('resize', measure)
+      observer.disconnect()
     }
   }, [still])
   return held
@@ -946,7 +980,7 @@ function useIntroSlide(still: boolean) {
  */
 const SCROLLBAR_COLORS: Record<string, [string, string, string]> = {
   hi: ['#26b846', '#fcb01a', '#44aaf8'],
-  'no3y-code': ['#a174f3', '#fda57d', '#fdd17a'],
+  'no3y-code': ['#f5dc8c', '#3fdab9', '#199dee'],
   'meridial-onboarding': ['#cb52b9', '#aa6aa4', '#7cc8f6'],
   'd2-conflux': ['#fed65a', '#f6c84a', '#e2a92e'],
   'meridial-apply': ['#7cc8f6', '#b9e3fd', '#cb52b9'],

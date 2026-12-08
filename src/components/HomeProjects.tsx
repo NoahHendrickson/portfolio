@@ -55,7 +55,7 @@ type RowArt = { src: string; srcSet?: string; alt: string; aspect: string }
 const CARD_ASPECT = '905 / 500'
 
 /**
- * no3y Code's page hero (`hero-flat-solo`, the card's own art), at its 16 / 9
+ * no3y Code's page hero (`hero-fluted`, the card's own art), at its 16 / 9
  * with its cuts, so `sizes` picks the one that draws near 1:1.
  */
 const NO3Y_ART: RowArt = {

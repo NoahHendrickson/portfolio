@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { glyphPath } from '../brandArt'
+import { flushSync } from 'react-dom'
+import { glyphBoxes, glyphPath } from '../brandArt'
+import { FlapCanvas, type FlapFace } from '../flapCanvas'
 import { PICTURE, withoutPicture } from '../flipPicture'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { FLIP_STYLE } from '../layout'
@@ -14,8 +16,9 @@ import { FACE_GLYPHS, LANDING_SWATCHES, LEAF_GLYPHS, SHAPE_GLYPHS } from '../pix
   character. Positions flip one after another down the line (`STAGGER`), so
   the change runs left to right. Each flip is the board's two halves: the old
   letter's top half folds down over the middle and the new letter's bottom half
-  folds down after it (`.flap-*` in `index.css`), over a still copy of the new
-  top and old bottom.
+  folds down after it, over a still copy of the new top and old bottom. The
+  flips are drawn on one canvas over the line (`flapCanvas.ts`); at rest the
+  line is plain text (`.flap-*` in `index.css`).
 
   `texture`, the home texture washing over the word: every position whose
   character changes is covered for a beat by one of the texture's cells (a
@@ -72,10 +75,17 @@ function Line({
   atRest,
   link,
   renderCell,
+  overlay,
   style,
   className,
   as: Tag = 'span',
-}: Omit<Props, 'mode' | 'picture'> & { length: number; atRest: boolean; renderCell: (i: number) => ReactNode }) {
+}: Omit<Props, 'mode' | 'picture'> & {
+  length: number
+  atRest: boolean
+  renderCell: (i: number) => ReactNode
+  /** Laid over the line, which it is placed against. */
+  overlay?: ReactNode
+}) {
   const target = [...text]
   const groups: { start: number; end: number; space: boolean }[] = []
   let start = 0
@@ -95,7 +105,7 @@ function Line({
   const linked = linkAt >= 0
 
   return (
-    <Tag className={className} style={style}>
+    <Tag className={className} style={overlay ? { position: 'relative', ...style } : style}>
       <span className="sr-only">{withoutPicture(linked ? target.slice(0, linkAt).join('') : text)}</span>
       <span aria-hidden>
         {groups.filter((group) => !linked || group.start < linkAt).map((group) =>
@@ -112,6 +122,7 @@ function Line({
         )}
       </span>
       {linked && link}
+      {overlay}
     </Tag>
   )
 }
@@ -131,8 +142,10 @@ const POOL = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 /** Texture cells a `texture-flap` position flips through, at least / at most, before its letter. */
 const TEXTURE_MIN_STEPS = 1
 const TEXTURE_MAX_STEPS = 3
-/** ms over which `texture-flap` positions start, each at a random point in it, so the line flips all over at once. */
+/** ms over which `texture-flap` positions start, each at a random wave in it, so the line flips all over at once. */
 const SCATTER = 220
+/** Quantizes random scatter onto discrete waves so characters batch into fewer React renders. */
+const SCATTER_WAVES = 7
 
 /** What a flap shows: a letter, or (under `texture-flap`) one of the texture's cells. */
 type Face = string | Cover
@@ -140,8 +153,12 @@ type Face = string | Cover
 type Cell = {
   prev: Face
   cur: Face
-  /** When the cell last flipped, for how long its flaps stay up. */
+  /** When the cell last flipped. */
   at: number
+  /** Whether it has flipped since the line was last at rest, so the canvas draws it rather than the page. */
+  moving: boolean
+  /** Which of its two places in the canvas's atlas holds `cur`; the other holds `prev`. */
+  row: number
   /** The faces still to show, the target letter last. */
   queue: Face[]
   /** When the next one shows. */
@@ -150,7 +167,7 @@ type Cell = {
 
 /** A cell at rest on `ch`. */
 function settled(ch: string): Cell {
-  return { prev: ch, cur: ch, at: -FLAP_MS, queue: [], next: 0 }
+  return { prev: ch, cur: ch, at: -FLAP_MS, moving: false, row: 0, queue: [], next: 0 }
 }
 
 function randomSteps(target: string, textured: boolean) {
@@ -162,10 +179,9 @@ function randomSteps(target: string, textured: boolean) {
   return steps
 }
 
-/** A flap's face drawn: the letter, the picture, or the texture cell standing in for one. */
-function drawFace(f: Face, picture: ReactNode) {
-  if (f === PICTURE) return <span className="flap-picture">{picture}</span>
-  return typeof f === 'string' ? f : <TextureCover cover={f} />
+/** A resting letter, or the picture. */
+function drawFace(ch: string, picture: ReactNode) {
+  return ch === PICTURE ? <span className="flap-picture">{picture}</span> : ch
 }
 
 /** What holds a cell's width: its letter, or an empty box the picture's size. */
@@ -176,104 +192,174 @@ function Sizer({ ch }: { ch: string }) {
 
 function FlapBoard({ text, picture, textured = false, ...rest }: Omit<Props, 'mode'> & { textured?: boolean }) {
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
-  /** The loop's working board, mutated frame to frame; `board` is the copy each render draws. */
+  /** The loop's working board, mutated frame to frame; `board` is the copy React draws, at a change's start and its end. */
   const cells = useRef<Cell[]>([...text].map(settled))
-  /** The board as last drawn, and the frame time it was drawn at (what each cell's flaps are timed against). */
-  const [board, setBoard] = useState(() => ({ cells: [...text].map(settled), now: 0 }))
-  const draw = (now: number) => setBoard({ cells: cells.current.map((cell) => ({ ...cell })), now })
+  const [board, setBoard] = useState(() => [...text].map(settled))
   const frame = useRef(0)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const atlas = useRef<HTMLCanvasElement>(null)
+  const source = useRef<HTMLSpanElement>(null)
+  const flaps = useRef<FlapCanvas | null>(null)
+  /** Set while a change is on: the canvas, lined up with these cells. */
+  const drawing = useRef<{ flaps: FlapCanvas; els: HTMLElement[] } | null>(null)
 
   useLayoutEffect(() => {
     const target = [...text]
     const start = performance.now()
+    const draw = () => setBoard(cells.current.map((cell) => ({ ...cell })))
 
     if (still) {
       cells.current = target.map(settled)
-      draw(start)
+      draw()
       return
     }
 
     const length = Math.max(cells.current.length, target.length)
     const next: Cell[] = []
+    let changing = false
     for (let i = 0; i < length; i++) {
       const cell = cells.current[i] ?? settled('')
       const want = target[i] ?? ''
       // Already showing it and not on its way anywhere else: leave it be.
       if (cell.cur === want && cell.queue.length === 0) {
+        if (cell.moving) changing = true
         next.push(cell)
         continue
       }
+      changing = true
       // Mid-flip cells carry on from the letter they're on.
-      const delay = textured ? Math.random() * SCATTER : i * STAGGER
+      const delay = textured ? Math.floor(Math.random() * SCATTER_WAVES) * Math.round(SCATTER / (SCATTER_WAVES - 1)) : i * STAGGER
       next.push({ ...cell, queue: randomSteps(want, textured), next: start + delay })
     }
     cells.current = next
+    if (!changing) return
+    draw()
 
     const run = () => {
       const t = performance.now()
+      const on = drawing.current
       let busy = false
-      for (const cell of cells.current) {
+      let moved = false
+      cells.current.forEach((cell, i) => {
         if (cell.queue.length && t >= cell.next) {
           cell.prev = cell.cur
           cell.cur = cell.queue.shift()!
           cell.at = t
           cell.next = t + STEP
+          cell.row = 1 - cell.row
+          if (!cell.moving) {
+            cell.moving = true
+            if (i >= target.length) moved = true
+            if (on) {
+              hold(on.els[i], cell, i >= target.length)
+              on.flaps.load(i, 1 - cell.row, canvasFace(cell.prev, source.current))
+            }
+          }
+          on?.flaps.load(i, cell.row, canvasFace(cell.cur, source.current))
         }
         if (cell.queue.length || t - cell.at < FLAP_MS) busy = true
+      })
+      if (busy) {
+        // A longer old line's leftover letters give up their room as they go, which moves the ones after them.
+        if (moved && on) place(on, cells.current, source.current)
+        if (on) paint(on.flaps, cells.current, t)
+        frame.current = requestAnimationFrame(run)
+        return
       }
-      if (!busy) {
-        // Settled: drop the trailing blanks a longer old line left behind.
-        while (cells.current.length > target.length && cells.current[cells.current.length - 1].cur === '') {
-          cells.current.pop()
-        }
-      }
-      draw(t)
-      frame.current = busy ? requestAnimationFrame(run) : 0
+      frame.current = 0
+      // Settled: back to plain text, in this same frame, without the blanks a longer old line left behind.
+      cells.current = target.map(settled)
+      flushSync(draw)
     }
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(run)
     return () => cancelAnimationFrame(frame.current)
   }, [text, still, textured])
 
-  const { cells: shown, now } = board
   const target = [...text]
-  const face = (f: Face) => drawFace(f, picture)
+  const atRest = board.length === target.length && board.every((cell, i) => cell.cur === target[i] && !cell.queue.length && !cell.moving)
+
+  // The page has just been laid out for a change (or back at rest): line the canvas up with it before it paints.
+  useLayoutEffect(() => {
+    const line = canvas.current?.parentElement
+    if (!canvas.current || !atlas.current || !line) return
+    if (atRest) {
+      drawing.current?.flaps.release()
+      drawing.current?.els.forEach((el) => hold(el, null, false))
+      drawing.current = null
+      return
+    }
+    const els = [...line.querySelectorAll<HTMLElement>('.flap')]
+    // Mid-way through taking a new text: the board that matches it is on its way.
+    if (!els.length || els.length !== cells.current.length) return
+    flaps.current ??= new FlapCanvas(line, canvas.current, atlas.current)
+    const on = { flaps: flaps.current, els }
+    drawing.current = on
+    cells.current.forEach((cell, i) => hold(els[i], cell, i >= [...text].length))
+    place(on, cells.current, source.current)
+    paint(on.flaps, cells.current, performance.now())
+  }, [board, text, atRest])
 
   const renderCell = (i: number) => {
-    const cell = shown[i]
+    const cell = board[i]
     if (!cell) return null
+    const letter = typeof cell.cur === 'string' ? cell.cur : ''
     // Sized by the letter it lands on, so the line only reflows once (a texture cell has no width of its own).
-    const sizer = target[i] ?? (typeof cell.cur === 'string' ? cell.cur : '')
-    const flipping = now - cell.at < FLAP_MS && cell.prev !== cell.cur
-    if (!flipping) {
-      return (
-        <span key={i} className="flap" data-blank={sizer === ' ' || undefined}>
-          <Sizer ch={sizer} />
-          <span className="flap-face">{face(cell.cur)}</span>
-        </span>
-      )
-    }
+    const sizer = target[i] ?? letter
     return (
       <span key={i} className="flap" data-blank={sizer === ' ' || undefined}>
         <Sizer ch={sizer} />
-        <span className="flap-face flap-top">{face(cell.cur)}</span>
-        <span className="flap-face flap-bottom">{face(cell.prev)}</span>
-        {/* Keyed by the flip's time so each step restarts the fold. */}
-        <span key={`t${cell.at}`} className="flap-face flap-top flap-fold-top">
-          {face(cell.prev)}
-        </span>
-        <span key={`b${cell.at}`} className="flap-face flap-bottom flap-fold-bottom">
-          {face(cell.cur)}
-        </span>
+        <span className="flap-face">{drawFace(letter, picture)}</span>
       </span>
     )
   }
 
-  const atRest =
-    shown.length === target.length &&
-    shown.every((cell, i) => cell.cur === target[i] && cell.queue.length === 0 && now - cell.at >= FLAP_MS)
+  const overlay = (
+    <>
+      {/* Where the canvas gets the picture from while it flips. */}
+      {picture && (
+        <span ref={source} aria-hidden hidden>
+          {picture}
+        </span>
+      )}
+      <canvas ref={canvas} aria-hidden width={0} height={0} className="flap-canvas" />
+      <canvas ref={atlas} aria-hidden width={0} height={0} className="flap-canvas" />
+    </>
+  )
 
-  return <Line text={text} length={shown.length} atRest={atRest} renderCell={renderCell} {...rest} />
+  return <Line text={text} length={board.length} atRest={atRest} renderCell={renderCell} overlay={overlay} {...rest} />
+}
+
+/** Hides a cell's own letter while the canvas draws it; a leftover one (past the new text's end) gives up its room too. */
+function hold(el: HTMLElement, cell: Cell | null, leftover: boolean) {
+  const [sizer, face] = el.children as unknown as HTMLElement[]
+  face.style.visibility = cell?.moving ? 'hidden' : ''
+  sizer.style.display = cell?.moving && leftover ? 'none' : ''
+}
+
+function canvasFace(face: Face, source: HTMLElement | null): FlapFace {
+  if (face === PICTURE) return { image: source?.querySelector('img') ?? null }
+  return typeof face === 'string' ? face : { kind: face.kind, color: face.color, boxes: BOXES[face.glyph] }
+}
+
+/** Measures the line again and redraws the faces the canvas is holding. */
+function place({ flaps, els }: { flaps: FlapCanvas; els: HTMLElement[] }, cells: Cell[], source: HTMLElement | null) {
+  flaps.measure(els)
+  cells.forEach((cell, i) => {
+    if (!cell.moving) return
+    flaps.load(i, 1 - cell.row, canvasFace(cell.prev, source))
+    flaps.load(i, cell.row, canvasFace(cell.cur, source))
+  })
+}
+
+function paint(flaps: FlapCanvas, cells: Cell[], t: number) {
+  flaps.clear()
+  cells.forEach((cell, i) => {
+    if (!cell.moving) return
+    const ms = t - cell.at
+    if (ms < FLAP_MS && cell.prev !== cell.cur) flaps.fold(i, 1 - cell.row, cell.row, Math.max(0, ms))
+    else flaps.rest(i, cell.row)
+  })
 }
 
 /* --------------------------------------------------------------- texture */
@@ -310,6 +396,8 @@ const GLYPH_SETS: string[][] = [FACE_GLYPHS, LEAF_GLYPHS, SHAPE_GLYPHS].map((set
   set.map(glyphPath).filter(Boolean),
 )
 const GLYPHS = GLYPH_SETS.flat()
+/** The same glyphs as squares, for the canvas. */
+const BOXES = [FACE_GLYPHS, LEAF_GLYPHS, SHAPE_GLYPHS].flat().map(glyphBoxes).filter((boxes) => boxes.length)
 const SET_START = GLYPH_SETS.map((_, i) => GLYPH_SETS.slice(0, i).reduce((sum, set) => sum + set.length, 0))
 const COLORS = LANDING_SWATCHES.filter((swatch) => swatch.on).map((swatch) => swatch.value)
 
@@ -386,12 +474,14 @@ function TextureBoard({ text, picture, ...rest }: Omit<Props, 'mode'>) {
 
     const length = Math.max(cells.current.length, target.length)
     const next: TCell[] = []
+    let changing = false
     for (let i = 0; i < length; i++) {
       const cell = cells.current[i] ?? restingOn('')
       const want = target[i] ?? ''
       const on = launch + i * COVER_STAGGER + Math.random() * COVER_JITTER
       const hold = COVER_MIN + Math.random() * (COVER_MAX - COVER_MIN)
       if (covered(cell, launch)) {
+        changing = true
         // Already under a cover: it holds on and clears onto the new letter instead.
         next.push({ ...cell, to: want, end: Math.max(cell.end, on + hold) })
         continue
@@ -402,6 +492,7 @@ function TextureBoard({ text, picture, ...rest }: Omit<Props, 'mode'>) {
         next.push(restingOn(want))
         continue
       }
+      changing = true
       let r = Math.random()
       let count = 0
       while (count < SWAP_WEIGHTS.length - 1 && (r -= SWAP_WEIGHTS[count]) > 0) count++
@@ -409,24 +500,32 @@ function TextureBoard({ text, picture, ...rest }: Omit<Props, 'mode'>) {
       next.push({ from: showing, to: want, start: on, end: on + hold, cover: rollCover(), swaps })
     }
     cells.current = next
+    if (!changing) return
 
+    let prevNow = launch
     const run = () => {
       const t = performance.now()
       let busy = false
+      let dirty = false
       for (const cell of cells.current) {
+        const wasCovered = covered(cell, prevNow)
         while (cell.swaps.length && t >= cell.swaps[0]) {
           cell.swaps.shift()
           cell.cover = swapCover(cell.cover)
+          dirty = true
         }
+        if (covered(cell, t) !== wasCovered) dirty = true
         if (t < cell.end) busy = true
       }
+      prevNow = t
       if (!busy) {
         // Settled: drop the trailing blanks a longer old line left behind.
         while (cells.current.length > target.length && cells.current[cells.current.length - 1].to === '') {
           cells.current.pop()
+          dirty = true
         }
       }
-      draw(t)
+      if (dirty || !busy) draw(t)
       frame.current = busy ? requestAnimationFrame(run) : 0
     }
     cancelAnimationFrame(frame.current)
@@ -466,17 +565,20 @@ function TextureBoard({ text, picture, ...rest }: Omit<Props, 'mode'>) {
  * ground without needing a mask id per cell.
  */
 function TextureCover({ cover }: { cover: Cover }) {
+  if (cover.kind === 'solid') {
+    return <span className="tflip-cover" aria-hidden style={{ background: cover.color }} />
+  }
   const d = GLYPHS[cover.glyph]
-  const glyph = (fill: string) => (
-    <svg x="0" y="0" width="100%" height="100%" viewBox="-1 -1 18 18" preserveAspectRatio="xMidYMid meet">
-      <path d={d} fill={fill} />
-    </svg>
-  )
   return (
-    <svg className="tflip-cover" shapeRendering="crispEdges" aria-hidden>
-      {cover.kind !== 'ink' && <rect width="100%" height="100%" fill={cover.color} />}
-      {cover.kind === 'tile' && glyph('var(--flap-ground, var(--color-bg-primary))')}
-      {cover.kind === 'ink' && glyph(cover.color)}
+    <svg
+      className="tflip-cover"
+      viewBox="-1 -1 18 18"
+      preserveAspectRatio="xMidYMid meet"
+      shapeRendering="crispEdges"
+      aria-hidden
+      style={cover.kind === 'tile' ? { background: cover.color } : undefined}
+    >
+      <path d={d} fill={cover.kind === 'tile' ? 'var(--flap-ground, var(--color-bg-primary))' : cover.color} />
     </svg>
   )
 }
