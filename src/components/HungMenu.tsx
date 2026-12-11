@@ -248,7 +248,8 @@ export default function HungMenu({
             zIndex: 9,
             opacity: shapeOpacity,
             // Cast downward, away from the button (Inlet R1.4).
-            filter: 'drop-shadow(0 10px 18px rgb(0 0 0 / 0.3))',
+            // Softer (Dec 10 2026, the user's ask; 0.3 read too strong).
+            filter: 'drop-shadow(0 10px 18px rgb(0 0 0 / 0.16))',
           }}
         >
           <path d={shape.d} style={{ fill: ACCENT }} />

@@ -1,4 +1,5 @@
 import { NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE } from './projectLinks'
+import { QUICK_CUT_NAME } from './quickCut'
 
 /** Thinking States' repo (private until the user makes it public). */
 export const THINKING_STATES_REPO = 'https://github.com/NoahHendrickson/thinking-states'
@@ -100,17 +101,6 @@ const no3y: WorkCard = {
   feature: {
     blurb:
       'A fork of T3 Code with the sidebar I wanted for juggling several agents at once, and a design mode built right in.',
-  },
-}
-
-const crisp: WorkCard = {
-  href: '/work/crisp',
-  tags: ['Creative tools', 'Interaction design'],
-  title: 'Crisp',
-  subtitle: 'Zoom editor for screen recordings',
-  art: {
-    src: '/work/bento/card-crisp.webp',
-    alt: 'Crisp: the circular mark and wordmark on magenta',
   },
 }
 
@@ -250,7 +240,8 @@ const cinnabars: WorkCard = {
 
 /**
  * Dither Studio (`DitherStudio.tsx`, Dec 6 2026); no `projects` entry. The card is a square
- * of the page's first wallpaper, smooth (the user's ask; a dithered close-up read weird).
+ * of the page's first wallpaper, smooth (the user's ask; a dithered close-up read weird), with
+ * the app's mark in white over its middle.
  */
 const ditherStudio: WorkCard = {
   href: '/work/dither-studio',
@@ -258,9 +249,36 @@ const ditherStudio: WorkCard = {
   title: 'Dither Studio',
   subtitle: 'A tool I built for making wallpapers',
   art: {
-    src: '/work/dither-studio/card-violet.jpg',
+    // The whole violet bend, both turns of the ribbon (Dec 10 2026, the user's ask: the 800 square crop of its
+    // left side read zoomed in). `smoothpng/06.png` in ~/.t3-fork/scratch/dither-page, resized.
+    src: '/work/dither-studio/card-violet-whole.jpg',
+    srcSet: '/work/dither-studio/card-violet-whole-900.jpg 900w, /work/dither-studio/card-violet-whole.jpg 1500w',
     alt: 'Dither Studio: a yellow and pink ribbon bending round violet, seen through fluted glass',
   },
+  // The app's mark in white over the middle (Dec 9 2026, the user's ask; Figma `YtjWsoLbNYJkI6s3W2V5eF` node `27:75`),
+  // 30% smaller since the card shows the whole piece (Dec 10 2026, the user's ask; 25.5% before).
+  overlay: { src: '/work/dither-studio/logo-white.svg', width: '17.85%' },
+}
+
+/**
+ * Quick Cut (`QuickCut.tsx`, Dec 9 2026); no `projects` entry. The card is the page's dither ground
+ * with the app's logo small over it (Dec 10 2026; the player in Watch mode on it, `card.webp`, and its
+ * square `card-square.webp` before, now unreferenced).
+ */
+const quickCut: WorkCard = {
+  href: '/work/clipster',
+  tags: ['Windows app', 'Tool building'],
+  title: QUICK_CUT_NAME,
+  subtitle: 'A fast video player and editor for game clips',
+  art: {
+    // The logo's own gradient (blue, pink, orange, its stops and direction, corner to corner) with the
+    // logo over it (Dec 10 2026, the user's ask: no dither; the player on the dither ground, `card.webp`,
+    // before, and the bare dither ground, `card-ground.webp`, for an hour).
+    src: '/work/quick-cut/card-gradient.svg',
+    alt: `${QUICK_CUT_NAME}: the app's logo on a blue, pink and orange gradient`,
+  },
+  // The app's icon (its `src-tauri/icons/icon.svg`), small over the middle like Dither Studio's mark.
+  overlay: { src: '/work/quick-cut/logo.svg', width: '14%' },
 }
 
 const nachoBox: WorkCard = {
@@ -310,7 +328,7 @@ export type WorkFilter = 'all' | 'fun' | 'career' | 'graphic'
 
 const SECTIONS: { id: Exclude<WorkFilter, 'all'>; label: string; cards: WorkCard[] }[] = [
   { id: 'career', label: 'Case studies', cards: [onboarding, synapse, apply] },
-  { id: 'fun', label: 'Personal projects', cards: [crisp, no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio] },
+  { id: 'fun', label: 'Personal projects', cards: [no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio, quickCut] },
   { id: 'graphic', label: 'Graphic design', cards: [brand, pixelArt, nachoBox, howToPc] },
 ]
 

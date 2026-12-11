@@ -84,7 +84,7 @@ export default function D2Conflux() {
         <div id="overview">
           <header style={{ paddingTop: isMobile ? space.xl : space['3xl'], paddingBottom: isMobile ? space['2xl'] : space['4xl'] }}>
             <h1 className="sr-only">{project.title}</h1>
-            <img src={`${ASSET}/site-icon.svg`} alt="" width={isMobile ? 40 : 48} height={isMobile ? 40 : 48} style={{ display: 'block' }} />
+            <img src={`${ASSET}/conflux-mark.svg`} alt="" width={48} height={48} style={{ display: 'block' }} />
             <LeadWithLinks
               style={{ paddingTop: isMobile ? space['2xl'] : space['3xl'] }}
               head="D2 Conflux."
@@ -342,7 +342,7 @@ const PAGES: WorkflowFeature[] = [
     id: 'armor',
     heading: 'The quickest and easiest armor filters and sorts',
     label: 'Sort your armor',
-    body: 'Filtering and sorting your armor is a huge use case for players. Armor recently underwent a major rework which changed how players look for armor. Other tools did not update their complex filtering and searching tools to address this change and weren’t solving the need players now had.',
+    body: 'Filtering and sorting your armor is a huge use case for players. Armor recently underwent a major rework, which changed how players look for armor. Other tools did not update their complex filtering and searching tools to address this change and weren’t solving the need players now had.',
     media: (
       <PageSlide
         whole

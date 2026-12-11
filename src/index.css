@@ -1140,6 +1140,35 @@ html, body {
   --sh-copy-w: min(var(--sh-copy-max), var(--sh-left-w) - var(--sh-left-pad) - var(--sh-left-gap));
   --sh-hi-w: clamp(360px, 32.5vw, 600px);
   --sh-hi-centre: calc((100vw - var(--sh-hi-w)) / 2 - var(--sh-left-pad));
+  /* Hi's copy starts this far above the middle of the window, easing down to its column's
+     place as it slides (Dec 9 2026, the user's ask: it sat low). */
+  --sh-hi-raise: clamp(0px, 14vh - 80px, 72px);
+}
+/* The home cards' windows (`MockWindow` in `ScrollHome`, Dec 9 2026, the user's ask: the single grey
+   drop read muddy): a hairline, then a drop in five layers, tight and dark at the window's edge and
+   wide and faint further out, each in a deep tone of the card's own ground (`--mock-shade`, set on
+   `FloatCard`) rather than black, so on the light blue or yellow it reads as shade, not grey haze. */
+.mock-window {
+  --s: var(--mock-shade, rgb(0 0 0));
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, var(--s) 55%, transparent),
+    0 1px 2px color-mix(in srgb, var(--s) 14%, transparent),
+    0 3px 6px color-mix(in srgb, var(--s) 12%, transparent),
+    0 8px 16px color-mix(in srgb, var(--s) 12%, transparent),
+    0 18px 36px color-mix(in srgb, var(--s) 14%, transparent),
+    0 36px 72px color-mix(in srgb, var(--s) 18%, transparent);
+}
+@media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
+  /* Under half its desktop size on a phone, so the drop is about half as long. */
+  .mock-window {
+    box-shadow:
+      0 0 0 0.5px color-mix(in srgb, var(--s) 55%, transparent),
+      0 1px 1px color-mix(in srgb, var(--s) 14%, transparent),
+      0 2px 3px color-mix(in srgb, var(--s) 12%, transparent),
+      0 4px 8px color-mix(in srgb, var(--s) 12%, transparent),
+      0 9px 18px color-mix(in srgb, var(--s) 14%, transparent),
+      0 18px 36px color-mix(in srgb, var(--s) 18%, transparent);
+  }
 }
 /* The phone layout (`MOBILE_QUERY`). */
 @media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
@@ -1244,34 +1273,8 @@ html, body {
 /* The held copy, sliding from the middle of the page to its column as Hi scrolls away (`useIntroSlide`). */
 @property --slide { syntax: '<number>'; inherits: false; initial-value: 0; }
 .scroll-home-held {
-  transform: translateX(calc((1 - var(--slide, 0)) * var(--sh-hi-centre)));
+  transform: translate(calc((1 - var(--slide, 0)) * var(--sh-hi-centre)), calc((var(--slide, 0) - 1) * var(--sh-hi-raise)));
   will-change: transform;
-}
-
-/* Hi's contact links on the scrolling home (`ContactLabels`): plain labels at the copy's size. */
-.contact-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-weight: 400;
-  line-height: 1.5;
-  color: var(--color-text-primary);
-  text-decoration: none;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.contact-label svg { color: var(--color-text-muted); }
-.contact-label:focus-visible {
-  outline: 2px solid var(--color-orange);
-  outline-offset: 4px;
-  border-radius: 4px;
-}
-@media (hover: hover) {
-  .contact-label:hover { text-decoration: underline; }
 }
 
 /* About me's right side on the scrolling home (`IntroPager`, Dec 6 2026): a list of text and the
@@ -1500,6 +1503,327 @@ html, body {
 .intro-pager[data-phone] .intro-title,
 .intro-pager[data-phone] .intro-dates { font-size: 18px; }
 .intro-pager[data-phone] .intro-body { font-size: 15px; }
+/* In Hi's copy column on the scrolling home (Hi's Career and Thoughts tabs): the home's own
+   type, and the list held at the top of the cell rather than centred in it. */
+.intro-pager[data-inline] {
+  width: 100%;
+  align-items: start;
+}
+.intro-pager[data-inline] .intro-list { gap: 24px; }
+.intro-pager[data-inline] .intro-row { font-size: var(--sh-body); }
+.intro-pager[data-inline] .intro-reader { gap: 20px; }
+.intro-pager[data-inline] .intro-title,
+.intro-pager[data-inline] .intro-dates { font-size: var(--sh-line); }
+.intro-pager[data-inline] .intro-body { font-size: var(--sh-body); }
+
+/* Hi's tabs (`HiTabs` in `ScrollHome`, Dec 9 2026): a short column of plain labels left of the
+   headline, the picked one at full strength. They fade as the copy slides off to its column. */
+.hi-tabs {
+  position: absolute;
+  top: 0;
+  right: calc(100% + clamp(40px, 4vw, 72px));
+  display: grid;
+  /* The labels keep their own width. */
+  justify-items: end;
+  gap: 28px;
+  transition: opacity 200ms ease, visibility 0s 0s;
+}
+.hi-tabs-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.scroll-home-held[data-slid] .hi-tabs {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 160ms ease, visibility 0s 160ms;
+}
+.hi-tabs[data-row] {
+  position: static;
+  justify-items: start;
+  margin-bottom: 8px;
+}
+.hi-tabs[data-row] .hi-tabs-nav {
+  flex-direction: row;
+  gap: 20px;
+}
+.hi-tab {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--sh-label);
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+.hi-tab[aria-pressed='true'] { color: var(--color-text-primary); }
+@media (hover: hover) {
+  .hi-tab:hover { color: var(--color-text-primary); }
+}
+.hi-tab:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.hi-tabs { pointer-events: auto; }
+
+/* Career and Thoughts (`HiPanels.tsx`, Dec 9 2026): laid over Hi's headline, lines and
+   copy, which fade out under them, from the headline's top and wider than Hi's copy, so
+   all of it fits the window. Sizes follow the window's height so a short one still fits. */
+.scroll-home-held {
+  --hi-wide-w: min(1000px, calc((100vw + var(--sh-hi-w)) / 2 - 72px));
+  --hi-wide-body: clamp(13px, 1.8vh, 18px);
+  --hi-wide-small: clamp(12px, 1.6vh, 15px);
+  --hi-wide-head: clamp(16px, 2.3vh, 24px);
+}
+.hi-fade {
+  transition: opacity 360ms ease 120ms, transform 560ms var(--spring) 120ms, visibility 0s;
+}
+.scroll-home-held[data-wide] .hi-fade {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-12px);
+  transition: opacity 180ms ease, transform 180ms ease-in, visibility 0s 180ms;
+}
+.hi-wide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--hi-wide-w);
+  /* The panel, then the contact row with the stimmy button at its foot. */
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 3.6vh, 40px);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 160ms ease, visibility 0s 160ms;
+}
+.hi-wide[data-shown] {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 200ms ease 60ms, visibility 0s;
+}
+/* Coming in, the panel's parts rise into place one after another, top to bottom (the roles
+   switch, then the role; each idea; the contact row last), on the page's spring. Going out
+   they drop away together, quickly. */
+.hi-wide :is(.hi-career > *, .hi-thoughts > *),
+.hi-wide > :last-child {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+.hi-wide[data-shown] :is(.hi-career > *, .hi-thoughts > *),
+.hi-wide[data-shown] > :last-child {
+  opacity: 1;
+  transform: none;
+  transition: opacity 360ms ease var(--d, 0ms), transform 640ms var(--spring) var(--d, 0ms);
+}
+.hi-wide :is(.hi-career, .hi-thoughts) > :nth-child(1) { --d: 120ms; }
+.hi-wide :is(.hi-career, .hi-thoughts) > :nth-child(2) { --d: 180ms; }
+.hi-wide .hi-thoughts > :nth-child(3) { --d: 240ms; }
+.hi-wide .hi-thoughts > :nth-child(4) { --d: 300ms; }
+.hi-wide > :last-child { --d: 300ms; }
+.hi-wide:has(.hi-thoughts) > :last-child { --d: 380ms; }
+.scroll-home-held[data-slid] .hi-wide {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.hi-small-label {
+  margin: 0 0 8px;
+  font-size: var(--hi-wide-small);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+.hi-ink { color: var(--color-text-primary); }
+/* Each line leads with a small orange square, a pixel like the texture's. */
+.hi-dots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hi-dots li {
+  position: relative;
+  padding-left: 14px;
+}
+.hi-dots li + li { margin-top: 4px; }
+.hi-dots li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(0.75em - 2px);
+  width: 4px;
+  height: 4px;
+  background: var(--color-orange);
+}
+
+.hi-career {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 3.4vh, 36px);
+}
+/* The roles as a switch: the company over its role and dates on one line, the picked one
+   at full strength, the other stepped back (no rule under it since Dec 9 2026, the user's ask). */
+.hi-career-roles {
+  display: flex;
+  gap: clamp(32px, 4vw, 56px);
+}
+.hi-career-role {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity 160ms ease;
+}
+.hi-career-role[aria-selected='true'] { opacity: 1; }
+@media (hover: hover) {
+  .hi-career-role:hover { opacity: 1; }
+}
+.hi-career-role:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.hi-career-company {
+  /* A step under the panel's headings (Dec 9 2026, the user's ask). */
+  font-size: clamp(14px, 1.9vh, 20px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+.hi-career-meta {
+  font-size: var(--hi-wide-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.hi-career-dates {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.hi-career-views { display: grid; }
+.hi-career-view {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: start;
+  gap: clamp(32px, 3.6vw, 56px);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 140ms ease, transform 140ms ease, visibility 0s 140ms;
+}
+.hi-career-view[data-shown] {
+  visibility: inherit;
+  opacity: 1;
+  transform: none;
+  transition: opacity 320ms ease 60ms, transform 480ms var(--spring) 60ms, visibility 0s;
+}
+.hi-career-story {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+  font-size: var(--hi-wide-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.hi-career-story p { margin: 0; }
+.hi-career-side {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2.6vh, 28px);
+  font-size: var(--hi-wide-small);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+.hi-career-side h4 { margin: 0 0 8px; }
+.hi-career-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hi-career-results li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hi-career-result {
+  /* The same size as the rest of the column (Dec 9 2026, the user's ask), set apart by weight in full ink (orange until Dec 10 2026). */
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+/* The four ideas two by two: the number, then the title in full ink and its paragraphs softer. */
+.hi-thoughts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 4vh, 44px) clamp(32px, 3.6vw, 56px);
+  font-size: var(--hi-wide-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.hi-thought {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+.hi-thought p { margin: 0; }
+.hi-thought-number {
+  margin-right: 0.6em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.hi-thought-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  color: var(--color-text-primary);
+  text-wrap: pretty;
+}
+
+/* A phone stacks both in one column at set sizes. */
+.hi-career[data-phone],
+.hi-thoughts[data-phone] {
+  --hi-wide-body: 16px;
+  --hi-wide-small: 14px;
+  --hi-wide-head: 18px;
+}
+.hi-career[data-phone] .hi-career-roles { gap: 24px; }
+.hi-career[data-phone] .hi-career-company { font-size: 16px; }
+.hi-career[data-phone] .hi-career-meta { white-space: normal; }
+.hi-career[data-phone] .hi-career-view { grid-template-columns: 1fr; gap: 28px; }
+.hi-thoughts[data-phone] { grid-template-columns: 1fr; gap: 32px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hi-tabs,
+  .hi-fade,
+  .hi-wide,
+  .hi-wide[data-shown],
+  .hi-wide :is(.hi-career > *, .hi-thoughts > *),
+  .hi-wide > :last-child,
+  .hi-career-view,
+  .hi-career-view[data-shown] { transition: none; transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .intro-layer,
   .intro-page,
@@ -1679,10 +2003,15 @@ html, body {
 }
 
 /* The quiet project layout (`Quiet.tsx`). */
+/* Back and Contact: plain text at rest, a full pill on hover (Dec 9 2026, the user's
+   ask; an underline before). `!important` beats Contact's inline transparent fill, and
+   an open Contact is left to its hung menu's shape. */
+.quiet-pill {
+  transition: background-color 0.15s;
+}
 @media (hover: hover) {
-  .quiet-back:hover {
-    text-decoration: underline !important;
-    text-underline-offset: 4px;
+  .quiet-pill:hover:not([aria-expanded='true']) {
+    background-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent) !important;
   }
 }
 .quiet-inline-link {
@@ -1691,11 +2020,71 @@ html, body {
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
-.quiet-inline-link:focus-visible,
-.quiet-back:focus-visible {
+.quiet-inline-link:focus-visible {
   outline: 2px solid var(--color-orange);
   outline-offset: 4px;
   border-radius: 4px;
+}
+/* A link in a Lead that acts rather than goes somewhere (the password page's Email me copies). */
+button.quiet-inline-link {
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* `useCopiedCursor`: a pill in place of the cursor after a copy. */
+html.copied-cursor-on,
+html.copied-cursor-on * {
+  cursor: none !important;
+}
+.copied-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+.copied-cursor[data-leaving] {
+  opacity: 0;
+}
+.copied-cursor-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--color-text-primary);
+  color: var(--color-bg-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+  /* Grows out of the pointer's tip. */
+  transform-origin: 0 0;
+  animation: copied-cursor-in 320ms var(--spring) both;
+}
+@keyframes copied-cursor-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copied-cursor-pill {
+    animation: none;
+  }
+}
+.quiet-pill:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
 }
 
 /* Dither Studio's wallpapers: the Download pill comes up under the pointer, on
@@ -1756,3 +2145,21 @@ html, body {
 .gate-field[data-error] {
   border-color: var(--color-orange-text);
 }
+
+/* The onboarding profile's Before pill filling up over 4s before it turns to After on its own
+   (`BeforeAfter` in InvisibleOnboarding.tsx). Under reduced motion it doesn't run, so nothing switches by itself. */
+.before-after-timer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--color-text-inverse) 22%, transparent);
+  animation: before-after-fill 4s linear forwards;
+}
+@keyframes before-after-fill {
+  from { clip-path: inset(0 100% 0 0 round 999px); }
+  to { clip-path: inset(0 0 0 0 round 999px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .before-after-timer { display: none; }
+}
+

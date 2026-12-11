@@ -37,18 +37,22 @@ function useCopyEmail(): [boolean, () => void] {
 }
 
 /**
- * The same three as plain labels, no fill or border, for the scrolling home's
- * intro (Dec 6 2026): at the paragraphs' own size, each with a small icon after
- * it, underlined on hover. The look is `.contact-label` in `index.css`.
+ * The same three as small pills for the scrolling home's intro (Dec 10 2026, the user's
+ * ask; plain labels at the paragraphs' size before): "Email me!" the filled `secondary`
+ * pill (black in light, cream in dark), copying the address, and LinkedIn and GitHub as
+ * outlined links, all at the `sm` height.
  */
-export function ContactLabels({ fontSize }: { fontSize: string }) {
+export function ContactPills() {
   const [copied, copy] = useCopyEmail()
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: `${space.sm} 20px`, fontSize }}>
-      <button
-        type="button"
-        className="contact-label hit-40"
+    <div style={{ display: 'flex', alignItems: 'center', gap: space.sm, flexShrink: 0 }}>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="hit-40"
         aria-label={copied ? 'Email copied' : `Email me! Copy ${EMAIL}`}
+        // The check at regular weight: duotone's tint read as a blot behind it.
+        trailingIcon={copied ? <Check size={16} weight="regular" /> : <Copy size={16} />}
         onClick={copy}
       >
         {/* Both words hold the cell, so the links beside it don't move on a copy. */}
@@ -59,17 +63,13 @@ export function ContactLabels({ fontSize }: { fontSize: string }) {
             </span>
           ))}
         </span>
-        {copied ? <Check size="0.95em" weight="regular" /> : <Copy size="0.95em" />}
-      </button>
-      {[
-        ['LinkedIn', LINKEDIN_URL],
-        ['GitHub', GITHUB_URL],
-      ].map(([label, href]) => (
-        <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="contact-label hit-40">
-          {label}
-          <ArrowUpRight size="0.95em" />
-        </a>
-      ))}
+      </Button>
+      <LinkPill href={LINKEDIN_URL} size="sm">
+        LinkedIn
+      </LinkPill>
+      <LinkPill href={GITHUB_URL} size="sm">
+        GitHub
+      </LinkPill>
     </div>
   )
 }
@@ -122,7 +122,7 @@ export default function ContactButtons() {
  * `<button>`, so this pulls its palette and opacity from `buttonStyles` rather
  * than nesting one in an anchor.
  */
-function LinkPill({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
+function LinkPill({ href, icon, size = 'md', children }: { href: string; icon?: ReactNode; size?: 'sm' | 'md'; children: ReactNode }) {
   const [hovered, setHovered] = useState(false)
   const state = hovered ? 'hover' : 'default'
   const palette = resolvePalette('ghost', state)
@@ -139,27 +139,29 @@ function LinkPill({ href, icon, children }: { href: string; icon: ReactNode; chi
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: space.sm,
-        height: control.md,
+        gap: size === 'sm' ? '6px' : space.sm,
+        height: control[size],
         boxSizing: 'border-box',
-        padding: `0 ${PILL_PAD}`,
+        padding: size === 'sm' ? `0 ${space.md} 0 ${space.lg}` : `0 ${PILL_PAD}`,
         borderRadius: radius.full,
         border: `1px solid ${palette.borderColor}`,
         background: palette.background,
         color: palette.color,
         opacity: resolveOpacity('ghost', state),
-        ...type['label-l'],
+        ...type[size === 'sm' ? 'label-m' : 'label-l'],
         textDecoration: 'none',
         whiteSpace: 'nowrap',
         transition: 'background 150ms ease, border-color 150ms ease',
       }}
     >
-      <span style={{ display: 'inline-flex' }} aria-hidden>
-        {icon}
-      </span>
+      {icon && (
+        <span style={{ display: 'inline-flex' }} aria-hidden>
+          {icon}
+        </span>
+      )}
       {children}
       <span style={{ display: 'inline-flex', color: color.text.muted }} aria-hidden>
-        <ArrowUpRight size={16} />
+        <ArrowUpRight size={size === 'sm' ? 14 : 16} />
       </span>
     </a>
   )

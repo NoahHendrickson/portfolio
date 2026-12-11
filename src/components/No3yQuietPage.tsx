@@ -45,7 +45,7 @@ export default function No3yQuietPage({ project, hero, children }: { project: Pr
             <Lead
               max={940}
               text={wanted}
-              link={{ text: 'an open source project', href: 'https://github.com/pingdotgg/t3code' }}
+              link={{ text: 'an open-source project', href: 'https://github.com/pingdotgg/t3code' }}
               style={{ paddingBottom: 0 }}
             />
             {!!landing.hero.links?.length && (

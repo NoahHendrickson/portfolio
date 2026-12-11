@@ -113,9 +113,11 @@ export default function ProjectCurved({ project }: { project: Project }) {
 
   if (NO3Y_STYLE === 'quiet') {
     return (
-      <No3yQuietPage project={project} hero={openerMedia}>
-        {story}
-      </No3yQuietPage>
+      <div style={accentTheme(landing.accent)}>
+        <No3yQuietPage project={project} hero={openerMedia}>
+          {story}
+        </No3yQuietPage>
+      </div>
     )
   }
 

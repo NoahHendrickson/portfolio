@@ -8,6 +8,8 @@ import { TEXT } from '../sheetStyle'
   variants (`next-variants.webp`, its 1.0 and 1.1 rows; Dec 7 2026). A pair of steps is where the flow
   branched. The homepage stops are the solid ones, since being sent back there is what changed.
   The board leaves out the assessment; it sits where the user's funnel has it, between the profile and the ID check.
+  The assessment is red (Dec 9 2026, the user's ask): it lost the most people, and the "Zooming in" text right under
+  the board is about removing it.
 */
 type Step = string | [string, string]
 
@@ -25,6 +27,9 @@ const FLOWS: { title: string; note: string; steps: Step[] }[] = [
 ]
 
 const GAP = 6
+/** The step that lost the most people. */
+const BAD = 'Assessment'
+const BAD_RED = '#e5484d'
 
 export default function OnboardingFlows() {
   const isMobile = useIsMobile()
@@ -73,6 +78,7 @@ export default function OnboardingFlows() {
 function Block({ name }: { name: string }) {
   const isMobile = useIsMobile()
   const home = name === 'Homepage'
+  const bad = name === BAD
   return (
     <span
       style={{
@@ -85,8 +91,8 @@ function Block({ name }: { name: string }) {
         justifyContent: 'center',
         padding: 6,
         borderRadius: QUIET_INNER_RADIUS,
-        background: home ? MERIDIAL_ACCENT : `color-mix(in srgb, ${MERIDIAL_ACCENT} 16%, transparent)`,
-        color: home ? '#ffffff' : TEXT,
+        background: bad ? BAD_RED : home ? MERIDIAL_ACCENT : `color-mix(in srgb, ${MERIDIAL_ACCENT} 16%, transparent)`,
+        color: bad || home ? '#ffffff' : TEXT,
         fontSize: isMobile ? 13 : 14,
         lineHeight: 1.25,
         textAlign: 'center',

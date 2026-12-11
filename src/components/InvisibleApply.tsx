@@ -116,7 +116,7 @@ export default function InvisibleApply() {
         <QuietSection id="problem" title="The problem">
           <Lead
             max={940}
-            text="At Invisible, we use Greenhouse and external job boards to recruit people for AI training projects. This became a prominent bottleneck for our hiring team and a bad experience for our existing users because they could not find new or more work on the platform."
+            text="At Invisible, we used Greenhouse and external job boards to recruit people for AI training projects. This became a prominent bottleneck for our hiring team and a bad experience for our existing users because they could not find new or more work on the platform."
           />
           <InsetSurface
             text={

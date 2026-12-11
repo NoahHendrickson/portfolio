@@ -28,30 +28,31 @@ export type DesignNote = {
 }
 
 export const designNotes: DesignNote[] = [
+  // Rewritten Dec 11 2026 by Gemini 4 Neon at the user's ask: shorter, no tool names, the
+  // multiple-agents note dropped as a repeat, and a new note on automated feedback; then
+  // revised the same day to bring back more of the user's own phrasing.
   {
-    title: 'AI tools have become a core part of my design process. I use Claude Code, Cursor, and Codex every day when building and designing.',
+    title: 'Designing with AI tools',
     paragraphs: [
-      'Jumping between Figma and these AI coding tools allows me to iterate much faster. In the past, as a designer you needed to make assumptions when designing in Figma. You couldn’t actually see or feel the designs in the environment that your users would experience them in.',
-      'Figma continues to be a staple for me as it is so useful across the different phases. From lo-fi designs that test interactions to high-fidelity mockups an agent can implement. Beautiful design requires Figma (and a human) most of the time.',
+      'Jumping between Figma and AI coding tools lets me iterate much faster. Instead of making assumptions, I can actually see and feel designs in the environment users experience them in. Figma continues to be a staple for me, from lo-fi designs that test interactions to high-fidelity mockups an agent can implement. Beautiful design requires Figma (and a human) most of the time.',
     ],
   },
   {
-    title: 'Sending off multiple agents to update, test and implement my Figma designs is the best kind of addiction',
+    title: 'Automating feedback',
     paragraphs: [
-      'I’m regularly working in multiple threads and multiple projects. To some extent I can design as fast as I can think of what I want. I can test multiple variations nearly as fast as I can think of them. Once I build out my taste/style, shared taxonomy, design language and design system, I can literally just watch what’s in my head appear on my screen after some words and mockups.',
+      'I’ve automated feedback with agentic tools so I don’t have to go and triage stuff myself. Instead of digging through everything and sorting it out by hand, I can just review PRs and review the UX as changes come in. That way my time goes into actually working on the product.',
     ],
   },
   {
-    title: 'Copying patterns from the labs and from prominent AI devs',
+    title: 'Is this code slop?',
     paragraphs: [
-      'As a designer, I’m not able to actually judge the code that any of these agents are writing. I’ve been doing research, watching YouTube videos and trying to copy and learn how AI engineers are managing their agents and creating loops to strengthen the outputs that these agents give. At the end of the day, I have agents reviewing and verifying other agents, but it seems like for the most part, they know what they’re doing. :p',
+      'As a designer, I can’t actually judge the code these agents are writing. I’ve been watching YouTube videos and copying patterns from the labs and prominent AI devs to create loops that strengthen their outputs. At the end of the day, I have agents reviewing and verifying other agents, but it seems like for the most part, they know what they’re doing. :p',
     ],
   },
   {
-    title: 'Making sure the concept model is clear and as simple as possible puts the UI design on autopilot',
+    title: 'Start with the concept model',
     paragraphs: [
-      'A lot of my work at Invisible went into the model underneath our internal management tool: who can see what, who can do what, and how that changes as people move between teams, projects and roles. Permission structures, user management, user groups.',
-      'I start that work before Figma, mapping out the users, roles and groups and how they relate, then testing the model against the weird cases. Getting the UI right is a lot easier when the foundation underneath it is as clear and simple as it can be.',
+      'A lot of my work at Invisible went into the model underneath: who can see what and who can do what. I start that work before Figma, mapping out users, roles, groups, and how they relate, then testing the model against the weird cases. Getting the UI right is a lot easier when the foundation is as clear and simple as it can be.',
     ],
   },
 ]
@@ -65,7 +66,7 @@ export const entries: Entry[] = [
       items: [
         {
           text: 'Design systems',
-          note: 'agentic systems, MUI and shadcn Figma kits, and one consistent visual language',
+          note: 'agentic systems, MUI and shadcn Figma kits',
         },
         'Onboarding flows and user activation',
         'Workflow builder platform',
@@ -105,7 +106,7 @@ export const entries: Entry[] = [
       'Led nightly shifts of 30 to 150 associates unloading, sorting, and staging 20,000 to 100,000 packages for driver dispatch.',
       'Coached and promoted 4 associates and shift assistants into higher-level roles.',
       'Owned hard deadlines where every miss meant a customer did not receive a package.',
-      'Increased my sort shift’s productivity by 31% from 42 to 55 units per hour in summer 2020.',
+      'Increased my sort shift’s productivity by 31%, from 42 to 55 units per hour in summer 2020.',
       'Maintained 62 UPH against a goal of 58, approximately 7% above target, for the first 18 weeks of 2021.',
     ],
   },

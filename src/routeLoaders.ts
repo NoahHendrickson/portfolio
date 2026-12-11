@@ -14,12 +14,12 @@ export const BrandGuidelines = preloadable(() => import('./components/BrandGuide
 export const CinnabarSans = preloadable(() => import('./components/CinnabarSans'))
 export const Cinnabars = preloadable(() => import('./components/Cinnabars'))
 export const DitherStudio = preloadable(() => import('./components/DitherStudio'))
+export const QuickCut = preloadable(() => import('./components/QuickCut'))
 export const ProjectRoute = preloadable(() => import('./components/ProjectRoute'))
 export const ProjectStory = preloadable(() => import('./components/ProjectStory'))
 export const ProjectLanding = preloadable(() => import('./components/ProjectLanding'))
 export const ProjectCurved = preloadable(() => import('./components/ProjectCurved'))
 export const ProjectQuiet = preloadable(() => import('./components/ProjectQuiet'))
-export const ProjectShowcase = preloadable(() => import('./components/ProjectShowcase'))
 export const No3yStorySections = preloadable(() =>
   NO3Y_STYLE === 'quiet' ? import('./components/No3yQuietSections') : import('./components/No3yStorySections'),
 )
@@ -35,6 +35,7 @@ const ROUTES: Record<string, Chunk> = {
   '/work/cinnabar-sans': CinnabarSans,
   '/work/cinnabars': Cinnabars,
   '/work/dither-studio': DitherStudio,
+  '/work/clipster': QuickCut,
 }
 
 type Chunk = { preload: () => Promise<unknown>; isLoaded: () => boolean }
@@ -80,7 +81,6 @@ function chunksFor(href: string): { critical: Chunk[]; later: Chunk[] } {
   const slug = href.slice('/work/'.length)
   if (!PROJECT_SLUGS.has(slug)) return none
   // Every slug in `PROJECT_SLUGS` has `landing` data, so `ProjectLanding` isn't needed.
-  if (slug === 'crisp') return { critical: [ProjectRoute, ProjectStory, ProjectShowcase], later: [] }
   if (slug === 'no3y-code') return { critical: [ProjectRoute, ProjectStory, ProjectCurved], later: [No3yStorySections] }
   const critical: Chunk[] = [ProjectRoute, ProjectStory, ProjectQuiet]
   // Pixel art's gallery is its first screen (and 4 KB), so it's waited for.

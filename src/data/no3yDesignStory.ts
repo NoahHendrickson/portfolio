@@ -5,7 +5,7 @@ export const STORY_GOAL =
 /** The themes card's copy (Nov 28 2026, Noey's own): the three styles, and why scaling them needed a system. */
 export const STORY_INTRO = [
   'I designed no3y Code with 3 main themes/styles in mind: Glass, what I call “Basic” and something called Inlet, which is much more stylized. Creating and seeing these different UI styles was cheap, but scaling them was not.',
-  'I needed a system that could maintain, improve and verify itself. Agents are very good at matching UI styles and components which made it very easy to experiment fast with wholly customized designs. Scaling and managing was not something my agents were excelling at.',
+  'I needed a system that could maintain, improve and verify itself. Agents are very good at matching UI styles and components, which made it very easy to experiment fast with wholly customized designs. Scaling and managing was not something my agents were excelling at.',
 ]
 
 /**

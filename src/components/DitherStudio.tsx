@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { DownloadSimple } from '@phosphor-icons/react'
-import { QuietIntro, QuietPage } from './Quiet'
+import { Lead, QuietIntro, QuietPage, QuietSection } from './Quiet'
 import Appear from './Appear'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { ICON_SIZE, VARIANTS } from '../design-system/buttonStyles'
 import { control, radius, space, type } from '../design-system/tokens'
+import { quietSectionGap } from '../quietStyle'
 
 /*
   `/work/dither-studio` (Dec 6 2026), hand-built with no `projects` entry: a short intro
@@ -92,6 +93,110 @@ const ROWS: Piece[][] = [
   ],
 ]
 
+/*
+  The painter's own UI (Dec 9 2026, the user's ask): two screens off a scratch copy of the
+  painter run offline with the user's pieces opened in it (`~/.t3-fork/scratch/dither-page/ui/`,
+  `ds-ui.mjs`, `ds-editor.mjs` and `ds-home.mjs` there), each a bare 2x capture of a 1440 x 900 window in a slim
+  browser frame with a drop, straight on the page with no wallpaper (the user's ask). They sit
+  between the opening wallpaper and the rest.
+*/
+type Mock = { id: string; title: string; head: string; text: string; name: string; alt: string }
+const MOCKS: Mock[] = [
+  {
+    id: 'swirls',
+    title: 'Swirls',
+    head: 'Shuffle a swirl.',
+    text: 'I pick a few colors and hit Shuffle until one looks right, then push it around with a brush.',
+    name: 'ui-swirl-app',
+    alt: 'Dither Studio with Magenta sun open: the swirl’s color stops on the left, the dithered piece on the canvas',
+  },
+  {
+    id: 'files',
+    title: 'Your files',
+    head: 'Everything in one place.',
+    text: 'Every piece saves as I go, so I can open any of them again and keep tweaking.',
+    name: 'ui-files-app',
+    alt: 'Dither Studio’s Your files page: ten of my pieces as thumbnails in two rows',
+  },
+]
+const MOCK_ASPECT = '2880 / 1800'
+
+/** The browser window's bar, in px of the 1440 window the screens were shot at. */
+const BAR = 40
+const OF = 1440
+const unit = (px: number) => `${(px / OF) * 100}cqw`
+
+/**
+ * A slim dark browser window round a screen (the user's ask: in a browser, with a drop, not floating
+ * on its own): the lights, a centred pill naming the app, the capture under it. The drop is the home
+ * mockups' (`--sh-window-drop`, smaller on a phone).
+ */
+function BrowserFrame({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-theme="dark"
+      style={{
+        position: 'relative',
+        containerType: 'inline-size',
+        overflow: 'hidden',
+        borderRadius: 10,
+        background: '#232323',
+        boxShadow: '0 0 0 1px rgb(0 0 0 / 0.3), var(--sh-window-drop)',
+      }}
+    >
+      <div aria-hidden style={{ height: unit(BAR), display: 'flex', alignItems: 'center', gap: unit(8), padding: `0 ${unit(16)}` }}>
+        {['#ff5f57', '#febc2e', '#28c840'].map((c) => (
+          <span key={c} style={{ width: unit(12), height: unit(12), borderRadius: '50%', background: c }} />
+        ))}
+        <span
+          style={{
+            margin: '0 auto',
+            width: unit(440),
+            height: unit(24),
+            borderRadius: unit(7),
+            background: 'rgb(255 255 255 / 0.07)',
+            color: 'rgb(255 255 255 / 0.6)',
+            fontSize: unit(13),
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          Dither Studio
+        </span>
+        {/* Balances the lights, so the pill sits centred. */}
+        <span style={{ width: unit(52) }} />
+      </div>
+      {children}
+      {/* The window's light inner edge, over the capture (an inset shadow on the frame would sit under it). */}
+      <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.12)', pointerEvents: 'none' }} />
+    </div>
+  )
+}
+
+function Mocks() {
+  const isMobile = useIsMobile()
+  return MOCKS.map((mock) => (
+    <QuietSection key={mock.id} id={mock.id} title={mock.title}>
+      <Lead head={mock.head} text={mock.text} />
+      {/* Out to the wall's width on a desktop, so the UI isn't drawn smaller than the wallpapers round it. */}
+      <div style={isMobile ? undefined : { width: WALL, marginInline: `calc((100% - ${WALL}) / 2)` }}>
+        <BrowserFrame>
+          <img
+            src={`${ASSET}/${mock.name}.webp`}
+            srcSet={`${ASSET}/${mock.name}-1440.webp 1440w, ${ASSET}/${mock.name}.webp 2880w`}
+            sizes={isMobile ? '100vw' : WALL_SIZES}
+            alt={mock.alt}
+            loading="lazy"
+            decoding="async"
+            style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: MOCK_ASPECT }}
+          />
+        </BrowserFrame>
+      </div>
+    </QuietSection>
+  ))
+}
+
 /** Between wallpapers. */
 const GAP = { desktop: 12, phone: 8 }
 /**
@@ -114,13 +219,18 @@ export default function DitherStudio() {
           head="Dither Studio."
           text="A tool I built for making wallpapers, dithered or smooth. I can paint them, start from a photo, or shuffle swirls until I get one I like. These are some of the ones I’ve made."
         />
-        {isMobile ? <PhoneWall /> : <Wall />}
+        {isMobile ? <PhoneWall part="hero" /> : <Wall part="hero" />}
+        <Mocks />
+        <div style={{ paddingTop: quietSectionGap(isMobile) }}>{isMobile ? <PhoneWall part="rows" /> : <Wall part="rows" />}</div>
       </QuietPage>
     </div>
   )
 }
 
-function Wall() {
+/** The wall's opening wallpaper, or the rows after it (the UI mocks sit between). */
+type Part = { part: 'hero' | 'rows' }
+
+function Wall({ part }: Part) {
   return (
     <div
       style={{
@@ -131,8 +241,8 @@ function Wall() {
         marginInline: `calc((100% - ${WALL}) / 2)`,
       }}
     >
-      <Wallpaper piece={HERO} ratio={2} eager />
-      {ROWS.map((row) => (
+      {part === 'hero' && <Wallpaper piece={HERO} ratio={2} eager />}
+      {part === 'rows' && ROWS.map((row) => (
         <Appear key={row[0].name}>
           <div style={{ display: 'flex', gap: GAP.desktop }}>
             {row.map((p) => (
@@ -163,12 +273,12 @@ const PHONE_ORDER = (() => {
 })()
 
 /** On a phone a landscape piece takes the width and the others go two across. */
-function PhoneWall() {
+function PhoneWall({ part }: Part) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: GAP.phone }}>
-      {[HERO, ...PHONE_ORDER].map((p, i) => (
+      {(part === 'hero' ? [HERO] : PHONE_ORDER).map((p, i) => (
         <div key={p.name} style={{ gridColumn: p.cols > p.rows || p.name === 'glacier' ? '1 / -1' : undefined }}>
-          <Wallpaper piece={p} ratio={p.cols / p.rows} eager={i === 0} />
+          <Wallpaper piece={p} ratio={p.cols / p.rows} eager={part === 'hero' && i === 0} />
         </div>
       ))}
     </div>

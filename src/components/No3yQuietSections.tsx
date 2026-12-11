@@ -5,7 +5,7 @@ import Appear from './Appear'
 import CompareSlider from './CompareSlider'
 import SidebarPlayground from './No3ySidebar'
 import { KitQuietBoard } from './No3yDesignSystemStory'
-import { CardRow, CardWindow, Closeup, Lead, Note, QuietCard, QuietMedia, QuietSection, SplitWindowCards, TextColumns } from './Quiet'
+import { CardRow, CardWindow, Closeup, Lead, Note, QuietCard, QuietMedia, QuietSection, SplitWindowCards, TextCards } from './Quiet'
 import { WorkflowCarousel, type WorkflowFeature } from './No3yStoryExtras'
 import { SheetClip } from './Sheet'
 import { space } from '../design-system/tokens'
@@ -213,12 +213,15 @@ export default function No3yQuietSections({ sections, compare }: { sections: Sto
       {designMode?.video && (
         <QuietSection id="design-mode" title={designMode.heading}>
           <Lead text={why} />
-          <Clip video={designMode.video} crop={NO3Y_WINDOW_CROP} />
-          <TextColumns>
-            {hands.map((text) => (
-              <Note key={text} text={text} />
-            ))}
-          </TextColumns>
+          {/* The rest on light cards tucked under the clip, like the hero's (Dec 10 2026, the user's ask). */}
+          <div>
+            <Clip video={designMode.video} crop={NO3Y_WINDOW_CROP} />
+            <TextCards>
+              {hands.map((text) => (
+                <Note key={text} text={text} style={cardText} />
+              ))}
+            </TextCards>
+          </div>
         </QuietSection>
       )}
     </>

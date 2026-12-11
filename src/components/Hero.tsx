@@ -6,11 +6,11 @@ import {
   NO3Y_CARD,
   ONBOARDING_CARD,
   STAT_BUILDER_CARD,
+  SYNAPSE_CARD,
   type WorkCard,
 } from '../data/workCards'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { HEART_ROWS } from '../pixelFaces'
-import LeafMark from './LeafMark'
 import Popover from './Popover'
 
 const EMAIL = 'noahjames017@gmail.com'
@@ -40,24 +40,23 @@ const CAPTION_LEAD = 4
 type Crop = { size: [number, number]; x: number; y: number; w: number; h: number }
 
 /**
- * Onboarding's thumbnail is a crop of its 1810 × 1000 card, tight round the
+ * Onboarding's thumbnail, behind "onboarding flows", is a crop of its 1810 × 1000 card, tight round the
  * window so it fills the frame, still running off the foot as it does on the
  * Work tab: 60 either side of the window (the export sits it 27px right of
  * centre, so the crop recentres it) and 60 above.
  */
 const ONBOARDING_CROP: Crop = { size: [1810, 1000], x: 148, y: 82, w: 1568, h: 918 }
 /**
- * no3y Code's thumbnail, behind "AI every day": its card art whole (the Flat
- * Glass new agent screen, 16:9). It used to share a fanned pair of cards with
- * Crisp; the user dropped Crisp (Nov 30 2026).
+ * no3y Code's thumbnail, behind "design systems" (behind "AI every day" until
+ * Dec 10 2026): its card art whole (the Flat Glass new agent screen, 16:9).
  */
 const NO3Y_CROP: Crop = { size: [2560, 1440], x: 0, y: 0, w: 2560, h: 1440 }
+/** Synapse's card is a zoomed cut, shown whole, behind "AI training interfaces". */
+const SYNAPSE_CROP: Crop = { size: [1392, 769], x: 0, y: 0, w: 1392, h: 769 }
 /** D2 Conflux's card is a zoomed cut, shown whole. */
 const STAT_BUILDER_CROP: Crop = { size: [1392, 769], x: 0, y: 0, w: 1392, h: 769 }
 /** The Psychespeeders icon beside "built a tool", off the pixel-art set. */
 const GEAR_ICON = 20
-/** The leaf mark beside "AI every day". */
-const LEAF_ICON = 20
 
 /**
  * For an icon leading a trigger set with `iconAlign="baseline"`: sat on the
@@ -77,39 +76,49 @@ function capCentre(size: number) {
 const LEAD_ROOM = '4px'
 
 /**
- * The pixel heart beside "using data, UX research, and empathy": 9 × 7
- * squares (18 × 14), drawn at 2px a square like the rail's glyphs, in Meridial's
- * magenta (the onboarding page's accent) with two lighter squares for a shine.
+ * The pixel icons ahead of the About me previews (Dec 10 2026, the user's ask:
+ * all in the heart's pixel style): 7 rows tall, 2px a square like the rail's
+ * glyphs, `#` the colour and `+` a lighter shine at the upper left.
  */
-const HEART = HEART_ROWS
-const HEART_INK: Record<string, string> = { '#': '#cb52b9', '+': '#e5a8dc' }
-const HEART_SQUARE = 2
+type PixelIconArt = { rows: string[]; ink: Record<string, string> }
+const PIXEL_SQUARE = 2
 
-/** As `LeafMark`, one path per colour so no seams show between squares. */
-const HEART_PATHS = (() => {
-  const byInk = new Map<string, string>()
-  HEART.forEach((row, y) =>
+/** "Onboarding flows": the heart, in Meridial's magenta (the onboarding page's accent). */
+const HEART_ICON: PixelIconArt = { rows: HEART_ROWS, ink: { '#': '#cb52b9', '+': '#e5a8dc' } }
+
+/** "AI training interfaces": a sparkle, in a violet off Synapse's card. */
+const SPARKLE_ICON: PixelIconArt = {
+  rows: ['...#...', '...#...', '..+##..', '#+#####', '..###..', '...#...', '...#...'],
+  ink: { '#': '#8b5cf6', '+': '#c4b5fd' },
+}
+
+/** "Design systems": a component mark (four diamonds), in no3y Code's green. */
+const COMPONENT_ICON: PixelIconArt = {
+  rows: ['...#...', '..+##..', '.#.#.#.', '+##.###', '.#.#.#.', '..###..', '...#...'],
+  ink: { '#': '#26b846', '+': '#8be39e' },
+}
+
+/** One path per colour so no seams show between squares. */
+function PixelIcon({ art }: { art: PixelIconArt }) {
+  const w = art.rows[0].length
+  const h = art.rows.length
+  const paths = new Map<string, string>()
+  art.rows.forEach((row, y) =>
     [...row].forEach((ch, x) => {
-      const ink = HEART_INK[ch]
-      if (ink) byInk.set(ink, `${byInk.get(ink) ?? ''}M${x} ${y}h1v1h-1z`)
+      const ink = art.ink[ch]
+      if (ink) paths.set(ink, `${paths.get(ink) ?? ''}M${x} ${y}h1v1h-1z`)
     }),
   )
-  return [...byInk]
-})()
-
-function PixelHeart() {
-  const w = HEART[0].length
-  const h = HEART.length
   return (
     <svg
       aria-hidden
-      width={w * HEART_SQUARE}
-      height={h * HEART_SQUARE}
+      width={w * PIXEL_SQUARE}
+      height={h * PIXEL_SQUARE}
       viewBox={`0 0 ${w} ${h}`}
       shapeRendering="crispEdges"
-      style={{ display: 'block', flexShrink: 0, transform: capCentre(h * HEART_SQUARE) }}
+      style={{ display: 'block', flexShrink: 0, transform: capCentre(h * PIXEL_SQUARE) }}
     >
-      {HEART_PATHS.map(([ink, d]) => (
+      {[...paths].map(([ink, d]) => (
         <path key={ink} d={d} fill={ink} />
       ))}
     </svg>
@@ -217,7 +226,7 @@ export function NameTag({ children, gap }: { children?: ReactNode; gap?: number 
               panel's 4) and 12 under the photo, a step looser than the
               photo's thin 4 of cream. */}
           <span style={{ ...type['body-m'], padding: '4px 8px 0' }}>
-            I&rsquo;m a gamer, athlete, and listen to the same song on repeat for weeks.
+            I&rsquo;m a gamer and an athlete, and I listen to the same song on repeat for weeks.
           </span>
           <ContactRows />
         </span>
@@ -467,43 +476,50 @@ export function HeroParagraphs({
 
   return (
     <>
+      {/* The user's own words (Dec 10 2026), with previews on the three kinds of work. */}
       {show(0) && (
         <p style={{ ...body, color: ink }}>
-          I&rsquo;m a super fast learner and eager to explore and embrace new tech, ideas
-          and workflows to hone my craft. I design with{' '}
-          <span style={{ marginLeft: LEAD_ROOM }}>
-            <CardTag card={NO3Y_CARD} crop={NO3Y_CROP} gap={4} iconAlign="baseline">
-              <span style={{ display: 'block', transform: capCentre(LEAF_ICON) }}>
-                <LeafMark size={LEAF_ICON} />
-              </span>
-              AI every day
-            </CardTag>
-          </span>
-          , and I&rsquo;m comfortable in this evolving era of the industry because it
-          empowers me to explore, design, build and iterate faster than ever before. I
-          have multiple years of experience{' '}
-          <span style={{ marginLeft: LEAD_ROOM }}>
-            <CardTag card={ONBOARDING_CARD} crop={ONBOARDING_CROP} gap={4} iconAlign="baseline">
-              <PixelHeart />
-              using data, UX research, and empathy
-            </CardTag>
-          </span>{' '}
-          to solve business problems with product design.
+          I&rsquo;m a fast learner who is eager to explore and grow alongside our
+          industry&rsquo;s chaotic AI era. I have been able to spend so much more time on the
+          craft of UX/UI design by offloading the tedious and repeatable practices to agentic
+          tools. I use data, UX research &amp; feedback, and empathy to solve business problems
+          and build intuitive products.
         </p>
       )}
       {show(1) && (
         <p style={{ ...body, color: ink }}>
-          I&rsquo;ve worked on consumer-facing products and features like onboarding
-          users, driving engagement and simple flows. I also got to design
-          complex workflows, admin tools and user management systems. Using words,
-          diagrams and research, I laid out clear conceptual models that served as
-          the blueprint for the UX/UI.
+          I have experience working on consumer-facing products and features like{' '}
+          <span style={{ marginLeft: LEAD_ROOM }}>
+            <CardTag card={SYNAPSE_CARD} crop={SYNAPSE_CROP} gap={4} iconAlign="baseline">
+              <PixelIcon art={SPARKLE_ICON} />
+              AI training interfaces
+            </CardTag>
+          </span>
+          , user engagement,{' '}
+          <span style={{ marginLeft: LEAD_ROOM }}>
+            <CardTag card={ONBOARDING_CARD} crop={ONBOARDING_CROP} gap={4} iconAlign="baseline">
+              <PixelIcon art={HEART_ICON} />
+              onboarding flows
+            </CardTag>
+          </span>
+          , and marketplace dynamics. I have also worked on admin and
+          management platforms contributing to the design of workflow builders, user
+          permissions &amp; management, and detailed operational dashboards. I&rsquo;m
+          passionate about building my own tools and have experience building and
+          managing{' '}
+          <span style={{ marginLeft: LEAD_ROOM }}>
+            <CardTag card={NO3Y_CARD} crop={NO3Y_CROP} gap={4} iconAlign="baseline">
+              <PixelIcon art={COMPONENT_ICON} />
+              design systems
+            </CardTag>
+          </span>{' '}
+          and other internal tooling.
         </p>
       )}
       {show(2) && (
         <p style={{ ...body, color: ink }}>
           I spend much of my free time gaming, hanging with friends and exercising. I
-          have been a hardcore gamer for more than a decade. My most played and
+          have been a hardcore gamer for more than a decade. My most-played and
           favorite game is Destiny 2. Participating in World First races and other PvE
           challenges requires a lot of optimization. So I designed and{' '}
           <span style={{ marginLeft: LEAD_ROOM }}>
@@ -518,6 +534,9 @@ export function HeroParagraphs({
                   width: `${GEAR_ICON}px`,
                   height: `${GEAR_ICON}px`,
                   flexShrink: 0,
+                  // Its layout box no taller than the pixel icons' 14, so its line keeps the
+                  // paragraph's leading (it ran 4px taller); the picture still draws at 20.
+                  marginTop: `${PIXEL_SQUARE * 7 - GEAR_ICON}px`,
                   transform: capCentre(GEAR_ICON),
                 }}
               />

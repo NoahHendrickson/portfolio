@@ -37,7 +37,7 @@ export const NO3Y_COMPOSER = {
   ),
   pullRequests: composerShot(
     'pr-pills',
-    'The composer’s pull request pill in its four states: open #412 in green, draft #431 in grey, merged #186 in purple and closed #395 in red',
+    'The composer’s pull request pill in its four states: open #412 in green, draft #431 in gray, merged #186 in purple and closed #395 in red',
     166,
   ),
   dictation: composerShot(

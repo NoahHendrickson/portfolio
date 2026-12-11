@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
 import { ArrowLeft, ArrowRight, CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { designNotes, entries, type Bullet, type Entry } from '../data/experience'
 
@@ -40,10 +40,13 @@ function role(entry: Entry, pages: Page[]): Item {
 const [invisible, amazon] = entries
 
 /** The ideas' short names for the list, in `designNotes` order; each page opens on its note's full title. */
-const NOTE_NAMES = ['AI tools, every day', 'Multiple agents at once', 'Copying patterns from the labs', 'Clear, simple concept models']
+const NOTE_NAMES = ['Designing with AI tools', 'Automating feedback', 'Is this code slop?', 'Start with the concept model']
 
-const GROUPS: { label: string; numbered?: boolean; items: Item[] }[] = [
+type Group = { key: 'career' | 'thoughts'; label: string; numbered?: boolean; items: Item[] }
+
+const GROUPS: Group[] = [
   {
+    key: 'career',
     label: 'Where I’ve been',
     items: [
       role(invisible, [
@@ -55,6 +58,7 @@ const GROUPS: { label: string; numbered?: boolean; items: Item[] }[] = [
     ],
   },
   {
+    key: 'thoughts',
     label: 'How I design',
     numbered: true,
     items: designNotes.map((note, i) => ({
@@ -67,10 +71,8 @@ const GROUPS: { label: string; numbered?: boolean; items: Item[] }[] = [
 ]
 
 /** Every page in order, so the arrows can run from one row's last page to the next row's first. */
-const STOPS = GROUPS.flatMap((group) =>
-  group.items.flatMap((item) => item.pages.map((page, index) => ({ group, item, page, index }))),
-)
-const firstStop = (item: Item) => STOPS.findIndex((stop) => stop.item === item)
+const stopsOf = (groups: Group[]) =>
+  groups.flatMap((group) => group.items.flatMap((item) => item.pages.map((page, index) => ({ group, item, page, index }))))
 
 /** px of sideways trackpad travel that turns a page, and the quiet that ends a swipe's inertia. */
 const WHEEL_STEP = 40
@@ -125,10 +127,17 @@ function PageCopy({ item, page }: { item: Item; page: Page }) {
 type Props = {
   /** A phone's layout: only what's showing is laid out, so the page is as tall as it. */
   phone?: boolean
+  /** One group alone (Hi's Career or Thoughts tab), without its label, since the tab names it. */
+  only?: Group['key']
+  /** In Hi's copy column (Dec 9 2026): sized off the home's type rather than a panel's height. */
+  inline?: boolean
 }
 
-export default function IntroPager({ phone = false }: Props) {
-  /** The open page in `STOPS`, or -1 on the list. */
+export default function IntroPager({ phone = false, only, inline = false }: Props) {
+  const groups = useMemo(() => (only ? GROUPS.filter((g) => g.key === only) : GROUPS), [only])
+  const stops = useMemo(() => stopsOf(groups), [groups])
+  const firstStop = (item: Item) => stops.findIndex((stop) => stop.item === item)
+  /** The open page in `stops`, or -1 on the list. */
   const [stop, setStop] = useState(-1)
   const root = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLButtonElement>(null)
@@ -139,7 +148,7 @@ export default function IntroPager({ phone = false }: Props) {
   // The controls keep the last page's count while they fade out.
   const [last, setLast] = useState(0)
   if (reading && stop !== last) setLast(stop)
-  const { item, index, group } = STOPS[last]
+  const { item, index, group } = stops[last]
   // A role counts its own pages; the ideas are a page each, so they count together.
   const count = group.numbered ? group.items.length : item.pages.length
   const at = group.numbered ? group.items.indexOf(item) : index
@@ -152,7 +161,7 @@ export default function IntroPager({ phone = false }: Props) {
   }, [reading])
 
   /** Turns from an open page; back past the first one is the list. */
-  const turn = useCallback((by: number) => setStop((s) => (s < 0 ? s : Math.min(STOPS.length - 1, s + by))), [])
+  const turn = useCallback((by: number) => setStop((s) => (s < 0 ? s : Math.min(stops.length - 1, s + by))), [stops])
 
   // A trackpad's sideways swipe turns one page, its inertia swallowed, so the browser's own
   // back / forward swipe doesn't fire. Up-and-down scrolling passes through.
@@ -208,17 +217,18 @@ export default function IntroPager({ phone = false }: Props) {
       ref={root}
       className="intro-pager"
       data-phone={phone || undefined}
+      data-inline={inline || undefined}
       role="group"
-      aria-label="About me"
+      aria-label={only ? groups[0].label : 'About me'}
       onKeyDown={onKeyDown}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
       {(!phone || !reading) && (
-        <div className="intro-layer intro-list" data-side={reading ? 'before' : undefined}>
-          {GROUPS.map((g) => (
+        <div className="intro-layer intro-list" data-side={reading ? 'before' : undefined} inert={reading}>
+          {groups.map((g) => (
             <section key={g.label} className="intro-group">
-              <h3 className="intro-label">{g.label}</h3>
+              {!only && <h3 className="intro-label">{g.label}</h3>}
               {g.items.map((row) => (
                 <button
                   key={row.title}
@@ -242,7 +252,7 @@ export default function IntroPager({ phone = false }: Props) {
       )}
 
       {(!phone || reading) && (
-        <div className="intro-layer intro-reader" data-side={reading ? undefined : 'after'}>
+        <div className="intro-layer intro-reader" data-side={reading ? undefined : 'after'} inert={!reading}>
           <div className="intro-controls">
             <button ref={back} type="button" className="intro-back hit-40" onClick={() => setStop(-1)}>
               <ArrowLeft size={16} />
@@ -254,18 +264,19 @@ export default function IntroPager({ phone = false }: Props) {
             <button type="button" className="intro-arrow hit-40" aria-label="Previous page" aria-disabled={last === 0} onClick={() => last > 0 && turn(-1)}>
               <CaretLeft size={16} weight="bold" />
             </button>
-            <button type="button" className="intro-arrow hit-40" aria-label="Next page" aria-disabled={last === STOPS.length - 1} onClick={() => turn(1)}>
+            <button type="button" className="intro-arrow hit-40" aria-label="Next page" aria-disabled={last === stops.length - 1} onClick={() => turn(1)}>
               <CaretRight size={16} weight="bold" />
             </button>
           </div>
           <div className="intro-pages" aria-live="polite">
-            {STOPS.map((s, i) =>
+            {stops.map((s, i) =>
               phone && i !== last ? null : (
                 <article
                   key={i}
                   className="intro-page"
                   data-side={i === last ? undefined : i < last ? 'before' : 'after'}
                   aria-hidden={i !== last}
+                  inert={i !== last}
                 >
                   <PageCopy item={s.item} page={s.page} />
                 </article>

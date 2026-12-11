@@ -213,10 +213,10 @@ export default function BrandGuidelines() {
       <QuietIntro
         title="Noey brand"
         meta={['Brand identity', '2026']}
-        text="I would describe my style as color puke and kind of art poppy. I really like the connective, fluid look and animation for the UI that feels very natural and organic juxtaposed with pixel art and stuff that is very rigid. I think that’s just a nice play on each other."
+        text="I would describe my style as color puke and kind of art poppy. I really like the connective, fluid look and animation for the UI that feels very natural and organic juxtaposed with pixel art and stuff that is very rigid. I think they play nicely off each other."
       >
         <Note
-          text="That’s what I wanted to do for my personal brand is definitely pixel art forward, very colorful along with some organic vibes to it. It’s also heavily inspired, I think, a little bit by Legos, where I started out with these primary colors of the green, the orange, the yellow, and the blue, which felt very Lego-esque to me."
+          text="That’s what I wanted for my personal brand: definitely pixel art forward and very colorful, with some organic vibes to it. It’s also heavily inspired, I think, a little bit by Legos, where I started out with these primary colors of the green, the orange, the yellow, and the blue, which felt very Lego-esque to me."
           style={{ maxWidth: 820, marginTop: space.lg }}
         />
       </QuietIntro>

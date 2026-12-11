@@ -17,7 +17,7 @@ import Reveal from './Reveal'
  * and how its art fills it. `cover` fills the card and crops, optionally
  * zoomed in on a point (no3y Code's sidebar); `inset` sets the art smaller on
  * a fill of its own backdrop colour, so the background still runs the whole
- * card (D2 Conflux's window, Crisp's logo). Cards drop into whichever column
+ * card (D2 Conflux's window). Cards drop into whichever column
  * is shorter, so the columns stagger. On a screen with a mouse the title and
  * a View pill rise over the art's foot on hover or keyboard focus
  * (`.home-project-*` in `index.css`); touch puts the caption under the art.
@@ -152,7 +152,7 @@ type Tune = {
 
 /**
  * Each card's shape and fill, keyed by its href. The shapes run tall, wide and
- * square in turn down each column; `PLACEMENT` puts no3y Code, Apply, Crisp
+ * square in turn down each column; `PLACEMENT` puts no3y Code, Apply, Noey brand
  * and How to PC on the left.
  */
 const TUNES: Record<string, Tune> = {
@@ -189,7 +189,6 @@ const TUNES: Record<string, Tune> = {
   '/work/invisible/synapse': { ring: ['#b48be0', '#7a4f9e'], shape: '4 / 5', fit: 'cover', focus: '0% 0%' },
   // The Explore list, from the nav rail to the selected (pink) project.
   '/work/invisible/apply': { ring: ['#d3efff', '#9fd4f5', '#cb52b9'], shape: '1 / 1', fit: 'cover', focus: '14% 0%' },
-  '/work/crisp': { ring: ['#ff2d57', '#ff8aa1'], shape: '4 / 5', fit: 'inset', bg: '#ff2d57', width: 110, anchor: 'center' },
   '/work/pixel-art': { ring: ['#c3a918', '#fa3c00'], shape: '3 / 2', fit: 'inset', bg: '#2a2a2e', width: 100, anchor: 'center' },
   // The pattern carries on past any crop; LIME stays centred.
   '/work/nacho-box': { ring: ['#f9f18f', '#9be15d'], shape: '1 / 1', fit: 'cover' },
@@ -253,7 +252,7 @@ type Placed = { card: WorkCard; tune: Tune }
  */
 const PLACEMENT: [string[], string[]] = [
   // The brand page (Nov 12 2026) after Apply: at 3 / 2 it leaves the columns closest to level.
-  ['/work/no3y-code', '/work/invisible/apply', '/work/noey-brand', '/work/crisp', '/work/how-to-pc'],
+  ['/work/no3y-code', '/work/invisible/apply', '/work/noey-brand', '/work/how-to-pc'],
   [
     '/work/invisible/onboarding',
     '/work/stat-builder',
@@ -312,15 +311,13 @@ function featuredTuneFor(card: WorkCard): Tune {
 const FEATURED_CARDS = CARDS.filter((card) => FEATURED_HREFS.has(card.href))
 const FEATURED_COLUMNS = columns(FEATURED_CARDS, FEATURED_PLACEMENT, featuredTuneFor)
 /**
- * Everything else, in `CARDS` order, as small squares, except that the Noey brand
- * card leads and Crisp takes its place (Nov 30 2026): Noey brand, Thinking States,
- * Cinnabar Interface, Cinnabars, Dither Studio, Crisp, Pixel art, Nacho Box, How to PC.
+ * Everything else, in `CARDS` order, as small squares, with the Noey brand card leading
+ * (Nov 30 2026; it took Crisp's place, and Crisp came off the site Dec 9 2026).
  */
 const MORE_CARDS = (() => {
   const cards = CARDS.filter((card) => !FEATURED_HREFS.has(card.href))
-  const crisp = cards.findIndex((card) => card.href === '/work/crisp')
   const brand = cards.findIndex((card) => card.href === '/work/noey-brand')
-  if (crisp >= 0 && brand >= 0) [cards[crisp], cards[brand]] = [cards[brand], cards[crisp]]
+  if (brand > 0) cards.unshift(...cards.splice(brand, 1))
   return cards
 })()
 
@@ -332,19 +329,23 @@ const SQUARE_TUNES: Record<string, Tune> = {
   // Drawn for the square.
   '/work/dither-studio': { shape: '1 / 1', fit: 'cover', ring: ['#a275f5', '#f8e987', '#f976dd'] },
   // The logo and word, a third of the card, on the art's own red.
-  '/work/crisp': { shape: '1 / 1', fit: 'inset', bg: '#ff2d57', width: 160, anchor: 'center' },
   // Chips fit the card's width (`ChipShowcase` zooms to its box).
   '/work/thinking-states': { shape: '1 / 1', fit: 'cover' },
-  // The g alone, centred: it spans x 539 to 961 and y 200 to 800 of the 1500 x 1000
-  // art, so the centre square (250 to 1250) holds it whole.
-  '/work/cinnabar-sans': { shape: '1 / 1', fit: 'cover' },
+  // The g alone, centred, smaller (Dec 10 2026, the user's ask): the whole 3 / 2 art across the
+  // square on its own plum, so the g is 40% of the square's height (60% when it cropped to cover).
+  '/work/cinnabar-sans': { shape: '1 / 1', fit: 'inset', bg: '#771345', width: 100, anchor: 'center' },
   // The phone's top: the island, Today, the week and the trained pills.
   // The app's icon rather than the phone (Nov 30 2026): the paper four-leaf mark on the
   // electric blue (the app's `assets/icon-only.png` and favicon), drawn full bleed with
   // no corner of its own, the mark at 45% of the square. The ring stays blue and paper.
+  // Inset on the icon's own blue at 70% (Dec 10 2026, the user's ask: smaller), so the mark is
+  // about 32% of the square.
   '/work/cinnabars': {
     shape: '1 / 1',
-    fit: 'cover',
+    fit: 'inset',
+    bg: '#2f5bff',
+    width: 70,
+    anchor: 'center',
     art: {
       src: '/work/cinnabars/app-icon-square.svg',
       alt: 'Cinnabars: the app icon, a four-leaf mark in cream on electric blue',
@@ -354,9 +355,13 @@ const SQUARE_TUNES: Record<string, Tune> = {
   // The stickers post alone, whole (Nov 30 2026; the thumbnail's texture over two
   // posts read busy): its own 1080 square export, square-cornered, so only the
   // card's corner rounds it. The ring is its purple and tile colours.
+  // Inset on the post's own purple at 70% (Dec 10 2026, the user's ask: smaller).
   '/work/noey-brand': {
     shape: '1 / 1',
-    fit: 'cover',
+    fit: 'inset',
+    bg: '#a911e1',
+    width: 70,
+    anchor: 'center',
     ring: ['#a911e1', '#ff4f95', '#3cb5fc', '#8dff29'],
     art: {
       src: '/work/brand/post-03-stickers.webp',
@@ -370,6 +375,9 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/nacho-box': { shape: '1 / 1', fit: 'cover' },
   // The title card across the teal.
   '/work/how-to-pc': { shape: '1 / 1', fit: 'inset', bg: '#00a2a2', width: 115, anchor: 'center' },
+  // The logo's gradient with the app's logo small over its middle (the card's `overlay`, Dec 10
+  // 2026, the user's ask; the player's controls, `card-square.webp`, before). Ring in the icon's colors.
+  '/work/clipster': { shape: '1 / 1', fit: 'cover', ring: ['#f5b13d', '#e481f8', '#2a86ff'] },
 }
 
 /**
@@ -387,7 +395,6 @@ const EXPORT_FIT = fitHeight(905 / 500)
 const RECT_TUNES: Record<string, Tune> = {
   '/work/dither-studio': { shape: RECT_SHAPE, fit: 'cover' },
   // The whole 905 / 500 export on its own red.
-  '/work/crisp': { shape: RECT_SHAPE, fit: 'inset', bg: '#ff2d57', width: EXPORT_FIT, anchor: 'center' },
   // Drawn live, laid out to the card's box.
   '/work/thinking-states': { shape: RECT_SHAPE, fit: 'cover' },
   // The 3 / 2 card whole, on its own plum.
@@ -441,6 +448,32 @@ function rectTuneFor(card: WorkCard): Tune {
   const bento = TUNES[card.href]
   const rect = RECT_TUNES[card.href] ?? { shape: RECT_SHAPE, fit: 'cover' }
   return { ...rect, art: rect.art ?? bento?.art, ring: rect.ring ?? bento?.ring }
+}
+
+/**
+ * The scrolling home's smaller projects as 3 / 2 rectangles (Dec 9 2026, the user's ask:
+ * rectangles, bigger on a big screen). Each keeps its square's look: art inset on its own
+ * backdrop keeps the size it had against the card's height, with more backdrop either side;
+ * a square picture (the Cinnabars icon, the stickers post) stands whole at the card's height
+ * on its own color rather than being cropped top and bottom.
+ */
+const GRID_RECT_SHAPE = '3 / 2'
+const GRID_RECT_TUNES: Record<string, Partial<Tune>> = {
+  // Smaller than full height (Dec 10 2026, the user's ask; 67%, the card's height, before).
+  '/work/cinnabars': { fit: 'inset', bg: '#2f5bff', width: 46, anchor: 'center' },
+  '/work/noey-brand': { fit: 'inset', bg: '#a911e1', width: 46, anchor: 'center' },
+  // The g's art at 70% of the card on its plum (Dec 10 2026, the user's ask: smaller; it covered the card).
+  '/work/cinnabar-sans': { fit: 'inset', bg: '#771345', width: 70, anchor: 'center' },
+  // The whole gallery strip across the card: the square's crop cut tiles in half here.
+  '/work/pixel-art': { width: 100 },
+}
+
+function gridRectTuneFor(card: WorkCard): Tune {
+  const square = squareTuneFor(card)
+  const own = GRID_RECT_TUNES[card.href]
+  const sized =
+    square.fit === 'inset' ? { ...square, width: Math.round((square.width / 1.5) * 10) / 10 } : square
+  return { ...sized, ...own, shape: GRID_RECT_SHAPE } as Tune
 }
 
 function squareTuneFor(card: WorkCard): Tune {
@@ -560,10 +593,13 @@ export function SmallProjectGrid({
   columns,
   gap = SQUARE_GAP,
   onHover,
+  rect = false,
 }: {
   columns: number
   gap?: string
   onHover?: (card: WorkCard | null) => void
+  /** 3 / 2 rectangles rather than squares (`gridRectTuneFor`). */
+  rect?: boolean
 }) {
   return (
     <div
@@ -576,7 +612,7 @@ export function SmallProjectGrid({
       {MORE_CARDS.map((c, i) => (
         <Reveal key={c.href} delay={(i % columns) * SQUARE_STAGGER} scale={CARD_GROW_FROM}>
           <div onMouseEnter={() => onHover?.(c)} onFocus={() => onHover?.(c)}>
-            <ProjectCard card={c} tune={squareTuneFor(c)} peek={false} small bare />
+            <ProjectCard card={c} tune={rect ? gridRectTuneFor(c) : squareTuneFor(c)} peek={false} small bare />
           </div>
         </Reveal>
       ))}
@@ -903,7 +939,7 @@ function ProjectCard({
           }}
         >
           {LIVE_ART[card.href] ? (
-            LIVE_ART[card.href](ratio(tune.shape) > 2)
+            LIVE_ART[card.href](ratio(tune.shape) > 1.2)
           ) : (
           <div style={artBox}>
             <img
@@ -933,6 +969,21 @@ function ProjectCard({
               />
             )}
           </div>
+          )}
+
+          {/* The scrolling home's big cards' dark inner edge (`FloatCard`), over the art and under
+              the View label (Dec 10 2026, the user's ask). */}
+          {bare && (
+            <div
+              aria-hidden
+              style={{
+                position: 'absolute',
+                inset: 0,
+                borderRadius: 'inherit',
+                boxShadow: 'inset 0 0 0 2px rgb(0 0 0 / 0.16)',
+                pointerEvents: 'none',
+              }}
+            />
           )}
 
           {/* Bare, a small View label rises in the bottom-right corner on hover or focus, so the

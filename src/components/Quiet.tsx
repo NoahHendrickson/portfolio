@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
+import { Children, isValidElement, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import Appear from './Appear'
 import Header from './Header'
 import { PhoneBleed } from './PhoneCrop'
@@ -62,8 +62,8 @@ type DuoProps = {
   text: string
   /** Set in the first tone, ahead of `text`, which is then all in the second. */
   head?: string
-  /** A phrase to link, in either tone. */
-  link?: { text: string; href: string }
+  /** A phrase to link, in either tone. With `onClick` it is a button instead. */
+  link?: { text: string; href?: string; onClick?: (e: MouseEvent<HTMLButtonElement>) => void }
 }
 
 /** `text`, with the link's phrase as a link where it holds it. */
@@ -71,13 +71,19 @@ function Linked({ text, link }: { text: string; link?: DuoProps['link'] }) {
   const at = link ? text.indexOf(link.text) : -1
   if (!link || at < 0) return text
   // A mailto opens in place.
-  const tab = link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : null
+  const tab = link.href?.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : null
   return (
     <>
       {text.slice(0, at)}
-      <a href={link.href} {...tab} className="quiet-inline-link">
-        {link.text}
-      </a>
+      {link.onClick ? (
+        <button type="button" onClick={link.onClick} className="quiet-inline-link">
+          {link.text}
+        </button>
+      ) : (
+        <a href={link.href} {...tab} className="quiet-inline-link">
+          {link.text}
+        </a>
+      )}
       {text.slice(at + link.text.length)}
     </>
   )

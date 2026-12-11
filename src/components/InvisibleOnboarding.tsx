@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import MeridialLogo from './MeridialLogo'
 import PhoneCrop from './PhoneCrop'
 import PhoneSwipe from './PhoneSwipe'
@@ -40,6 +40,8 @@ const DIR = '/work/invisible/onboarding'
 const media = {
   research: `${DIR}/research.webp`,
   prototypeProfile: `${DIR}/prototype-profile.webp`,
+  /** The profile page before the redesign, from the user's screenshot (962 x 972, cut to the app inside its frame). */
+  profileBefore: `${DIR}/profile-before.webp`,
   prototypeAddress: `${DIR}/prototype-address.webp`,
 } as const
 
@@ -109,7 +111,7 @@ export default function InvisibleOnboarding() {
           <Lead
             max={940}
             head="The problem."
-            text="The business relied on Meridial to onboard users, scale our AI training work and meet the requirements set by our clients. But its conversion rate was severely underperforming. Its many high-friction steps caused significant drop-off, which strained operations as teams tried to staff projects on time and deliver results to clients."
+            text="A large portion of Invisible’s business relied on Meridial to onboard users and get them ready to work on AI training projects for various clients. As we began scaling up our AI training business, we saw large bottlenecks and user drop-off at various points during the onboarding process that were inhibiting our ability to scale and to staff projects for clients adequately. We needed to create a trustworthy, secure, and quick onboarding process for users to meet the needs of our clients’ AI training projects."
           />
           <Funnel />
         </QuietSection>
@@ -124,7 +126,7 @@ export default function InvisibleOnboarding() {
             text={
               // The board's own text (Dec 7 2026): loose under the board, it read as belonging to nothing.
               <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
-                <Note text="I felt strongly that we needed to work with the marketing team, because the marketing site was the front door to our product. We documented and dissected competitor flows inside a shared FigJam board that quickly became the foundation for the entire initiative." style={{ ...big, fontSize: 18 }} />
+                <Note text="I immediately started to collaborate with the marketing team as our marketing site served as one of the main introductions to our product and our company. We documented and dissected competitor flows inside a shared FigJam board that quickly became the foundation for the entire initiative." style={{ ...big, fontSize: 18 }} />
                 <Note text="We wanted to understand what made each experience work well or feel painful. We looked at the exact information they asked for upfront, how they ordered and paced the steps, how long it realistically took to finish, and how strict they were with requirements and form validation." style={{ ...big, fontSize: 18 }} />
               </div>
             }
@@ -153,7 +155,7 @@ export default function InvisibleOnboarding() {
           <FlowMap src={`${DIR}/journey-map.webp`} width={2436} height={718} alt="The onboarding journey as it stood, from discovery to account setup, mapped in FigJam" />
           <CardRow>
             <BoardCard
-              text="As we walked through the journey, we annotated friction points, open questions, and early ideas. Then we layered those risks over our drop-off data, to spend our design energy where it would move the needle most."
+              text="As we walked through the journey, we annotated friction points, open questions, and early ideas. Then we layered those risks over our drop-off data so we could spend our design energy where it would move the needle most."
               picture={{ src: `${DIR}/journey-risks.webp`, alt: 'Sticky notes of high-risk areas, questions and ideas from the journey map', width: 750, height: 342 }}
             />
             <BoardCard
@@ -186,16 +188,18 @@ export default function InvisibleOnboarding() {
             text="People were landing in different places depending on how they came in, then dropped on the homepage with a list of “optional” setup steps. I replaced that with a directive, sequential flow: a standard onboarding wizard that takes everyone through the same steps in the same order."
           />
           <OnboardingFlows />
-        </QuietSection>
-
-        <QuietSection id="steps" title="Zooming in: removing the step that lost the most people">
+          {/* Zooming in follows the board in the same section, a short step under it rather than a section
+              away, so it reads as a closer look at the red assessment just above (Dec 9 2026, the user's ask). */}
+          <div style={{ paddingTop: isMobile ? space.lg : space['4xl'] }}>
           <Lead
             max={940}
             head="Zooming in: removing the step that lost the most people."
-            text="The largest impact didn’t actually require designs. We took the initial assessment ourselves, then met with various teams to learn whether they used the results in a meaningful way. They didn’t, so we removed the step entirely."
+            text="The largest impact didn’t require me to make designs. My design manager and I took the initial assessment that we require every user to take during onboarding. We came away realizing that this test was incredibly rigorous and quite time-consuming. So we asked the question: do we need this? The answer we got from the relevant stakeholders and parties was that they were not using the results or information from that assessment. This is a great example of how product design is so much more than just making something look better. We were able to cut across multiple departments and working silos to figure out we had a low-value step that was drastically hurting our numbers."
           />
+          </div>
           <Step
             step="profile"
+            before
             notes={[
               { head: 'Only what we use.', text: 'I cut profile details back to what our sourcing tools actually read: a resume, skills, and languages. Everything else came out of the flow.' },
               { head: 'Better on a phone.', text: 'Roughly 35% of our users were onboarding on mobile, so I took a close look at our mobile screens and redesigned them.' },
@@ -337,7 +341,7 @@ const CRAFT = [
   },
   {
     head: 'Taxonomy.',
-    text: 'I worked closely with leadership, Eng and PMs to make sure our taxonomy was as simple and familiar as it could be. This was particularly challenging due to some constraints to remain legal and compliant. We worked with independent contractors during the huge boom of AI training projects. To people, this feels like applying to a job (no matter if you were engaging with us or our competitors) but we could not compliantly use those words. So it was a real challenge choosing the correct taxonomy to not confuse or deter people.',
+    text: 'I worked closely with leadership, engineering and PMs to make sure our taxonomy was as simple and familiar as it could be. This was particularly challenging due to some constraints to remain legal and compliant. We worked with independent contractors during the huge boom of AI training projects. To people, this felt like applying for a job (whether they were working with us or our competitors), but we could not compliantly use those words. So it was a real challenge choosing the correct taxonomy to not confuse or deter people.',
   },
 ]
 
@@ -357,7 +361,7 @@ const FINDINGS = [
   },
   {
     title: 'Verification came out of nowhere',
-    body: 'We asked for ID and proof of address without explaining why, and some of the copy set the wrong expectation.',
+    body: "Verification was very tedious and a little ominous. We weren’t setting users up for success before the process started by letting them know the documents they might need and general tips for success. We also didn’t explain why this step was important: it protects their privacy and security, and our clients’.",
   },
 ]
 
@@ -449,7 +453,10 @@ function Showcase() {
 const SHOWCASE_ALT = {
   profile: 'The redesigned Meridial onboarding: the profile details step, with resume upload, skills and languages',
   address: 'The redesigned Meridial onboarding: the address verification step, with tips for the documents to have ready',
+  profileBefore: 'The Meridial profile before the redesign: a long page of optional sections, with a seven-item checklist to become an expert',
 } as const
+
+const BEFORE_ASPECT = '962 / 972'
 
 /**
  * The screenshot windows' lift: a tight contact shadow, a soft ambient one that
@@ -465,7 +472,7 @@ const WINDOW_SHADOW = [
 ].join(', ')
 
 /** A screenshot in a plain window frame — three dots and nothing product-specific. */
-function BrowserWindow({ src, alt }: { src: string; alt: string }) {
+function BrowserWindow({ src, alt, aspect = PROTOTYPE_ASPECT }: { src: string; alt: string; aspect?: string }) {
   return (
     <div
       style={{
@@ -494,7 +501,7 @@ function BrowserWindow({ src, alt }: { src: string; alt: string }) {
       <img
         src={src}
         alt={alt}
-        style={{ display: 'block', width: '100%', aspectRatio: PROTOTYPE_ASPECT }}
+        style={{ display: 'block', width: '100%', aspectRatio: aspect }}
       />
     </div>
   )
@@ -504,13 +511,35 @@ function BrowserWindow({ src, alt }: { src: string; alt: string }) {
  * A redesigned step: its whole window on the gradient, with its text on light cards under it (Dec 7 2026, the user's
  * ask for a simpler layout that shows more of the screens; two inset surfaces with cropped windows before).
  */
-function Step({ step, notes }: { step: 'profile' | 'address'; notes: { head: string; text: string }[] }) {
+function Step({ step, notes, before = false }: { step: 'profile' | 'address'; notes: { head: string; text: string }[]; before?: boolean }) {
   const isMobile = useIsMobile()
+  const [showBefore, setShowBefore] = useState(before)
+  // The switch turns to After on its own 4s after the plate is on screen (Dec 9 2026, the user's ask), shown as the
+  // Before pill filling up; it waits while the plate is off screen, and a press on either side stops it.
+  const [auto, setAuto] = useState(before)
+  const [inView, setInView] = useState(false)
+  const stageRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = stageRef.current
+    if (!auto || !el) return
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.5 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [auto])
+  const pick = (b: boolean) => {
+    setAuto(false)
+    setShowBefore(b)
+  }
   const shot = <BrowserWindow src={step === 'profile' ? media.prototypeProfile : media.prototypeAddress} alt={SHOWCASE_ALT[step]} />
+  const old = <BrowserWindow src={media.profileBefore} alt={SHOWCASE_ALT.profileBefore} aspect={BEFORE_ASPECT} />
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? space.lg : QUIET_TUCK }}>
+      {before && <BeforeAfter before={showBefore} onChange={pick} timer={auto && showBefore ? (inView ? 'running' : 'paused') : null} onTimer={() => pick(false)} />}
+      <div ref={stageRef}>
       <QuietMedia>
-        {isMobile ? (
+        {before ? (
+          <BeforeAfterStage before={showBefore} oldShot={old} newShot={shot} />
+        ) : isMobile ? (
           // Two screens wide like the hero, so the type reads: the blue panel, then the form.
           <PhoneSwipe plate={PLATE} pad={8} label={`The ${step} step, two screens wide: swipe for the form`} fallback={shot}>
             {shot}
@@ -519,12 +548,94 @@ function Step({ step, notes }: { step: 'profile' | 'address'; notes: { head: str
           <div style={{ padding: '56px 11%', background: PLATE }}>{shot}</div>
         )}
       </QuietMedia>
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : `repeat(${notes.length}, minmax(0, 1fr))`, gap: QUIET_TUCK }}>
         {notes.map((note) => (
           <div key={note.head} style={{ background: QUIET_PANEL, borderRadius: QUIET_RADIUS, padding: isMobile ? 20 : 32 }}>
             <Note {...note} style={{ ...quietCardText(isMobile), maxWidth: 860 }} />
           </div>
         ))}
+      </div>
+    </div>
+  )
+}
+
+/** The Before / After switch over a step that has an old version (the profile). */
+function BeforeAfter({
+  before,
+  onChange,
+  timer,
+  onTimer,
+}: {
+  before: boolean
+  onChange: (before: boolean) => void
+  /** The auto-switch's fill in the Before pill: running, paused off screen, or none. */
+  timer: 'running' | 'paused' | null
+  onTimer: () => void
+}) {
+  return (
+    <div role="group" aria-label="Show the profile before or after the redesign" style={{ display: 'flex', gap: 4, alignSelf: 'flex-start', padding: 4, borderRadius: 999, background: QUIET_PANEL }}>
+      {[true, false].map((b) => (
+        <button
+          key={String(b)}
+          type="button"
+          aria-pressed={before === b}
+          onClick={() => onChange(b)}
+          className="hit-40"
+          style={{
+            position: 'relative',
+            border: 0,
+            cursor: 'pointer',
+            height: 32,
+            padding: '0 16px',
+            borderRadius: 999,
+            font: 'inherit',
+            fontSize: 15,
+            background: before === b ? 'var(--color-bg-inverse)' : 'transparent',
+            color: before === b ? 'var(--color-text-inverse)' : QUIET_SOFT,
+            transition: 'background-color 200ms ease, color 200ms ease',
+          }}
+        >
+          {b && timer && (
+            <span
+              aria-hidden
+              className="before-after-timer"
+              onAnimationEnd={onTimer}
+              style={{ animationPlayState: timer }}
+            />
+          )}
+          <span style={{ position: 'relative' }}>{b ? 'Before' : 'After'}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The profile before and after on one plate, cross-fading (Dec 9 2026, the user's ask). Both windows stand at the
+ * same height, centred, so the switch doesn't move the page: the old page is about square, the new step wide.
+ */
+function BeforeAfterStage({ before, oldShot, newShot }: { before: boolean; oldShot: ReactNode; newShot: ReactNode }) {
+  const isMobile = useIsMobile()
+  const layer = (shown: boolean): CSSProperties => ({
+    gridArea: '1 / 1',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    opacity: shown ? 1 : 0,
+    transition: 'opacity 320ms ease',
+    pointerEvents: shown ? 'auto' : 'none',
+  })
+  // The new window's height at 78% of the plate's width sets both; the old one takes that height at its own ratio.
+  const newWidth = isMobile ? 'calc(100% - 16px)' : '78%'
+  return (
+    <div style={{ display: 'grid', padding: isMobile ? '8px 0' : '56px 0', background: PLATE }}>
+      <div style={layer(!before)} aria-hidden={before}>
+        <div style={{ width: newWidth }}>{newShot}</div>
+      </div>
+      <div style={layer(before)} aria-hidden={!before}>
+        {/* The same picture height as the new window (1089 / 1620 of its width), at the old page's 962 / 972. */}
+        <div style={{ width: `calc((${newWidth}) * ${(1089 / 1620) * (962 / 972)})` }}>{oldShot}</div>
       </div>
     </div>
   )
@@ -552,9 +663,10 @@ const FUNNEL = [
   { step: 'Assessment', share: 18 },
   { step: 'ID and address verification', share: 11 },
   { step: 'Bank and payment details', share: 8 },
+  { step: 'Ready for work', share: 4 },
 ]
 
-/** Each bar is the people still in the flow after that step, straight on a light card. Seven don't fit across a phone, so there they run down it. */
+/** Each bar is the people still in the flow after that step, straight on a light card. Eight don't fit across a phone, so there they run down it. */
 function Funnel() {
   const isMobile = useIsMobile()
   const track: CSSProperties = { display: 'flex', alignItems: 'flex-end', borderRadius: isMobile ? 8 : QUIET_INNER_RADIUS, background: `color-mix(in srgb, ${MERIDIAL.accent} 14%, transparent)`, overflow: 'hidden' }

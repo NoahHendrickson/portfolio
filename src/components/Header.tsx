@@ -102,7 +102,7 @@ function BackLink({ quiet }: { quiet: boolean }) {
   return (
     <AppLink
       href="/work"
-      className={quiet ? 'quiet-back hit-40' : 'back-pill hit-40'}
+      className={quiet ? 'quiet-pill hit-40' : 'back-pill hit-40'}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -110,7 +110,9 @@ function BackLink({ quiet }: { quiet: boolean }) {
         height: control.sm,
         boxSizing: 'border-box',
         // 12 a side rather than the `sm` button's 16 — matched by Contact (Nov 4 2026).
-        padding: quiet ? 0 : `0 ${space.md}`,
+        // Quiet: plain text at rest with its label on the column's edge, a pill on hover (Dec 9 2026).
+        padding: `0 ${space.md}`,
+        marginLeft: quiet ? `calc(-1 * ${space.md})` : undefined,
         borderRadius: radius.full,
         color: VARIANTS.ghost.default.color,
         fontSize: type['label-m'].fontSize,

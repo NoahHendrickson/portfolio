@@ -17,11 +17,11 @@ import { useIsMobile } from '../hooks/useIsMobile'
 import { useInView } from '../hooks/useInView'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useTexturePaused } from '../hooks/useTexturePaused'
-import { CalmButton, ContactLabels } from './ContactButtons'
+import { CalmButton, ContactPills } from './ContactButtons'
 import FlipText from './FlipText'
 import { PICTURE, withoutPicture } from '../flipPicture'
 import { HeroParagraphs, NameTag } from './Hero'
-import IntroPager from './IntroPager'
+import { CareerPanel, ThoughtsPanel } from './HiPanels'
 import LeafMark from './LeafMark'
 import ThemeToggle from './ThemeToggle'
 import { TextureCanvas } from './PixelTexture'
@@ -58,16 +58,17 @@ const LEFT_PAD = 'var(--sh-left-pad)'
 const COPY_W = 'var(--sh-copy-w)'
 /** Hi's copy, wider (Dec 6 2026, the user's ask): it runs past the column, over Hi's own empty side. */
 const HI_W = 'var(--sh-hi-w)'
+/** Room the held column keeps left of the window for Hi's tabs (`HiTabs`). */
+const TABS_ROOM = '240px'
 
 /**
  * How much of Hi's copy the scrolling home shows (Dec 4 2026): `short` is one
- * sentence of it; `some` (the default since the user wanted more of it back)
- * is the first paragraph, on how I work, and the third, on gaming and the tool
- * I built, with their project popovers; `full` is all three, as the tabbed home
- * has them. The contact labels sit under each (Dec 6 2026), in place of a Contact
- * menu at the top.
+ * sentence of it; `some` is the first paragraph and the third, on gaming and the
+ * tool I built; `full` (the default since Dec 10 2026, when the user rewrote the
+ * first two) is all three, as the tabbed home has them, the gaming one last. The
+ * contact labels sit under each (Dec 6 2026), in place of a Contact menu at the top.
  */
-const HI_COPY = 'some' as 'short' | 'some' | 'full'
+const HI_COPY = 'full' as 'short' | 'some' | 'full'
 
 const HEADLINE: CSSProperties = {
   margin: 0,
@@ -135,27 +136,8 @@ const SECTIONS: Section[] = [
     thumb: { src: '/profile.webp', position: '50% 30%' },
     headline: `Hi, I’m ${PICTURE}Noah`,
     lines: ['Product Designer &', 'Design Engineer x Builder x Diva'],
-    body: (
-      <>
-        {HI_COPY === 'short' ? (
-          <p style={BODY}>
-            I have multiple years of experience using data, UX research, and empathy to solve business
-            problems with product design.
-          </p>
-        ) : (
-          <HeroParagraphs
-            maxWidth={HI_W}
-            include={HI_COPY === 'some' ? [0, 2] : undefined}
-            fontSize="var(--sh-body)"
-            color={color.text.secondary}
-          />
-        )}
-        <ContactLabels fontSize="var(--sh-body)" />
-        <Actions>
-          <CalmButton />
-        </Actions>
-      </>
-    ),
+    // Drawn by `HiCopy`, under the tab `HiTabs` picks.
+    body: null,
     media: null,
     phoneMedia: null,
   },
@@ -173,8 +155,8 @@ const SECTIONS: Section[] = [
             every project's copy. Keep the two in step. */}
         <p style={BODY}>
           As I moved into using LLMs and agentic coding tools more and more for design work, I
-          wanted to design my own. I forked an open source project that I liked functionally, but
-          wanted to make huge improvements to UX and UI-wise.
+          wanted to design my own. I forked an open-source project that I liked functionally, but
+          wanted to make huge improvements to its UX and UI.
         </p>
         <Tags items={['Design systems', 'Dev tooling', 'Design tooling']} />
         <Actions>
@@ -209,7 +191,7 @@ const SECTIONS: Section[] = [
       </>
     ),
     media: (
-      <StudyMedia folder="/work/invisible/onboarding" size={[1620, 1040]} ground="#aa6aa4" alt={ONBOARDING_CARD.art.alt} />
+      <StudyMedia folder="/work/invisible/onboarding" size={[1620, 1040]} ground="#aa6aa4" shade="#3a1236" alt={ONBOARDING_CARD.art.alt} />
     ),
     href: ONBOARDING_CARD.href,
   },
@@ -257,7 +239,7 @@ const SECTIONS: Section[] = [
       </>
     ),
     media: (
-      <StudyMedia folder="/work/invisible/apply" size={[2446, 1570]} ground="#d3efff" alt={APPLY_CARD.art.alt} />
+      <StudyMedia folder="/work/invisible/apply" size={[2446, 1570]} ground="#d3efff" shade="#0d3a5c" alt={APPLY_CARD.art.alt} />
     ),
     href: APPLY_CARD.href,
   },
@@ -287,6 +269,7 @@ const SECTIONS: Section[] = [
         size={[2288, 1400]}
         // The card export's own plate, sampled off it.
         ground="linear-gradient(to top right, #3f3148, #483356 35%, #57396b)"
+        shade="#120818"
         alt={SYNAPSE_CARD.art.alt}
         bar
       />
@@ -311,16 +294,6 @@ const SECTIONS: Section[] = [
     ),
     media: null,
     grid: true,
-  },
-  {
-    id: 'about',
-    label: 'About me',
-    thumb: { src: '/profile.webp', position: '50% 30%' },
-    headline: 'About me',
-    lines: ['Where I’ve been', 'How I design'],
-    body: <ContactLabels fontSize="var(--sh-body)" />,
-    media: <AboutMedia />,
-    phoneMedia: <IntroPager phone />,
   },
 ]
 
@@ -436,7 +409,8 @@ const FLOAT_MAX_H = 'var(--sh-float-max-h)'
  */
 const PanelLink = createContext<{ href: string; label: string } | null>(null)
 
-function FloatCard({ ratio, ground, children }: { ratio: number; ground: string; children: ReactNode }) {
+/** `shade` is a deep tone of the ground, which the window's drop is drawn in (`.mock-window`). */
+function FloatCard({ ratio, ground, shade, children }: { ratio: number; ground: string; shade: string; children: ReactNode }) {
   const link = useContext(PanelLink)
   const style: CSSProperties = {
     display: 'block',
@@ -448,6 +422,7 @@ function FloatCard({ ratio, ground, children }: { ratio: number; ground: string;
     // Flat on the page, no drop, and squarer than the cards elsewhere (Dec 4 2026).
     borderRadius: radius.lg,
     background: ground,
+    ['--mock-shade' as string]: shade,
   }
   const inside = (
     <>
@@ -515,10 +490,144 @@ function IntroTexture({ still }: { still: boolean }) {
 }
 
 /** The last section's right side: Where I've been and How I design, as a list that pages. */
-function AboutMedia() {
+/*
+  Hi's tabs (Dec 9 2026, the user's idea, in place of the About me section at the
+  foot): a short column of labels left of the headline, About me, Career and
+  Thoughts, each swapping the copy under it. About me is Hi's own copy; Career is
+  the work history and Thoughts How I design (`data/experience.ts`, the tabbed
+  home's), as the pager's rows that open their pages. On a phone the labels run
+  in a row over the headline.
+*/
+type HiTab = 'about' | 'career' | 'thoughts'
+const HI_TABS: { id: HiTab; label: string }[] = [
+  { id: 'about', label: 'About me' },
+  { id: 'career', label: 'Career' },
+  { id: 'thoughts', label: 'Thoughts' },
+]
+
+/**
+ * The stimmy button then the contact pills, the one place that button sits (Dec 9 2026, the
+ * user's ask: never under the tabs). About me ends on it, and Career and Thoughts, which fade
+ * About me's copy out, carry it at their foot. Since Dec 10 2026 the stimmy button leads (it
+ * followed the labels before) and the pills sit at its height, all on one line (the user's ask:
+ * no wrapping), running past the copy's column where it's narrower than the row.
+ */
+function ContactRow() {
   return (
-    <div className="scroll-home-lift" style={{ ...CENTRE, padding: `0 ${FLOAT_INSET}` }}>
-      <IntroPager />
+    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', whiteSpace: 'nowrap' }}>
+      <CalmButton style={{ height: 'var(--control-sm)', paddingLeft: '7px', flexShrink: 0 }} />
+      <ContactPills />
+    </div>
+  )
+}
+
+function HiTabs({ tab, onPick, row = false }: { tab: HiTab; onPick: (tab: HiTab) => void; row?: boolean }) {
+  return (
+    <div className="hi-tabs" data-row={row || undefined} data-texture-avoid="buttons">
+      <nav aria-label="About me" className="hi-tabs-nav">
+        {HI_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className="hi-tab hit-40"
+            aria-pressed={t.id === tab}
+            onClick={() => onPick(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  )
+}
+
+/** Hi's own copy, the About me tab. */
+function AboutCopy() {
+  return (
+    <>
+      {HI_COPY === 'short' ? (
+        <p style={BODY}>
+          I have multiple years of experience using data, UX research, and empathy to solve business
+          problems with product design.
+        </p>
+      ) : (
+        <HeroParagraphs
+          maxWidth={HI_W}
+          include={HI_COPY === 'some' ? [0, 2] : undefined}
+          fontSize="var(--sh-body)"
+          color={color.text.secondary}
+        />
+      )}
+      <ContactRow />
+    </>
+  )
+}
+
+/**
+ * The copy under Hi's headline. On a desktop that's About me's alone: Career and
+ * Thoughts take the headline's place instead (`HiWide`). A phone stacks the picked
+ * tab's copy under the headline.
+ */
+function HiCopy({ tab, phone = false }: { tab: HiTab; phone?: boolean }) {
+  if (!phone) return <AboutCopy />
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      {tab === 'about' ? <AboutCopy /> : tab === 'career' ? <CareerPanel phone /> : <ThoughtsPanel phone />}
+    </div>
+  )
+}
+
+/**
+ * Career and Thoughts on a desktop (Dec 9 2026): laid over the spot Hi's headline,
+ * lines and copy hold (which fade out under them), from the headline's top, wider
+ * than Hi's copy, so all of it fits the window with no scrolling. Both stay mounted.
+ */
+/** The least room a Career or Thoughts panel keeps off the window's top and bottom edges (the mark's top). */
+const WIDE_EDGE = 40
+
+function HiWide({ tab }: { tab: HiTab }) {
+  const refs = useRef<Partial<Record<HiTab, HTMLDivElement | null>>>({})
+  // A panel takes the window's whole height (Dec 9 2026, the user's ask; it ran from the
+  // headline's top until then): centred top to bottom, never closer than `WIDE_EDGE` to the
+  // top. It fades out as the page scrolls (`.hi-wide-layer`, faded by `useIntroSlide`), so
+  // the window is the room.
+  useLayoutEffect(() => {
+    const el = tab === 'about' ? null : refs.current[tab]
+    if (!el) return
+    const place = () => {
+      const from = el.parentElement?.getBoundingClientRect().top ?? 0
+      const want = Math.max(WIDE_EDGE, (window.innerHeight - el.offsetHeight) / 2)
+      el.style.top = `${Math.round(want - from)}px`
+    }
+    place()
+    // A role switch on Career changes its height.
+    const ro = new ResizeObserver(place)
+    ro.observe(el)
+    window.addEventListener('resize', place)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', place)
+    }
+  }, [tab])
+  return (
+    // Faded out as the column slides, so a picked panel never runs into the first project's card.
+    <div className="hi-wide-layer" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+      {(['career', 'thoughts'] as const).map((id) => (
+        <div
+          key={id}
+          ref={(el) => {
+            refs.current[id] = el
+          }}
+          className="hi-wide"
+          data-shown={tab === id || undefined}
+          aria-hidden={tab !== id}
+          inert={tab !== id}
+          data-texture-avoid={tab === id ? 'text' : undefined}
+        >
+          {id === 'career' ? <CareerPanel /> : <ThoughtsPanel />}
+          <ContactRow />
+        </div>
+      ))}
     </div>
   )
 }
@@ -548,6 +657,7 @@ function MockWindow({ background, children }: { background?: string; children: R
   return (
     <div style={CENTRE}>
       <div
+        className="mock-window"
         style={{
           position: 'relative',
           width: WINDOW_SHARE,
@@ -556,8 +666,6 @@ function MockWindow({ background, children }: { background?: string; children: R
           overflow: 'hidden',
           borderRadius: `${(corner / w) * 100}% / ${(corner / h) * 100}%`,
           background,
-          // A macOS window's dark outer hairline, then its drop.
-          boxShadow: '0 0 0 1px rgb(0 0 0 / 0.3), var(--sh-window-drop)',
         }}
       >
         {children}
@@ -637,7 +745,7 @@ const WINDOW_SIZES = '(max-width: 900px) 70vw, 42vw'
 function No3yMedia() {
   const win = NO3Y_WINDOW
   return (
-    <FloatCard ratio={CARD_RATIO} ground="#1fb3cf">
+    <FloatCard ratio={CARD_RATIO} ground="#1fb3cf" shade="#04303d">
       <img
         src="/work/no3y-code/home-fluted.webp"
         srcSet="/work/no3y-code/home-fluted-1200.webp 1200w, /work/no3y-code/home-fluted.webp 2000w"
@@ -684,7 +792,7 @@ function No3yMedia() {
  */
 function D2Media() {
   return (
-    <FloatCard ratio={CARD_RATIO} ground="radial-gradient(120% 100% at 25% 15%, #ffe68c, #fed65a 55%, #f0bb36)">
+    <FloatCard ratio={CARD_RATIO} ground="radial-gradient(120% 100% at 25% 15%, #ffe68c, #fed65a 55%, #f0bb36)" shade="#6b4000">
       <MockWindow background="#20242b">
         <WindowBar height={36} of={1600} label="d2conflux.com" />
         <img
@@ -710,10 +818,10 @@ function D2Media() {
  * their browser bar in the picture; Synapse's task window (Figma `293:18293`
  * at 4x) is shorter than the box, and `bar` makes up the difference.
  */
-function StudyMedia({ folder, size, ground, alt, bar }: { folder: string; size: [number, number]; ground: string; alt: string; bar?: boolean }) {
+function StudyMedia({ folder, size, ground, shade, alt, bar }: { folder: string; size: [number, number]; ground: string; shade: string; alt: string; bar?: boolean }) {
   const [w, h] = size
   return (
-    <FloatCard ratio={CARD_RATIO} ground={ground}>
+    <FloatCard ratio={CARD_RATIO} ground={ground} shade={shade}>
       <MockWindow background={bar ? '#202327' : '#fff'}>
         {bar && <WindowBar height={w * (NO3Y_WINDOW.h / NO3Y_WINDOW.w) - h} of={w} />}
         <img
@@ -879,6 +987,15 @@ function useIntroSlide(still: boolean) {
       if (slide === written) return
       written = slide
       el.style.setProperty('--slide', slide)
+      // Hi's tabs only show while the copy is in the middle (`.hi-tabs`).
+      el.toggleAttribute('data-slid', Number(slide) > 0.02)
+      // A picked Career or Thoughts panel fades out over the first part of the slide.
+      const layer = el.querySelector<HTMLElement>('.hi-wide-layer')
+      if (layer) {
+        const fade = Math.max(0, 1 - Number(slide) * 2.5)
+        layer.style.opacity = String(fade)
+        layer.inert = fade === 0
+      }
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(read)
@@ -920,7 +1037,6 @@ const SCROLLBAR_COLORS: Record<string, [string, string, string]> = {
   'meridial-apply': ['#7cc8f6', '#b9e3fd', '#cb52b9'],
   synapse: ['#c03fb4', '#9a5bc0', '#7a4f9e'],
   more: ['#f95b1c', '#fc82af', '#a174f3'],
-  about: ['#26b846', '#fcb01a', '#44aaf8'],
 }
 
 /** Colors the window's scrollbar for the active section while the desktop home is up. */
@@ -945,9 +1061,12 @@ const HEADLINES = [...SECTIONS.map((s) => withoutPicture(s.headline)), ...SMALL_
 const FIRST_LINES = [...SECTIONS.map((s) => s.lines[0]), ...SMALL_CARDS.map((c) => c.subtitle)]
 const SECOND_LINES = [...SECTIONS.map((s) => s.lines[1]), ...SMALL_CARDS.map((c) => (c.tags ?? []).join(' · '))]
 
-/** The smaller projects' grid: its inset from the section's sides, and its widest. */
+/**
+ * The smaller projects' grid: its inset from the section's sides, and its widest, which
+ * grows past a laptop's 760 on a bigger screen (Dec 9 2026, the user's ask) up to 1400.
+ */
 const GRID_INSET = 'clamp(32px, 8%, 120px)'
-const GRID_MAX = 760
+const GRID_MAX = 'clamp(760px, 56vw, 1400px)'
 
 /** The home page: the phone's or the desktop's. */
 export default function ScrollHome() {
@@ -964,6 +1083,12 @@ function DesktopHome() {
   // In the smaller projects' grid, the card under the pointer (or focus) takes the
   // headline and lines over: its name, what it is, and its tags.
   const [hovered, setHovered] = useState<WorkCard | null>(null)
+  const [hiTab, setHiTab] = useState<HiTab>('about')
+  // Career and Thoughts take Hi's headline's place for as long as Hi is up, a scroll
+  // included: they fade as the column slides (`useIntroSlide`), and the tab is kept, so
+  // back at the top the picked one is still there (Dec 9 2026, the user's ask; a scroll
+  // turned the tab back to About me until then).
+  const wide = active === 0 && hiTab !== 'about'
   const shown = section.grid && hovered ? hovered : null
   const headline = shown ? shown.title : section.headline
   const lines: [string, string] = shown ? [shown.subtitle, (shown.tags ?? []).join(' · ')] : section.lines
@@ -997,23 +1122,26 @@ function DesktopHome() {
       <aside
         ref={held}
         className="scroll-home-held"
+        data-wide={wide || undefined}
         style={{
           position: 'fixed',
           // Under the mark.
           top: '64px',
           bottom: 0,
-          left: 0,
+          // Reaching `TABS_ROOM` past the window's left edge, so Hi's tabs, hanging off the
+          // copy's left, are still inside it when a short window makes it scroll (and clip).
+          left: `-${TABS_ROOM}`,
           // As wide as Hi's copy, over the sections' left edge; only what's in it takes the pointer.
-          width: `calc(${LEFT_PAD} + max(${HI_W}, ${COPY_W}))`,
+          width: `calc(${TABS_ROOM} + ${LEFT_PAD} + max(${HI_W}, ${COPY_W}))`,
           pointerEvents: 'none',
           zIndex: 1,
           boxSizing: 'border-box',
-          padding: `0 0 40px ${LEFT_PAD}`,
+          padding: `0 0 40px calc(${TABS_ROOM} + ${LEFT_PAD})`,
           display: 'flex',
           flexDirection: 'column',
           // A window too short for Hi's copy scrolls the column rather than clipping it. Only
           // then: the copy's closed popovers overhang it, so it would always scroll a little.
-          overflowY: short ? 'auto' : undefined,
+          overflowY: short && !wide ? 'auto' : undefined,
           scrollbarWidth: 'none',
         }}
       >
@@ -1027,14 +1155,18 @@ function DesktopHome() {
             paddingBlock: '24px',
           }}
         >
-          <div style={{ width: COPY_W, pointerEvents: 'auto' }}>
+          {/* Hi's tabs hang off this block's left, and Career and Thoughts lie over it from its top. */}
+          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <HiTabs tab={hiTab} onPick={setHiTab} />
+          <HiWide tab={wide ? hiTab : 'about'} />
+          <div className="hi-fade" inert={wide} style={{ position: 'relative', width: COPY_W, pointerEvents: 'auto' }}>
             <Reserve texts={HEADLINES} style={HEADLINE}>
               <div data-texture-avoid="text">
                 <FlipText as="h1" text={headline} picture={PHOTO} link={NAME} style={HEADLINE} />
               </div>
             </Reserve>
           </div>
-          <div style={{ width: COPY_W, display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}>
+          <div className="hi-fade" inert={wide} style={{ width: COPY_W, display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}>
             <Reserve texts={FIRST_LINES} style={LINE}>
               <div data-texture-avoid="text">
                 <FlipText as="p" text={lines[0]} style={{ ...LINE, color: color.text.primary }} />
@@ -1049,7 +1181,7 @@ function DesktopHome() {
 
           {/* Every section's copy in one cell, so the column holds the tallest's height and
               nothing under the headline moves as they swap. */}
-          <div style={{ display: 'grid', marginTop: '8px' }}>
+          <div className="hi-fade" inert={wide} style={{ display: 'grid', marginTop: '8px' }}>
             {SECTIONS.map((s, i) => (
               <div
                 key={s.id}
@@ -1066,9 +1198,10 @@ function DesktopHome() {
                   pointerEvents: 'auto',
                 }}
               >
-                {s.body}
+                {i === 0 ? <HiCopy tab={hiTab} /> : s.body}
               </div>
             ))}
+          </div>
           </div>
         </div>
 
@@ -1093,7 +1226,7 @@ function DesktopHome() {
                 }}
               >
                 <div style={{ width: '100%', maxWidth: GRID_MAX }}>
-                  <SmallProjectGrid columns={3} onHover={setHovered} />
+                  <SmallProjectGrid columns={3} onHover={setHovered} rect />
                 </div>
               </div>
             ) : (
@@ -1157,7 +1290,8 @@ const PHONE_PANEL = {
   '--sh-float-max-h': '100cqh',
 } as CSSProperties
 
-function PhoneSection({ section, first }: { section: Section; first: boolean }) {
+/** `top` sits over the headline (Hi's tabs), and `body` stands in for the section's own (Hi's copy). */
+function PhoneSection({ section, first, top, body }: { section: Section; first: boolean; top?: ReactNode; body?: ReactNode }) {
   const [ref, inView] = useInView<HTMLElement>()
   const shown = first || inView
   // A project's mockup comes right under its title and lines, ahead of the rest (Dec 6 2026, the
@@ -1166,6 +1300,7 @@ function PhoneSection({ section, first }: { section: Section; first: boolean }) 
   return (
     <section ref={ref} id={section.id} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '0 20px' }}>
+        {top}
         <Reserve texts={[withoutPicture(section.headline)]} style={{ ...HEADLINE, fontSize: '24px' }}>
           <FlipText
             as={first ? 'h1' : 'h2'}
@@ -1180,7 +1315,7 @@ function PhoneSection({ section, first }: { section: Section; first: boolean }) 
           <p style={{ ...LINE, color: color.text.muted }}>{section.lines[1]}</p>
         </div>
         {mockup && <Panel section={section} style={PHONE_PANEL} />}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>{section.body}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>{body ?? section.body}</div>
       </div>
       {section.grid ? (
         <div style={{ padding: '0 20px' }}>
@@ -1194,6 +1329,7 @@ function PhoneSection({ section, first }: { section: Section; first: boolean }) 
 }
 
 function PhoneHome() {
+  const [hiTab, setHiTab] = useState<HiTab>('about')
   return (
     <div style={{ background: color.bg.primary, minHeight: '100vh', paddingTop: '24px', paddingBottom: '64px' }}>
       <header
@@ -1210,7 +1346,13 @@ function PhoneHome() {
       </header>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '72px' }}>
         {SECTIONS.map((section, i) => (
-          <PhoneSection key={section.id} section={section} first={i === 0} />
+          <PhoneSection
+            key={section.id}
+            section={section}
+            first={i === 0}
+            top={i === 0 ? <HiTabs tab={hiTab} onPick={setHiTab} row /> : undefined}
+            body={i === 0 ? <HiCopy tab={hiTab} phone /> : undefined}
+          />
         ))}
       </div>
     </div>

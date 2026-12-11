@@ -30,6 +30,7 @@ import {
   InvisibleOnboarding,
   InvisibleSynapse,
   ProjectRoute,
+  QuickCut,
   ThinkingStates,
   prefetchRoute,
 } from './routeLoaders'
@@ -440,6 +441,15 @@ export default function App() {
     return (
       <Suspense fallback={ROUTE_FALLBACK}>
         <DitherStudio />
+      </Suspense>
+    )
+  }
+
+  // The Windows clip player and editor, led by its UI; no `projects` entry.
+  if (route === '/work/clipster') {
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <QuickCut />
       </Suspense>
     )
   }

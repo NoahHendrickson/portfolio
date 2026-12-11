@@ -64,7 +64,7 @@ export default function ContactMenu({ quiet = false }: { quiet?: boolean }) {
             onClick={toggle}
             aria-haspopup="menu"
             aria-expanded={isOpen}
-            className="hit-40"
+            className={quiet ? 'quiet-pill hit-40' : 'hit-40'}
             // 12 a side rather than 16, to match the Back pill (Nov 4 2026).
             style={{ paddingInline: space.md, position: 'relative', zIndex: 10, ...(quiet ? { color: 'var(--color-text-primary)' } : null), ...held, ...(quiet ? QUIET : null) }}
           >
