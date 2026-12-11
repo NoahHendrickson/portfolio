@@ -565,8 +565,7 @@ function AboutCopy() {
 
 /**
  * The copy under Hi's headline. On a desktop that's About me's alone: Career and
- * Thoughts take the headline's place instead (`HiWide`). A phone stacks the picked
- * tab's copy under the headline.
+ * Thoughts take the headline's place instead (`HiWide`). On phones, only About me shows the headline.
  */
 function HiCopy({ tab, phone = false }: { tab: HiTab; phone?: boolean }) {
   if (!phone) return <AboutCopy />
@@ -1305,7 +1304,13 @@ const PHONE_PANEL = {
 } as CSSProperties
 
 /** `top` sits over the headline (Hi's tabs), and `body` stands in for the section's own (Hi's copy). */
-function PhoneSection({ section, first, top, body }: { section: Section; first: boolean; top?: ReactNode; body?: ReactNode }) {
+function PhoneSection({ section, first, showHeading, top, body }: {
+  section: Section
+  first: boolean
+  showHeading: boolean
+  top?: ReactNode
+  body?: ReactNode
+}) {
   const [ref, inView] = useInView<HTMLElement>()
   const shown = first || inView
   // A project's mockup comes right under its title and lines, ahead of the rest (Dec 6 2026, the
@@ -1315,19 +1320,23 @@ function PhoneSection({ section, first, top, body }: { section: Section; first: 
     <section ref={ref} id={section.id} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '0 20px' }}>
         {top}
-        <Reserve texts={[withoutPicture(section.headline)]} style={{ ...HEADLINE, fontSize: '24px' }}>
-          <FlipText
-            as={first ? 'h1' : 'h2'}
-            text={shown ? section.headline : ''}
-            picture={PHOTO}
-            link={NAME}
-            style={{ ...HEADLINE, fontSize: '24px' }}
-          />
-        </Reserve>
-        <div>
-          <p style={{ ...LINE, color: color.text.primary }}>{section.lines[0]}</p>
-          <p style={{ ...LINE, color: color.text.muted }}>{section.lines[1]}</p>
-        </div>
+        {showHeading && (
+          <>
+            <Reserve texts={[withoutPicture(section.headline)]} style={{ ...HEADLINE, fontSize: '24px' }}>
+              <FlipText
+                as={first ? 'h1' : 'h2'}
+                text={shown ? section.headline : ''}
+                picture={PHOTO}
+                link={NAME}
+                style={{ ...HEADLINE, fontSize: '24px' }}
+              />
+            </Reserve>
+            <div>
+              <p style={{ ...LINE, color: color.text.primary }}>{section.lines[0]}</p>
+              <p style={{ ...LINE, color: color.text.muted }}>{section.lines[1]}</p>
+            </div>
+          </>
+        )}
         {mockup && <Panel section={section} style={PHONE_PANEL} />}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>{body ?? section.body}</div>
       </div>
@@ -1364,6 +1373,7 @@ function PhoneHome() {
             key={section.id}
             section={section}
             first={i === 0}
+            showHeading={i !== 0 || hiTab === 'about'}
             top={i === 0 ? <HiTabs tab={hiTab} onPick={setHiTab} row /> : undefined}
             body={i === 0 ? <HiCopy tab={hiTab} phone /> : undefined}
           />
