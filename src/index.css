@@ -230,8 +230,10 @@ html, body {
 
 /* Matches MOBILE_QUERY in src/hooks/useIsMobile.ts. */
 @media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
-  html, body {
-    overflow-y: auto;
+  /* Keep the viewport as the only page scroller. Even a couple of pixels of
+     overflow on body can consume an entire swipe before the page moves. */
+  body {
+    overflow: clip visible;
   }
 
   :root {
