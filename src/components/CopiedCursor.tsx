@@ -21,17 +21,27 @@ export function useCopiedCursor(label = 'Email copied') {
   const [leaving, setLeaving] = useState(false)
   const pill = useRef<HTMLDivElement>(null)
 
-  function show(e: MouseEvent<HTMLElement>) {
+  /**
+   * Copies `text` and shows the pill once the copy has gone through. Resolves false when the
+   * browser refused it (no clipboard on plain http, or permission denied), so the caller can
+   * fall back, and the pill never says something was copied when it wasn't.
+   */
+  async function copy(e: MouseEvent<HTMLElement>, text: string): Promise<boolean> {
+    // Read off the event now: `currentTarget` is gone once the write resolves.
     // `detail` is 0 for a click that came from the keyboard.
     const pointer = e.detail > 0
     const box = e.currentTarget.getBoundingClientRect()
+    const x = pointer ? e.clientX : box.left
+    const y = pointer ? e.clientY : box.bottom + 8
+    try {
+      if (!navigator.clipboard) return false
+      await navigator.clipboard.writeText(text)
+    } catch {
+      return false
+    }
     setLeaving(false)
-    setShown((prev) => ({
-      x: pointer ? e.clientX : box.left,
-      y: pointer ? e.clientY : box.bottom + 8,
-      key: (prev?.key ?? 0) + 1,
-      pointer,
-    }))
+    setShown((prev) => ({ x, y, key: (prev?.key ?? 0) + 1, pointer }))
+    return true
   }
 
   // Follows the pointer and hides the real cursor while it shows.
@@ -78,5 +88,5 @@ export function useCopiedCursor(label = 'Email copied') {
       )
     : null
 
-  return { show, node, copied: shown !== null }
+  return { copy, node, copied: shown !== null }
 }

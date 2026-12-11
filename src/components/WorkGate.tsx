@@ -72,8 +72,10 @@ export default function WorkGate({ onUnlock }: { onUnlock: () => void }) {
           link={{
             text: 'Email me',
             onClick: (e) => {
-              navigator.clipboard?.writeText(EMAIL)
-              copied.show(e)
+              // Where the clipboard is refused, open an email instead.
+              void copied.copy(e, EMAIL).then((ok) => {
+                if (!ok) window.location.href = `mailto:${EMAIL}`
+              })
             },
           }}
           style={{ maxWidth: isMobile ? 350 : 440, padding: `${space.xl} 0 ${space['2xl']}`, textWrap: 'balance' }}

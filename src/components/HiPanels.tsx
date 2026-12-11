@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { designNotes, entries, type Entry } from '../data/experience'
 
 /*
@@ -22,15 +22,37 @@ const ROLES = entries.map((entry) => ({ entry, ...roleOf(entry) }))
 
 export function CareerPanel({ phone = false }: { phone?: boolean }) {
   const [picked, setPicked] = useState(0)
+  const id = useId()
+  const tabs = useRef<(HTMLButtonElement | null)[]>([])
+  // Arrows, Home and End walk the roles, as a tab list should; only the picked one is in the Tab order.
+  function onKeyDown(e: KeyboardEvent) {
+    const last = ROLES.length - 1
+    const next =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (picked === last ? 0 : picked + 1)
+      : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (picked === 0 ? last : picked - 1)
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? last
+      : null
+    if (next === null) return
+    e.preventDefault()
+    setPicked(next)
+    tabs.current[next]?.focus()
+  }
   return (
     <div className="hi-career" data-phone={phone || undefined}>
-      <div className="hi-career-roles" role="tablist" aria-label="Roles">
+      <div className="hi-career-roles" role="tablist" aria-label="Roles" onKeyDown={onKeyDown}>
         {ROLES.map((r, i) => (
           <button
             key={r.company}
+            ref={(el) => {
+              tabs.current[i] = el
+            }}
             type="button"
             role="tab"
+            id={`${id}-tab-${i}`}
             aria-selected={i === picked}
+            aria-controls={`${id}-panel-${i}`}
+            tabIndex={i === picked ? 0 : -1}
             className="hi-career-role hit-40"
             onClick={() => setPicked(i)}
           >
@@ -49,7 +71,8 @@ export function CareerPanel({ phone = false }: { phone?: boolean }) {
           <div
             key={r.company}
             role="tabpanel"
-            aria-label={r.company}
+            id={`${id}-panel-${i}`}
+            aria-labelledby={`${id}-tab-${i}`}
             className="hi-career-view"
             data-shown={i === picked || undefined}
             aria-hidden={i !== picked}

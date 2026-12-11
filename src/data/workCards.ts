@@ -274,7 +274,7 @@ const quickCut: WorkCard = {
     // The logo's own gradient (blue, pink, orange, its stops and direction, corner to corner) with the
     // logo over it (Dec 10 2026, the user's ask: no dither; the player on the dither ground, `card.webp`,
     // before, and the bare dither ground, `card-ground.webp`, for an hour).
-    src: '/work/quick-cut/card-gradient.svg',
+    src: '/work/quick-cut/card-gradient-smooth.svg',
     alt: `${QUICK_CUT_NAME}: the app's logo on a blue, pink and orange gradient`,
   },
   // The app's icon (its `src-tauri/icons/icon.svg`), small over the middle like Dither Studio's mark.

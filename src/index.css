@@ -1272,6 +1272,10 @@ html, body {
 
 /* The held copy, sliding from the middle of the page to its column as Hi scrolls away (`useIntroSlide`). */
 @property --slide { syntax: '<number>'; inherits: false; initial-value: 0; }
+/* It takes focus only as a stand-in when the control that had it hides (`keepFocus`), so no ring round the whole column. */
+.scroll-home-held:focus {
+  outline: none;
+}
 .scroll-home-held {
   transform: translate(calc((1 - var(--slide, 0)) * var(--sh-hi-centre)), calc((var(--slide, 0) - 1) * var(--sh-hi-raise)));
   will-change: transform;

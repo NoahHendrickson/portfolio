@@ -963,6 +963,17 @@ function introLayout(held: HTMLElement, still: boolean): { top: number; slide: n
   return { top, slide: Math.max(height * 0.12, Math.min(top - panelAt(foot), flip - height * 0.02)) }
 }
 
+/**
+ * A keyboard user scrolling (Page Down, arrows) with a Hi tab or a Career role focused would
+ * lose focus to the page's top as that control is hidden or made inert. Move it to the held
+ * column instead, so Tab carries on from where they were.
+ */
+function keepFocus(held: HTMLElement, hiding: Element | null) {
+  if (!hiding || !hiding.contains(document.activeElement)) return
+  if (!held.hasAttribute('tabindex')) held.tabIndex = -1
+  held.focus({ preventScroll: true })
+}
+
 /** Sets Hi's height, and slides the held copy from the middle of the page to the left with the scroll (`--slide`, 0 to 1; `.scroll-home-held`). */
 function useIntroSlide(still: boolean) {
   const held = useRef<HTMLElement>(null)
@@ -988,12 +999,15 @@ function useIntroSlide(still: boolean) {
       written = slide
       el.style.setProperty('--slide', slide)
       // Hi's tabs only show while the copy is in the middle (`.hi-tabs`).
-      el.toggleAttribute('data-slid', Number(slide) > 0.02)
+      const slid = Number(slide) > 0.02
+      if (slid) keepFocus(el, el.querySelector('.hi-tabs'))
+      el.toggleAttribute('data-slid', slid)
       // A picked Career or Thoughts panel fades out over the first part of the slide.
       const layer = el.querySelector<HTMLElement>('.hi-wide-layer')
       if (layer) {
         const fade = Math.max(0, 1 - Number(slide) * 2.5)
         layer.style.opacity = String(fade)
+        if (fade === 0) keepFocus(el, layer)
         layer.inert = fade === 0
       }
     }
