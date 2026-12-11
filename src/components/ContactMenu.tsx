@@ -6,6 +6,8 @@ import HungMenu, { MenuDivider, MenuRow } from './HungMenu'
 
 const EMAIL = 'noahjames017@gmail.com'
 const LINKEDIN_URL = 'https://www.linkedin.com/in/noah-hendrickson-808959192/'
+/** No fill of its own: the open menu's shape is drawn behind the button. */
+const QUIET = { background: 'transparent', borderColor: 'transparent' }
 const GITHUB_URL = 'https://github.com/NoahHendrickson'
 
 /*
@@ -15,7 +17,8 @@ const GITHUB_URL = 'https://github.com/NoahHendrickson'
   with the button's right side and reaches past its left.
 */
 
-export default function ContactMenu() {
+/** `quiet` is plain text until it opens (the quiet project layout's header); the menu itself is the same. */
+export default function ContactMenu({ quiet = false }: { quiet?: boolean }) {
   const [copiedNonce, setCopiedNonce] = useState(0)
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 })
   const copiedVisible = copiedNonce > 0
@@ -43,12 +46,14 @@ export default function ContactMenu() {
       <HungMenu
         align="right"
         minWidth={280}
+        // Its label on the column's edge, not its padding.
+        style={quiet ? { marginRight: `calc(-1 * ${space.md})` } : undefined}
         trigger={({ isOpen, toggle, held }) => (
           <Button
             variant="primary"
             size="sm"
             trailingIcon={
-              <CaretDown
+              quiet ? undefined : <CaretDown
                 size={16}
                 style={{
                   transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -59,9 +64,9 @@ export default function ContactMenu() {
             onClick={toggle}
             aria-haspopup="menu"
             aria-expanded={isOpen}
-            className="hit-40"
+            className={quiet ? 'quiet-pill hit-40' : 'hit-40'}
             // 12 a side rather than 16, to match the Back pill (Nov 4 2026).
-            style={{ paddingInline: space.md, position: 'relative', zIndex: 10, ...held }}
+            style={{ paddingInline: space.md, position: 'relative', zIndex: 10, ...(quiet ? { color: 'var(--color-text-primary)' } : null), ...held, ...(quiet ? QUIET : null) }}
           >
             Contact
           </Button>

@@ -784,6 +784,7 @@ export default function TexturePlayground() {
             options={[
               { id: 'sketch', label: 'Sketch' },
               { id: 'landing', label: 'Landing' },
+              { id: 'wave', label: 'Wave' },
             ]}
           />
         )}

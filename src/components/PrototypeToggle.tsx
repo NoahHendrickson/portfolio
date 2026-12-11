@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { color } from '../design-system/tokens'
 import { useHomePrototype, setHomePrototype } from '../hooks/useHomePrototype'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { RAIL_SPINE } from '../layout'
+import { HOME_STYLE, RAIL_SPINE } from '../layout'
 import { getRoute, subscribeToRoute } from '../navigation'
 import { pixelPath } from '../pixelFaces'
 
@@ -100,7 +100,8 @@ export default function PrototypeToggle() {
   const isMobile = useIsMobile()
 
   if (route === '/') {
-    if (isMobile) return null
+    // The scrolling home has neither prototype.
+    if (isMobile || HOME_STYLE === 'scroll') return null
     const next = homePrototype === 'wordmark' ? 'follow' : 'wordmark'
     return (
       <SwitchButton

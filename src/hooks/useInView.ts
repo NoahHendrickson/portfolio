@@ -30,31 +30,3 @@ export function useInView<T extends Element>() {
 
   return [ref, inView] as const
 }
-
-/**
- * Whether all of the ref's element has been on screen, once `enabled`; it stays true
- * once it has. Something taller than the window counts when it fills most of it.
- */
-export function useFullyInView(ref: React.RefObject<Element | null>, enabled: boolean) {
-  const [inView, setInView] = useState(false)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!enabled || !el) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const box = entry.boundingClientRect.height
-        const needed = box > window.innerHeight ? window.innerHeight * 0.85 : box
-        if (entry.intersectionRect.height >= needed - 4) {
-          setInView(true)
-          observer.disconnect()
-        }
-      },
-      { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [ref, enabled])
-
-  return inView
-}

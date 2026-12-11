@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { color } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { RAIL_SPINE } from '../layout'
+import { HOME_STYLE, RAIL_SPINE } from '../layout'
 import { getRoute, subscribeToRoute } from '../navigation'
 import { pixelPath } from '../pixelFaces'
 import { getTheme, setTheme, subscribeToTheme } from '../theme'
@@ -100,7 +100,8 @@ export default function ThemeToggle({ inline = false }: { inline?: boolean }) {
   const theme = useSyncExternalStore(subscribeToTheme, getTheme)
   const isMobile = useIsMobile()
   const route = useSyncExternalStore(subscribeToRoute, getRoute)
-  const left = route === '/' ? DESKTOP_LEFT : PAGE_LEFT
+  // The scrolling home (`HOME_STYLE`) has no rail, so it takes the corner like every other page.
+  const left = route === '/' && HOME_STYLE === 'tabs' ? DESKTOP_LEFT : PAGE_LEFT
   const next = theme === 'dark' ? 'light' : 'dark'
   // The floating one is desktop only; a phone shows the inline one in its header.
   if (isMobile !== inline) return null

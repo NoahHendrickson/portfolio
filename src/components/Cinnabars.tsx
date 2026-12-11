@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Interlock, Piece } from './Interlock'
-import Reveal from './Reveal'
-import { SheetClip, SheetPage } from './Sheet'
+import { QuietPage } from './Quiet'
+import Appear from './Appear'
+import { SheetClip } from './Sheet'
 import { useIsMobile } from '../hooks/useIsMobile'
 
 /*
@@ -90,7 +91,7 @@ export default function Cinnabars() {
 
   return (
     <div style={THEME}>
-      <SheetPage>
+      <QuietPage>
         <Wide>
           <div
             style={{
@@ -191,22 +192,22 @@ export default function Cinnabars() {
 
               <Piece area="logging" bare>
                 <Tile color={BLUE} style={{ padding: isMobile ? '28px 12px' : '48px 32px' }}>
-                  <Reveal>
+                  <Appear>
                     <PhoneRow phones={[{ screen: 'logging', width: isMobile ? '56%' : 'min(62%, 300px)' }]} />
-                  </Reveal>
+                  </Appear>
                 </Tile>
               </Piece>
 
               <Piece area="themes" bare>
                 <Tile color={BLUE} style={{ padding: isMobile ? '28px 12px' : '48px 32px' }}>
-                  <Reveal>
+                  <Appear>
                     <PhoneRow
                       phones={[
                         { screen: 'themes', width: isMobile ? '46%' : 'min(44%, 300px)' },
                         { screen: 'trend-pink', width: isMobile ? '46%' : 'min(44%, 300px)', lift: isMobile ? 0 : 8 },
                       ]}
                     />
-                  </Reveal>
+                  </Appear>
                 </Tile>
               </Piece>
 
@@ -230,15 +231,15 @@ export default function Cinnabars() {
 
               <Piece area="timer" bare>
                 <Tile color={BLUE} style={{ padding: isMobile ? '28px 12px' : '48px 32px' }}>
-                  <Reveal>
+                  <Appear>
                     <PhoneRow phones={[{ screen: 'timer-setup', width: isMobile ? '56%' : 'min(62%, 300px)' }]} />
-                  </Reveal>
+                  </Appear>
                 </Tile>
               </Piece>
             </Interlock>
           </div>
         </Wide>
-      </SheetPage>
+      </QuietPage>
     </div>
   )
 }

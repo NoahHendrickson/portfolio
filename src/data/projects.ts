@@ -1,6 +1,6 @@
 import type { SidebarPlaygroundOption } from './no3ySidebar'
-import { CRISP_DOWNLOAD, NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE } from './projectLinks'
-export { CRISP_DOWNLOAD, NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE }
+import { NO3Y_CODE_DOWNLOAD, NO3Y_CODE_REPO, STAT_BUILDER_SITE } from './projectLinks'
+export { NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE }
 
 /**
  * Content for the project landing pages rendered by `ProjectLanding.tsx`.
@@ -20,7 +20,6 @@ const LIME = '#cef982'
 /** Upstream of the no3y Code fork. */
 const T3_CODE = 'https://github.com/pingdotgg/t3code'
 /** The fork's repo — the sheet's Repo link. */
-const NO3Y_CODE_REPO = 'https://github.com/NoahHendrickson/t3code'
 
 export type Shot = {
   /** Shown on the placeholder card until `src` is filled in. */
@@ -285,6 +284,8 @@ export type StorySection =
       frame: { left: number; top: number; width: number }
       shot: LandingShot
       overlay?: ShotOverlay
+      /** The art's own baked background, carried on round it as its plate (Nacho Box's cream). */
+      ground?: string
     }
   /**
    * A full-bleed closing band — no3y Code's "Learning to Design Engineer". The
@@ -346,40 +347,6 @@ export type FeedbackShot = {
   position?: string
 }
 
-/** A compact, screenshot-first alternative to the long-form story rows. */
-/** A still in the `showcasePage` gallery, at its native pixel size. */
-export type GalleryImage = {
-  src: string
-  alt: string
-  width: number
-  height: number
-}
-
-/** A gallery card: a still, or a looping clip that plays in place. */
-export type ShowcaseCard = {
-  heading: string
-  body: string
-  layout?: 'wide'
-} & ({ shot: GalleryImage; video?: never } | { video: LandingVideo; shot?: never })
-
-export type ProjectShowcaseContent = {
-  meta: string
-  heading: string
-  body: string[]
-  hero: GalleryImage
-  /** A design story told as steps, e.g. the timeline that was tried and the one that shipped. */
-  evolution?: {
-    heading: string
-    steps: { label: string; body: string; shot: GalleryImage }[]
-  }
-  cards: ShowcaseCard[]
-  /**
-   * The page's accent in place of the site's orange — what `ContactMenu` reads
-   * (Crisp's timeline green, Nov 5 2026). `ink` is the text on it.
-   */
-  accent?: PageAccent
-}
-
 /** A page's accent in place of the site's orange — what `ContactMenu` reads. `ink` is the text on it. */
 export type PageAccent = { color: string; hover: string; ink: string }
 
@@ -389,7 +356,6 @@ export type PageAccent = { color: string; hover: string; ink: string }
  * that page instead of the generic `ProjectLanding`.
  */
 export type Landing = {
-  showcasePage?: ProjectShowcaseContent
   /**
    * The ruled sheet's accent, taken off the project's own art so Contact
    * matches it (Pixel art's gold, How to PC's teal, Nacho Box's lime — Nov 5 2026).
@@ -871,6 +837,9 @@ export const projects: Record<string, Project> = {
     },
     pageReady: true,
     landing: {
+      // Contact in a deep green off the logo (Dec 10 2026, the user's ask: its own color, greener, white
+      // labels; the logo's teal #00dece with dark ink came first, then a deeper #0b9466). White on it is 3.2:1.
+      accent: { color: '#10ab6c', hover: '#0d945c', ink: '#ffffff' },
       // Frame 287:5099 — stacked sections, copy centred at 700. The hero blocks
       // and the rows run 120 apart, rows 200 from each other. (The frame also
       // runs the title block 120 into the hero; every page now holds that at
@@ -884,9 +853,10 @@ export const projects: Record<string, Project> = {
       sheet: {
         // The app icon's leaves without its green tile (`app-icon.svg` keeps it).
         icon: '/work/no3y-code/app-mark.svg',
-        // Nov 26 2026: the lockup from the no3y code Figma file (1qVCaK2XuosbVJtYqa3n0n, 65:256, "Lockup · on
-        // light"): the noey pixel wordmark, the leaf mark, then code, its letters in each theme's text color.
-        lockup: { light: '/work/no3y-code/lockup-light.svg', dark: '/work/no3y-code/lockup-dark.svg', aspect: 964 / 180 },
+        // Dec 7 2026: the lockup from the no3y code Figma file (1qVCaK2XuosbVJtYqa3n0n, 100:2878): the app's
+        // new mark in white on teal, then the pixel wordmark in white on green, the same in both themes. Redrawn
+        // on one grid (a mark square is 8, a letter's block 10) so the squares land on whole pixels.
+        lockup: { light: '/work/no3y-code/lockup-color.svg', dark: '/work/no3y-code/lockup-color.svg', aspect: 354 / 72 },
         facts: [
           {
             heading: 'Tools',
@@ -912,7 +882,7 @@ export const projects: Record<string, Project> = {
         // The theme slider (Nov 15 2026; rebuilt Nov 24 2026): the new agent screen in Basic, Flat
         // Glass and Inlet Black, split by two dividers the visitor drags (`CompareSlider`), shown in
         // the design-system chapter. Since Nov 24 the
-        // Flat Glass layer is the story hero itself (hero-flat-solo, off custom 0456ab91b4 in Cinnabar Sans), and
+        // Flat Glass layer is the hero's own shot (hero-flat-solo, on the Jolly Petal, off custom 0456ab91b4 in Cinnabar Sans), and
         // Basic (Darker Neutral) and Inlet Black were retaken to match it, off custom d01b458341: the
         // same seed in the user's own names, no project picked so "Start something new" shows, the
         // same typed prompt, the Petals grid, Inter 15 / sidebar 14 (inlet/takes/hero-theme-capture.mjs),
@@ -920,6 +890,7 @@ export const projects: Record<string, Project> = {
         // mirrored Jolly Petal (hero/hero-theme-solo.mjs), in ~/.t3-fork/scratch/no3y-capture/. The
         // newer build words the last launchpad suggestion differently and has no Drafts row. Before:
         // all three off 7f1fe1fc9e on the fluted wallpaper (hero-basic / -glass / -inlet).
+        // All three layers were last retaken Dec 7 2026, off custom cd4081e726.
         compare: {
           layers: [
             {
@@ -941,14 +912,14 @@ export const projects: Record<string, Project> = {
               label: 'Inlet',
             },
           ],
-          alt: 'The new agent screen in no3y Code on the Jolly Petal background, split three ways: Basic in Darker Neutral on the left, Flat Glass in the middle and Inlet Black on the right, each showing the same new agent screen with the same sprints, coordinator and threads in the sidebar, with dividers to drag between them',
+          alt: 'The new agent screen in no3y Code on the Jolly Petal background, split three ways: Basic in Darker Neutral on the left, Flat Glass in the middle and Inlet Black on the right, each showing the same new agent screen with the same projects and threads in the sidebar, with dividers to drag between them',
           aspect: '16 / 9',
         },
         copy: {
           heading: 'What I wanted',
           body: [
-            'As I moved into using LLMs and agentic coding tools more and more for design work, I wanted to design my own. I forked an open source project that I liked functionally, but wanted to make huge improvements to UX and UI-wise.',
-            'First, how I actually work as a designer: I wanted more context at a glance across threads (project, model, worktree), though as models got better I abstracted a lot of that away into sprints. I also have multiple edits in my head at once instead of waiting turn by turn, and sometimes I still want the precision of Figma’s editor.',
+            'As I moved into using LLMs and agentic coding tools more and more for design work, I wanted to design my own. I forked an open-source project that I liked functionally, but wanted to make huge improvements to its UX and UI.',
+            'First, how I actually work as a designer: I wanted more context at a glance across threads (folder, model, worktree), though as models got better I abstracted a lot of that away into projects. I also have multiple edits in my head at once instead of waiting turn by turn, and sometimes I still want the precision of Figma’s editor.',
             'The other part was the UI and system itself. I wanted to embrace liquid glass with a touch of old-school iOS nostalgia, explore multiple themes and a real component library on the fly with agents, and sweat the everyday micro-UX: usage limits, customizing the sidebar, local dictation, and more.',
           ],
         },
@@ -975,25 +946,25 @@ export const projects: Record<string, Project> = {
         {
           kind: 'feature',
           gap: 80,
-          heading: 'Sprints',
+          heading: 'Projects',
           body: [
-            'Sprints are how I group a chunk of work. I give a sprint the job, and it spins up threads in the right project to get it done. It keeps everything together, instead of one huge list in my sidebar when I’m working on a few things at once.',
-            'They can be short or long-standing. Some are quick, like fixing a few things that broke after a release, and they wrap up in an afternoon. Others stick around, like polishing the iOS app, and I keep coming back to them and adding work over days or weeks.',
-            'I still do a bit of both. For some sprints I let the sprint lead take over and just talk to it. For others I’m still in the individual threads, looking at the screenshots and checking the work.',
-            'I don’t have to wait for one thing to finish before asking for the next. If I think of another fix while it’s working, I just send it, and the sprint starts a second thread beside the first. Everything it started stays listed in the Threads panel, so I can see what’s working and what’s done.',
-            'When a thread needs me, its question shows up right in the sprint’s chat, and I can answer it there without opening the thread. When the work is done, the sprint opens the PR.',
+            'Projects use a main thread to delegate and orchestrate work to other threads. These threads can talk to each other and take direction from the orchestrator or me. Each project has a base set of rules that I can add to and customize per project.',
+            'Relevant context and questions are surfaced to me in the orchestrator’s chat, which acts as a command center for all the work I’m doing. This UX is the evolution of the standard group-by-folder sidebar, except now it manages and coordinates work with or for you.',
+            'This UX supports the two ways I work. I can be really hands-on with every single thread I’m working on and have full context on what they are all doing. At other times I can talk to just the orchestrator and let that thread manage the details of everything we are working on.',
           ],
           copyWidth: 700,
           stack: true,
           video: {
-            src: '/work/no3y-code/sprint-drop.mp4',
+            src: '/work/no3y-code/project-merge.mp4',
             // 10-bit HEVC first where it plays (Nov 20 2026): 8-bit H.264 bands the dark glass's gradients.
-            // Since Nov 29 2026 the sprint clip (32 s) in place of the Petals clip: off custom 2a1080cf54 by
-            // inlet/takes/sprint-checkout.mjs (batches/sprint-checkout.sh), the hero's sidebar with "Checkout fixes"
-            // among its sprints. The Nov 27 Petals take (petals.mp4) is kept in inlet/out/petals-replaced-nov29/.
-            hevc: '/work/no3y-code/sprint-drop-hevc.mp4',
-            poster: '/work/no3y-code/sprint-drop-poster.jpg',
-            alt: 'A sprint in no3y Code on the Flat Glass theme: the Checkout fixes sprint finishes in the sidebar and is opened, showing the request to fix checkout UI that broke in the last release and the thread it started to fix the layout; a second message asks it to fix the promo code field on mobile, and a second thread starts beside the first; the layout thread asks where guest checkout should go, answered Above sign-in; the promo thread finishes, the sprint says it is opening a PR, and #437 turns ready to merge, the window on the Jolly Petal piece',
+            // Since Dec 6 2026 the project take (inlet/out/project-drop-dec6/): the app renamed sprints to projects
+            // and gave them tiles, so the sprint clip's story (inlet/out/sprint-checkout-dec5-pink/) is told again
+            // in D2 Conflux, with the user's own three projects and tiles in the sidebar, on the same pink and
+            // purple backdrop and glass. Retaken Dec 7 2026 off custom cd4081e726 (inlet/out/project-drop-dec7/): the
+            // new no3y code tile, question card and merge card; renamed so cached copies of the Dec 6 files are skipped.
+            hevc: '/work/no3y-code/project-merge-hevc.mp4',
+            poster: '/work/no3y-code/project-merge-poster.jpg',
+            alt: 'A project in no3y Code on the Flat Glass theme: the sidebar lists three projects with their own icon tiles, D2 Conflux, Cinnabar IF and no3y code; D2 Conflux finishes and is opened, showing the request to fix loadout UI that broke in the last release and the thread it started to fix the layout, listed in the Threads panel on the right; a second message asks it to fix the stat sliders on mobile, and a second thread starts beside the first; the layout thread asks where saved loadouts should go, answered Above the items; the sliders thread finishes, the project says it is opening a PR, and #437 turns ready to merge on a card with a Merge PR button, the window on a pink and purple wallpaper',
             aspect: '16 / 9',
           },
         },
@@ -1001,7 +972,7 @@ export const projects: Record<string, Project> = {
           kind: 'feature',
           gap: 80,
           heading: 'Customize your sidebar',
-          body: 'There are a few good layouts for sidebars in agent orchestration apps. The original was grouping by project, which is the most obvious way to stay organized with lots of agents. One new way emerging is no grouping at all, which focuses attention on what needs your attention by the state of the thread. The most recent UX I’m trying out is more ticket style: grouping by status.',
+          body: 'There are a few good layouts for sidebars in agent orchestration apps. The original was grouping by project, which is the most obvious way to stay organized with lots of agents. One new way emerging is no grouping at all, which uses each thread’s state to bring what needs your attention to the top. The most recent UX I’m trying out is more ticket style: grouping by status.',
           copyWidth: 700,
           stack: true,
           // The sidebar itself, live: switch the grouping, toggle compact cards,
@@ -1038,13 +1009,11 @@ export const projects: Record<string, Project> = {
           copyWidth: 700,
           stack: true,
           video: {
-            // Nov 24 2026: the drag-to-split take on Flat Glass (`inlet/takes/sidebar-split.mjs`, off
-            // custom 0456ab91b4, in Cinnabar Sans). A new name, so Basic and Inlet show it too rather than their older
-            // focus-mode takes, which are keyed on `focus-mode.mp4`.
-            src: '/work/no3y-code/focus-mode-drag.mp4',
-            hevc: '/work/no3y-code/focus-mode-drag-hevc.mp4',
-            poster: '/work/no3y-code/focus-mode-drag-poster.jpg',
-            alt: 'Focus mode in no3y Code on the Flat Glass theme: a lumen thread is dragged from the sidebar onto the open lumen thread to split the view, the sidebar collapses into a row of thread tabs, and the tabs filter to the lumen project',
+            // Dec 7 2026: the app's new split drag (`inlet/takes/sidebar-split.mjs`, off custom 0d5a540270).
+            src: '/work/no3y-code/focus-mode-carry.mp4',
+            hevc: '/work/no3y-code/focus-mode-carry-hevc.mp4',
+            poster: '/work/no3y-code/focus-mode-carry-poster.jpg',
+            alt: 'Focus mode in no3y Code on the Flat Glass theme: a lumen thread is dragged from the sidebar into the open chat, which slides aside to make room, and the two split side by side, the sidebar collapses into a row of thread tabs, and the tabs filter to the lumen project',
             aspect: '16 / 9',
           },
         },
@@ -1059,9 +1028,9 @@ export const projects: Record<string, Project> = {
           // 94a057ca34, in Cinnabar): opens in on the working thread, pulls back, then the header's Split agent
           // button opens a second agent on the same branch. Its own section in the story layout since then.
           video: {
-            src: '/work/no3y-code/split-agent-flat.mp4',
-            hevc: '/work/no3y-code/split-agent-flat-hevc.mp4',
-            poster: '/work/no3y-code/split-agent-flat-poster.jpg',
+            src: '/work/no3y-code/split-agent-projects.mp4',
+            hevc: '/work/no3y-code/split-agent-projects-hevc.mp4',
+            poster: '/work/no3y-code/split-agent-projects-poster.jpg',
             alt: 'Split agent in no3y Code on the Flat Glass theme: while a lumen thread builds the pricing cards, the Split agent button in its header opens a second agent beside it on the same branch, "add a save 20% badge to the annual toggle" is sent there, and the second agent finishes while the first keeps working',
             aspect: '16 / 9',
           },
@@ -1078,9 +1047,9 @@ export const projects: Record<string, Project> = {
           // Create landing on the saved automation (the save is caught before the server, so no GitHub webhook is made).
           // It replaced the Flat Glass still (scheduled-flat.webp), which Basic and Inlet's swaps are still keyed on.
           video: {
-            src: '/work/no3y-code/scheduled-drop.mp4',
-            hevc: '/work/no3y-code/scheduled-drop-hevc.mp4',
-            poster: '/work/no3y-code/scheduled-drop-poster.jpg',
+            src: '/work/no3y-code/scheduled-projects.mp4',
+            hevc: '/work/no3y-code/scheduled-projects-hevc.mp4',
+            poster: '/work/no3y-code/scheduled-projects-poster.jpg',
             alt: 'Creating an automation in no3y Code on the Flat Glass theme: New automation, named "Design check on new PRs", with the instructions "check new prs for ui changes, screenshot them and flag anything off from our design tokens", the trigger set to GitHub PR opened on lumen, then Create automation lands on the saved automation',
             aspect: '16 / 9',
           },
@@ -1101,9 +1070,9 @@ export const projects: Record<string, Project> = {
           // piece with macOS 27's lights; H.264 CRF 21 and a 10-bit HEVC (CRF 23), lighter than Petals' since it's
           // mostly flat UI. The Nov 16 3D Glass take was design-mode-glass.mp4.
           video: {
-            src: '/work/no3y-code/design-mode-flat.mp4',
-            hevc: '/work/no3y-code/design-mode-flat-hevc.mp4',
-            poster: '/work/no3y-code/design-mode-flat-poster.jpg',
+            src: '/work/no3y-code/design-mode-projects.mp4',
+            hevc: '/work/no3y-code/design-mode-projects-hevc.mp4',
+            poster: '/work/no3y-code/design-mode-projects-poster.jpg',
             alt: 'Design mode in no3y Code on the Flat Glass theme: design mode turns on over the preview, the Start a scene button gets more padding and the heading is centered in the properties panel, canvas mode previews the page at MacBook 14 inch size, and the changes attach to the composer for the agent',
             aspect: '16 / 9',
           },
@@ -1135,7 +1104,7 @@ export const projects: Record<string, Project> = {
       {
         label: 'the sidebar',
         paragraphs: [
-          'One line was not enough for me. When multi-tasking and using different models in different projects I wanted more information at a glance about what project I was in, what branch and what model was being used.',
+          'One line was not enough for me. When multitasking and using different models in different projects, I wanted more information at a glance about which project I was in, what branch, and what model was being used.',
         ],
       },
       {
@@ -1148,132 +1117,10 @@ export const projects: Record<string, Project> = {
     stack: [],
     status: [],
     cta: {
-      heading: 'Forked from an open-source app that is very fork friendly.',
+      heading: 'Forked from an open-source app that is very fork-friendly.',
       label: 'See T3 Code',
       href: T3_CODE,
     },
-  },
-
-  crisp: {
-    slug: 'crisp',
-    title: 'Crisp',
-    eyebrow: ['Side project', '2026', 'Screen recording'],
-    tagline: 'A zoom editor for screen recordings: pin the viewport, speed up the boring bits, and let an AI subscription you already pay for polish the cut.',
-    bento: {
-      eyebrow: 'Zoom editor for screen recordings',
-      cover: '/work/crisp/pin-viewport-poster.jpg',
-    },
-    pageReady: true,
-    landing: {
-      eyebrow: ['Screen recording & editing for macOS'],
-      hero: { cta: { label: 'Download Crisp', href: CRISP_DOWNLOAD } },
-      sections: [],
-      showcasePage: {
-        meta: 'Personal project · Design & development · 2026',
-        // The playback track's green off the timeline shots, with white ink (dark was tried first).
-        accent: { color: '#30c078', hover: '#2aa868', ink: '#ffffff' },
-        heading: 'Screen recordings that do your work justice.',
-        body: [
-          'I built Crisp because the recordings I made for my portfolio never looked quite as good as the work on my screen. Gradients banded, glass lost its depth, and small details disappeared.',
-          'So I designed and built a native Mac app that captures at full Retina resolution with 10-bit color, then makes it easy to shape the recording: zoom in, pin the camera, cut a clip, or speed through a pause. An AI editor helps with the finishing touches.',
-        ],
-        hero: {
-          src: '/work/crisp/editor-overview.jpg',
-          alt: 'Crisp’s native Mac editor with a recording preview, zoom controls, and a color-coded timeline',
-          width: 2200,
-          height: 1380,
-        },
-        evolution: {
-          heading: 'The timeline',
-          steps: [
-            {
-              label: 'First pass',
-              body: 'For the first version I kept the timeline as one strip, with every kind of edit (zooms, pans, fast-forwards) layered on top of it. It ended up being pretty terrible to use. Edits piled into each other, and the icons hanging under each collision were confusing, so I needed to try something different.',
-              shot: {
-                src: '/work/crisp/timeline-combined.webp',
-                alt: 'Crisp’s first player: one timeline bar with overlapping zoom, pan, and speed-up marks, and a stack of icons hanging under each collision',
-                width: 1728,
-                height: 334,
-              },
-            },
-            {
-              label: 'V2',
-              body: 'So I broke the timeline into five tracks, one for each type of edit: playback, zoom, pan, clip, and fast-forward. It added a few more elements to the UI, but it was much simpler, and far easier to use and understand, even for me.',
-              shot: {
-                src: '/work/crisp/timeline.webp',
-                alt: 'Crisp’s player: the toolbar above five colored timeline tracks: playback, zoom, pan, clip, and fast-forward',
-                width: 2340,
-                height: 520,
-              },
-            },
-          ],
-        },
-        cards: [
-          {
-            heading: 'A little help with the finishing touches.',
-            body: 'Describe the polish you want and the AI editor rewrites the zooms to match. Crisp works with the Claude Code or Codex subscription you already have, and never touches the original recording.',
-            layout: 'wide',
-            video: {
-              src: '/work/crisp/ai-polish.mp4',
-              hevc: '/work/crisp/ai-polish-hevc.mp4',
-              poster: '/work/crisp/ai-polish-poster.jpg',
-              alt: 'Crisp’s AI editor: a note describes the desired polish, and the zoom track is rewritten to match',
-              aspect: '16 / 9',
-            },
-          },
-          {
-            heading: 'Put the focus exactly where it belongs.',
-            body: 'Pin a zoom to one region and the camera holds still on your work, even when the cursor wanders off.',
-            layout: 'wide',
-            video: {
-              src: '/work/crisp/pin-viewport.mp4',
-              hevc: '/work/crisp/pin-viewport-hevc.mp4',
-              poster: '/work/crisp/pin-viewport-poster.jpg',
-              alt: 'Crisp’s pin viewport control: a zoom is pinned to one region of the recording at a timestamp',
-              aspect: '16 / 9',
-            },
-          },
-          {
-            heading: 'Skip the wait, keep the moment.',
-            body: 'Speed through loading, typing, and dead air. Everything around it keeps its original pace.',
-            layout: 'wide',
-            video: {
-              src: '/work/crisp/speed-up.mp4',
-              hevc: '/work/crisp/speed-up-hevc.mp4',
-              poster: '/work/crisp/speed-up-poster.jpg',
-              alt: 'Crisp’s speed-up track: a segment of the timeline is marked to play at 8×',
-              aspect: '16 / 9',
-            },
-          },
-          {
-            heading: 'Record once, cut as many clips as you need.',
-            body: 'Mark a range of a longer recording and save it as its own clip, with its own zooms and export.',
-            layout: 'wide',
-            video: {
-              src: '/work/crisp/making-clips.mp4',
-              hevc: '/work/crisp/making-clips-hevc.mp4',
-              poster: '/work/crisp/making-clips-poster.jpg',
-              alt: 'Crisp’s clip tool: a range of one recording is marked and saved as its own clip',
-              aspect: '16 / 9',
-            },
-          },
-        ],
-      },
-    },
-    /*
-      Everything below feeds the generic cream `ProjectLanding`, which this
-      project never renders because `landing` is set.
-    */
-    summary: 'A zoom editor for screen recordings.',
-    accent: PURPLE,
-    accentIsDark: true,
-    links: [],
-    stats: [],
-    heroShot: { label: 'The Crisp zoom editor with a recording on the timeline' },
-    sections: [],
-    stack: [],
-    status: [],
-    cta: { heading: 'Crisp', label: 'Back to work', href: '/work' },
   },
 
   'how-to-pc': {
@@ -1296,7 +1143,7 @@ export const projects: Record<string, Project> = {
       flow: 'continuous',
       hero: {
         body: [
-          'As a tech enthusiast who builds my own computers, I wanted to create a supplemental infographic for assembling a custom PC. Rather than explain every step in detail, the guide gives an overview of the parts and suggests a build order that makes the process easier.',
+          'As a tech enthusiast, I build my own computers, and I wanted to create a supplemental infographic for assembling a custom PC. Rather than explain every step in detail, the guide gives an overview of the parts and suggests a build order that makes the process easier.',
         ],
       },
       sections: [
@@ -1332,7 +1179,7 @@ export const projects: Record<string, Project> = {
         label: 'the idea',
         paragraphs: [
           'I am a tech enthusiast, so of course I build my own computers. I wanted to create a supplemental infographic for building a custom PC.',
-          'The goal of this guide isn’t to get into detail about each step but rather give an overview and suggest an order of process to make the experience easier.',
+          'The goal of this guide isn’t to get into detail about each step but rather to give an overview and suggest an order of process to make the experience easier.',
         ],
       },
     ],
@@ -1417,6 +1264,7 @@ export const projects: Record<string, Project> = {
           width: 1272,
           height: 679,
           frame: { left: 191, top: 0, width: 890 },
+          ground: '#f9f5d5',
           shot: {
             src: '/work/nacho-box/alphabet.svg',
             alt: 'A hand-drawn A–Z in outlined block capitals, above the words TORTILLA, CHIPS, GUAC, VERDE, JALAPENO, HOT, DIPS, QUESO and CHILE set in the same face, each in a different color',
@@ -1444,6 +1292,7 @@ export const projects: Record<string, Project> = {
           width: 1272,
           height: 94,
           frame: { left: 191, top: 0, width: 890 },
+          ground: '#f9f5d5',
           shot: {
             src: '/work/nacho-box/icon-banner.svg',
             alt: 'The ten finished icons in a line: tomato, avocado, chile, lime wedge, jalapeño slice, tortilla chip, salsa bowl, pepper, lime slice and a second chip',
@@ -1455,6 +1304,7 @@ export const projects: Record<string, Project> = {
           width: 1272,
           height: 648,
           frame: { left: 0, top: 0, width: 1272 },
+          ground: '#f9f5d5',
           shot: {
             src: '/work/nacho-box/patterns.svg',
             alt: 'Eight pattern sets laid out in a grid, each shown in three colorways: chips, chips with lime, chips with jalapeño, chips with chile, chiles, avocados, tomatoes and limes',
@@ -1506,7 +1356,7 @@ export const projects: Record<string, Project> = {
         label: 'the idea',
         paragraphs: [
           'This is a packaging project I created in college. My goal was to concept out a convenient chips-and-salsa container for parties or get-togethers.',
-          'To achieve an organic vibe, I hand drew all the lettering and icons with pen and paper, then scanned them into Illustrator and cleaned them up.',
+          'To achieve an organic vibe, I hand-drew all the lettering and icons with pen and paper, then scanned them into Illustrator and cleaned them up.',
         ],
       },
     ],

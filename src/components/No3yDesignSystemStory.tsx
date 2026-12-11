@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { NO3Y_HERO_CROP } from '../phoneCrop'
 import CompareSlider from './CompareSlider'
 import { CurvedBlocks, CurvedCard, CurvedCopy, CurvedThemed } from './Curved'
 import { radius, space, type } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { COPY_MEASURE, CURVED_INNER, curvedInset } from '../sheetStyle'
-import { KitGlassComposer, KitGlassPetals, KitGlassPicker, KitGlassThreads } from './No3yKitGlass'
+import { KitGlassComposer, KitGlassPicker, KitGlassProjects, KitGlassThreads } from './No3yKitGlass'
 import { KitLiveStory } from './KitLiveStory'
 import { KIT_BORDER, KIT_BREAKOUT, KIT_TILE } from '../kitTile'
+import { unionPath } from '../interlock'
+import { QUIET_MAX, QUIET_PANEL, QUIET_RADIUS, QUIET_SHADOW } from '../quietStyle'
+import { LINT_GROUPS, LINT_SHOWN, STORY_INTRO, STORY_STEPS } from '../data/no3yDesignStory'
 
 /*
   no3y Code's design-system chapter, on the page's curved cards (Nov 19 2026, reworked Nov 24):
@@ -23,43 +26,9 @@ import { KIT_BORDER, KIT_BREAKOUT, KIT_TILE } from '../kitTile'
 const DS = '/work/no3y-code/design-system'
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace'
 
-/** The themes card's copy (Nov 28 2026, Noey's own): the three styles, and why scaling them needed a system. */
-const STORY_INTRO = [
-  'I designed no3y Code with 3 main themes/styles in mind: Glass, what I call “Basic” and something called Inlet, which is much more stylized. Creating and seeing these different UI styles was cheap, but scaling them was not.',
-  'Agents were very good at recreating and making new screens and components that look like my certain styles but with reminders and prompts to get there. I wanted a system that would verify and maintain itself.',
-]
-
-/**
- * Stacked beside the themes card's tab (Nov 28 2026, Noey's copy): the goal the system is built around,
- * then its four parts.
- */
-const storyBlocks = (rules?: ReactNode): ComponentProps<typeof CurvedBlocks>['blocks'] => [
-  {
-    heading: 'Maintenance',
-    body: 'Design in the past required a lot of manual work to ensure our Figma kits stayed up to date with the code. This is the part I really wanted to get right. I needed agents to keep the App ↔ Storybook ↔ Figma all in sync for me and use those components when building.',
-  },
-  {
-    heading: 'Figma UI kit',
-    step: 1,
-    body: 'Used mostly by me to explore new designs and UX patterns. Agents also use Figma when I ask them to build me a screen from the app in Figma, going from code → canvas.',
-  },
-  {
-    heading: 'Code Connect',
-    step: 2,
-    body: 'Select a component in Figma and you see its real React code, so agents get the right imports when they read my designs. Keeping the two in sync is simple on purpose: agents update Figma when they change a component, and a Monday report lists anything that drifted for me to approve.',
-  },
-  {
-    heading: 'Storybook',
-    step: 3,
-    body: 'Every story renders the real component with the app’s own styles and themes, so Storybook can’t drift from what ships.',
-  },
-  {
-    heading: 'Design lint',
-    step: 4,
-    extra: rules,
-    body: 'The rules that verify and maintain my design system and UI kits. These force agents to use components correctly and to update them when necessary, in both code and Figma. Not every new design or component starts on a canvas for me anymore. Many times they start in code, and now my rules tell an agent to build that component in Figma for me.',
-  },
-]
+/** The steps beside the themes card's tab (`STORY_STEPS`), the lint's rules under its own. */
+const storyBlocks = (rules?: ReactNode): ComponentProps<typeof CurvedBlocks>['blocks'] =>
+  STORY_STEPS.map((step) => (step.heading === 'Design lint' ? { ...step, extra: rules } : step))
 
 /** The Flat Glass stage: every kit export sits on it, and the lint's rules pane takes it too. */
 const KIT_FILL = '#1d1d1d'
@@ -73,7 +42,7 @@ const KIT_FILL = '#1d1d1d'
  * out of its tile's 3x Figma export at the bounds Figma placed it
  * (`~/.t3-fork/scratch/no3y-capture/design-system/collage-figma/`: `raw/` the exports,
  * `pieces.json` the bounds, `export.mjs` the cut), so it sits on the tile's own #1d1d1d. Two tiles
- * are live instead (`No3yKitGlass`): the composer and the Petals grid, built from the board's
+ * are live instead (`No3yKitGlass`): the composer and the project rows, built from the board's
  * layers in their Flat Glass state over the Jolly Petal piece the board gives their tiles (`wall`,
  * the part of the piece each tile shows, cropped from the original), so the glass is a real blur.
  * The tile itself is drawn here with the board's values (the kit's `base/background` fill,
@@ -93,7 +62,7 @@ type KitTile = {
   id: string
   w: number
   pieces?: readonly KitPiece[]
-  live?: 'composer' | 'petals' | 'threads' | 'picker'
+  live?: 'composer' | 'projects' | 'threads' | 'picker'
   story?: readonly { name: string; label?: string; panel?: boolean; scale?: number }[]
   wall?: string
   label?: string
@@ -165,7 +134,7 @@ const KIT_ROWS: readonly (readonly KitTile[])[] = [
         },
       ],
     },
-    { id: 'petals', w: 720, live: 'petals', wall: 'wall-petals', label: 'The Petals grid in Flat Glass, live over the wallpaper' },
+    { id: 'projects', w: 720, live: 'projects', wall: 'wall-petals', label: 'The sidebar’s projects in Flat Glass, live over the wallpaper' },
   ],
   // Nov 30 2026: the sprint thread cards (on the sidebar's own fill) and the answered card hooked under its
   // thread; Figma exports at first (`kit-additions-nov30/export.mjs`), live off Storybook the same day.
@@ -175,7 +144,7 @@ const KIT_ROWS: readonly (readonly KitTile[])[] = [
       w: 469.33,
       // Four of the story's seven cards, straight on the tile and a touch larger (the user's ask, Nov 30 2026).
       story: [{ name: 'sprint', scale: 1.15 }],
-      label: 'Sprint thread cards: working with and without a pull request, waiting on CI, and done',
+      label: 'Project thread cards: working with and without a pull request, waiting on CI, and done',
     },
     {
       id: 'answered',
@@ -204,7 +173,7 @@ function KitImg({ piece }: { piece: KitPiece }) {
 }
 
 /** One tile of the board, in the board's own pixels (set inside a `zoom` on a desktop). */
-/** `scale` draws a live piece larger in its tile: an app piece (the composer, Petals, thread cards, project
+/** `scale` draws a live piece larger in its tile: an app piece (the composer, projects, thread cards, project
     selector) by that much, a Storybook piece up to that much where the tile has room. */
 function KitTileBox({ tile, pad, scale }: { tile: KitTile; pad?: number; scale?: number }) {
   const live = (node: ReactNode) => (scale ? <div style={{ zoom: scale }}>{node}</div> : node)
@@ -231,7 +200,7 @@ function KitTileBox({ tile, pad, scale }: { tile: KitTile; pad?: number; scale?:
       }}
     >
       {tile.live === 'composer' ? live(<KitGlassComposer />) : null}
-      {tile.live === 'petals' ? live(<KitGlassPetals />) : null}
+      {tile.live === 'projects' ? live(<KitGlassProjects />) : null}
       {tile.live === 'threads' ? live(<KitGlassThreads />) : null}
       {tile.live === 'picker' ? live(<KitGlassPicker />) : null}
       {tile.story?.map((piece) => (
@@ -248,8 +217,8 @@ function KitTileBox({ tile, pad, scale }: { tile: KitTile; pad?: number; scale?:
  * On a phone the board is two across, every tile at half scale (`PHONE_KIT_ZOOM`), in this order so
  * the half tiles pair up with no gaps; the wide pieces (`PHONE_KIT_SPAN`) take a whole row.
  */
-const PHONE_KIT_ORDER = ['picker', 'model', 'usage', 'threads', 'composer', 'background', 'pills', 'launchpad', 'sprint', 'hook', 'question', 'subagent', 'petals', 'answered'] as const
-const PHONE_KIT_SPAN = new Set<string>(['composer', 'hook', 'question', 'subagent', 'petals', 'answered'])
+const PHONE_KIT_ORDER = ['picker', 'model', 'usage', 'threads', 'composer', 'background', 'pills', 'launchpad', 'sprint', 'hook', 'question', 'subagent', 'projects', 'answered'] as const
+const PHONE_KIT_SPAN = new Set<string>(['composer', 'hook', 'question', 'subagent', 'projects', 'answered'])
 const PHONE_KIT_ZOOM = 0.5
 const PHONE_KIT_GAP = 8
 
@@ -300,34 +269,8 @@ function KitBoard() {
   )
 }
 
-/**
- * The design lint's 17 rules (`.fork/DESIGN-RULES.md` in the fork), under the Design lint step (Nov 30
- * 2026): a callout for the rules that tie every component to Storybook and Figma (B5 and B6), then the
- * three groups side by side, as the lint reports them (stacked on a phone). On the kit's fixed dark.
- */
-const LINT_GROUPS = [
-  {
-    id: 'A',
-    title: 'Values come from tokens',
-    rules: ['Raw colors', 'Raw radii', 'Off-scale spacing', 'Raw type sizes', 'Arbitrary Tailwind values'],
-  },
-  {
-    id: 'B',
-    title: 'Reuse components',
-    rules: ['Restyled primitives', 'Hand-built menus and dialogs', 'Home-made status marks', 'Icons around the icon set', 'Every component has a story', 'A changed story gets its Figma check'],
-  },
-  {
-    id: 'C',
-    title: 'Theme CSS stays clean',
-    rules: ['Geometry on primitives', 'Cancelled paint', 'Tokens a theme leaves undefined', 'Heavy :has()', 'Dead selectors', 'Rules restated per theme'],
-  },
-] as const
 /** The rules the callout is about, picked out in the grid too. */
 const LINT_KEY_RULES = new Set(['B5', 'B6'])
-/** The rules shown under each group, three of each (the user wanted less shown, Nov 30 2026); the group's
-    count still says how many it has. */
-const LINT_SHOWN = new Set(['A1', 'A2', 'A3', 'B2', 'B5', 'B6', 'C1', 'C3', 'C5'])
-
 function LintRules({ narrow = false }: { narrow?: boolean }) {
   const isMobile = useIsMobile()
   // In the around layout's 744 block (Nov 30 2026) three columns wrapped the rule names, so the groups
@@ -454,11 +397,11 @@ const AROUND_PIECES: Record<string, { w: number; h: number; live?: boolean }> = 
   sprint: { w: 368, h: 336 },
   answered: { w: 576, h: 102 },
   subagent: { w: 740, h: 296 },
-  petals: { w: 415, h: 187, live: true },
+  projects: { w: 415, h: 187, live: true },
   composer: { w: 632, h: 130, live: true },
 }
 /** The order the packer places them in: what most wants to sit beside the steps goes first. */
-const AROUND_ORDER = ['picker', 'hook', 'model', 'background', 'threads', 'pills', 'usage', 'launchpad', 'question', 'subagent', 'petals', 'sprint', 'answered']
+const AROUND_ORDER = ['picker', 'hook', 'model', 'background', 'threads', 'pills', 'usage', 'launchpad', 'question', 'subagent', 'projects', 'sprint', 'answered']
 /** Pinned at the top of the right side across its width (the user's ask, Nov 30 2026), the right side's
     tiles packed as before and pushed down under it; with no right side, it runs in the row under. */
 const AROUND_TOP_RIGHT = 'composer'
@@ -474,7 +417,7 @@ const AROUND_EXTRA_TILES: readonly KitTile[] = [
     id: 'sprint-short',
     w: 469.33,
     story: [{ name: 'sprint-short', scale: 1.15 }],
-    label: 'Sprint thread cards: one working with a pull request, one done with two',
+    label: 'Project thread cards: one working with a pull request, one done with two',
   },
 ]
 const kitTile = (id: string) => [...KIT_ROWS.flat(), ...AROUND_EXTRA_TILES].find((tile) => tile.id === id)!
@@ -529,7 +472,7 @@ function packAround(left: number, right: number, target: number) {
  * seamless): from `AROUND_HAND_MIN` wide (a 27" monitor's 2560 is the one tuned), two columns a side
  * with every tile beside the block and none in a row under it. Left: the project selector with the
  * thread hook row beside it, the rest under them; right: the composer across the top, then the
- * question over the launchpad beside the subagent turn over the Petals. Each side has its own zoom
+ * question over the launchpad beside the subagent turn over the projects. Each side has its own zoom
  * (`AROUND_HAND_ZOOM`); the left's never more than keeps the project selector (a live piece, 271 wide)
  * whole in a left column.
  */
@@ -549,7 +492,7 @@ const AROUND_HAND = {
   ],
   right: [
     ['model', 'question'],
-    ['subagent', 'petals', 'answered'],
+    ['subagent', 'projects', 'answered'],
   ],
   /** The right columns' shares. */
   rightWeights: [1, 1],
@@ -593,7 +536,7 @@ const AROUND_LAPTOP = {
   spans: ['question'],
   /** Under the block, in columns: a span that doesn't fit beside the block joins the shortest. The sprint
       cards stand alone in theirs, wide enough to draw a touch larger. */
-  below: [['sprint'], ['subagent', 'answered'], ['pills', 'petals']],
+  below: [['sprint'], ['subagent', 'answered'], ['pills', 'projects']],
   /** Two across draws smaller than this on a narrow right side (1280, about 330 wide): it goes to `packAround`'s one column. */
   minTwoUpZoom: 0.65,
 }
@@ -636,7 +579,7 @@ function laptopAround(left: number, right: number, target: number) {
 /**
  * A 16" screen's collage (the user's ask, Nov 30 2026): a composition from `AROUND_SIXTEEN.min` to the
  * laptop band's top, about a 1630 to 1830 window (1728 the one tuned). Everything sits beside the block on
- * the right, with nothing under it: the launchpad, the background work + dictation tile, the Petals and
+ * the right, with nothing under it: the launchpad, the background work + dictation tile, the projects and
  * the usage menu aren't shown, the hook rows drop to two (`hook-short`) in the launchpad's stead and the
  * sprint cards to two (`sprint-short`), and the answered card goes; the subagent turn runs across the
  * side's foot. The tiles run tighter (`pad`, 20 against the board's 32) and
@@ -854,6 +797,206 @@ export default function No3yDesignSystemStory({ compare }: { compare?: Component
         </>
       )}
 
+    </div>
+  )
+}
+
+/** The quiet board's rows, by tile: every tile of the kit, each row's pieces near one height. `fr` is a tile's share. */
+const QUIET_ROWS: readonly (readonly (readonly [id: string, fr: number])[])[] = [
+  [['picker', 1], ['model', 1], ['usage', 1], ['threads', 1], ['launchpad', 1]],
+  [['composer', 1], ['answered', 1]],
+  [['hook', 484], ['pills', 462], ['projects', 508], ['background', 438]],
+  [['question', 660], ['subagent', 760], ['sprint', 460]],
+]
+/** The concave turn where the card under the board meets its foot, as on the sidebar's (`InsetSurface`). */
+const FOOT_CURVE = 28
+/** Between tiles, in board px. */
+const QUIET_KIT_GAP = 24
+/** A tile's corner in board px: 20 on screen, at the board's scale. */
+const QUIET_KIT_RADIUS = 28
+/**
+ * A row's columns. The third row's first two tiles fill the row above's left half exactly, so the projects
+ * start on the same line as the answered card and the surface turns cleanly between the two wallpapers.
+ */
+const quietColumns = (row: (typeof QUIET_ROWS)[number], width: number) => {
+  const inner = (tiles: typeof row, room: number) => {
+    const total = tiles.reduce((sum, [, fr]) => sum + fr, 0)
+    return tiles.map(([, fr]) => ((room - QUIET_KIT_GAP * (tiles.length - 1)) * fr) / total)
+  }
+  if (row.length !== 4) return inner(row, width)
+  const half = (width - QUIET_KIT_GAP) / 2
+  return [...inner(row.slice(0, 2), half), ...inner(row.slice(2), half)]
+}
+/** The board at its full scale: narrower than this, in its own px, it scales down whole. */
+const QUIET_BOARD = 1940
+
+/**
+ * The kit board in the quiet project layout (Dec 6 2026): the same live pieces, the glass ones on their
+ * wallpapers and the rest on the page's light fill, each on a dark card of the app's own fill. Since
+ * Dec 7 2026 (the user's ask) the light tiles are one connected surface (`KitSurface`), not a card each.
+ * `text` runs under the board on the page's column, and `card` hangs off the board's foot at its right, part
+ * of the same surface. On a phone the card follows the text on its own.
+ */
+export function KitQuietBoard({ text, card }: { text: ReactNode; card: ReactNode }) {
+  const isMobile = useIsMobile()
+  const ref = useRef<HTMLDivElement>(null)
+  const width = useBoxSize(ref, 1416)
+  const phoneRef = useRef<HTMLDivElement>(null)
+  const phoneWidth = useBoxSize(phoneRef, 358)
+  const tile = (id: string) => <QuietTile key={id} tile={kitTile(id)} />
+  const group = { role: 'group', 'aria-label': 'no3y Code components from the Figma kit, in Flat Glass', 'data-kit-board': '' }
+  if (isMobile) {
+    return (
+      <>
+      <div {...group} ref={phoneRef} style={{ position: 'relative', isolation: 'isolate', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: PHONE_KIT_GAP }}>
+        <KitSurface width={phoneWidth} gap={PHONE_KIT_GAP} radius={QUIET_KIT_RADIUS * PHONE_KIT_ZOOM} />
+        {QUIET_PHONE_ORDER.map((id) => (
+          <div key={id} style={{ zoom: PHONE_KIT_ZOOM, display: 'grid', gridColumn: PHONE_KIT_SPAN.has(id) ? '1 / -1' : undefined }}>
+            {tile(id)}
+          </div>
+        ))}
+      </div>
+      {text}
+      <div style={{ background: QUIET_PANEL, borderRadius: QUIET_RADIUS, padding: 20 }}>{card}</div>
+      </>
+    )
+  }
+  const zoom = Math.min(KIT_SCALE, width / QUIET_BOARD)
+  const board = width / zoom
+  return (
+    <WideBoard>
+      <div ref={ref} style={{ isolation: 'isolate' }}>
+        <div {...group} style={{ zoom, position: 'relative', isolation: 'isolate', display: 'flex', flexDirection: 'column', gap: QUIET_KIT_GAP }}>
+          <KitSurface width={board} gap={QUIET_KIT_GAP} radius={QUIET_KIT_RADIUS} />
+          {QUIET_ROWS.map((row) => (
+            <div key={row[0][0]} style={{ display: 'grid', gridTemplateColumns: quietColumns(row, board).map((w) => `minmax(0, ${w}fr)`).join(' '), gap: QUIET_KIT_GAP }}>
+              {row.map(([id]) => tile(id))}
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) clamp(280px, 28%, 420px)', columnGap: space['4xl'], alignItems: 'start' }}>
+          <div style={{ paddingLeft: `calc((${width}px - ${QUIET_MAX}) / 2)` }}>{text}</div>
+          <div style={{ position: 'relative', padding: `${space.lg} 32px 32px` }}>
+            {/* Under the board (its pieces' shadows fall on it), reaching up past the board's rounded corner. */}
+            <span aria-hidden style={{ position: 'absolute', zIndex: -1, inset: `${-QUIET_KIT_RADIUS - 4}px 0 0`, background: QUIET_PANEL, borderRadius: `0 0 ${QUIET_RADIUS}px ${QUIET_RADIUS}px` }} />
+            <span
+              aria-hidden
+              style={{
+                position: 'absolute',
+                zIndex: -1,
+                top: -1,
+                right: 'calc(100% - 1px)',
+                width: FOOT_CURVE + 1,
+                height: FOOT_CURVE + 1,
+                background: `radial-gradient(circle ${FOOT_CURVE}px at 0 100%, transparent ${FOOT_CURVE - 0.5}px, ${QUIET_PANEL} ${FOOT_CURVE}px)`,
+              }}
+            />
+            {card}
+          </div>
+        </div>
+      </div>
+    </WideBoard>
+  )
+}
+
+/** The phone's order, with the usage menu under the model menu so the two join. */
+const QUIET_PHONE_ORDER = ['picker', 'model', 'threads', 'usage', ...PHONE_KIT_ORDER.slice(4)]
+
+/**
+ * The light surface under the board: the whole board in one shape, cut back a gap round each wallpaper
+ * tile, every outside corner the tiles' own and every notch concentric with the tile in it. Drawn in the
+ * board's own px (`width`) and measured as shares of it, so neither its zoom nor `Reveal`'s scale matters.
+ */
+function KitSurface({ width, gap, radius: corner }: { width: number; gap: number; radius: number }) {
+  const ref = useRef<SVGSVGElement>(null)
+  const [shape, setShape] = useState({ d: '', h: 0 })
+  useLayoutEffect(() => {
+    const board = ref.current?.parentElement
+    if (!board) return
+    const measure = () => {
+      const box = board.getBoundingClientRect()
+      if (!box.width) return
+      const unit = width / box.width
+      // Edges within a px are one edge: a sliver of a step would leave a square corner.
+      const edges: number[] = [0, width, box.height * unit]
+      const snap = (v: number) => {
+        const near = edges.find((e) => Math.abs(e - v) < 1.5)
+        if (near === undefined) edges.push(v)
+        return near ?? v
+      }
+      const carve = [...board.querySelectorAll('[data-kit-wall]')].map((el) => {
+        const b = el.getBoundingClientRect()
+        const x = snap((b.left - box.left) * unit - gap)
+        const y = snap((b.top - box.top) * unit - gap)
+        return { x, y, w: snap((b.right - box.left) * unit + gap) - x, h: snap((b.bottom - box.top) * unit + gap) - y }
+      })
+      const h = box.height * unit
+      const d = unionPath([{ x: 0, y: 0, w: width, h }], corner, corner + gap, carve)
+      setShape((prev) => (prev.d === d && prev.h === h ? prev : { d, h }))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(board)
+    for (const el of board.querySelectorAll('[data-kit-wall]')) observer.observe(el)
+    return () => observer.disconnect()
+  }, [width, gap, corner])
+  return (
+    <svg ref={ref} aria-hidden viewBox={`0 0 ${width} ${shape.h || 1}`} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: -1, pointerEvents: 'none' }}>
+      <path d={shape.d} style={{ fill: QUIET_PANEL }} />
+    </svg>
+  )
+}
+
+/** Pieces with a fill of their own (their corner, in px) stand straight on the light card. */
+const QUIET_OWN_FILL: Record<string, number> = { model: 18, usage: 12, launchpad: 12 }
+
+function QuietTile({ tile }: { tile: KitTile }) {
+  const isMobile = useIsMobile()
+  const live = tile.live
+  const ownFill = QUIET_OWN_FILL[tile.id]
+  const cardPad = ownFill ? 0 : 20
+  return (
+    <div
+      role={live ? 'group' : undefined}
+      aria-label={live ? tile.label : undefined}
+      data-kit-wall={tile.wall}
+      style={{
+        // The rest stand on the board's one surface (`KitSurface`).
+        background: tile.wall ? `url(${KIT_DIR}/${tile.wall}.webp) center / cover no-repeat` : undefined,
+        borderRadius: QUIET_KIT_RADIUS,
+        padding: isMobile ? 24 : live ? 32 : 36,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minWidth: 0,
+        overflow: tile.wall ? 'hidden' : undefined,
+      }}
+    >
+      {live === 'composer' && <KitGlassComposer />}
+      {live === 'projects' && <KitGlassProjects />}
+      {live === 'threads' && <KitGlassThreads />}
+      {live === 'picker' && <KitGlassPicker />}
+      {!live && (
+        <div
+          style={{
+            // `KitLiveStory` scales to the room it's given, so the card takes its piece's own width.
+            width: AROUND_PIECES[tile.id].w + cardPad * 2,
+            maxWidth: '100%',
+            boxSizing: 'border-box',
+            padding: cardPad,
+            borderRadius: ownFill ?? 16,
+            background: ownFill ? undefined : KIT_TILE,
+            boxShadow: QUIET_SHADOW,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: isMobile ? 12 : 16,
+          }}
+        >
+          {tile.story?.map((piece) => <KitLiveStory key={piece.name} name={piece.name} label={piece.label ?? tile.label ?? piece.name} />)}
+          {tile.pieces?.map((piece) => <KitImg key={piece.id} piece={piece} />)}
+        </div>
+      )}
     </div>
   )
 }

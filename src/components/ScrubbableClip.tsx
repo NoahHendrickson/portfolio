@@ -32,7 +32,15 @@ export default function ScrubbableClip({
   const thumbRef = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const resume = useRef(false)
-  usePlayWhenVisible(clipRef, threshold, useContext(PlayGate))
+  // In a switcher, a clip that isn't showing is paused, and starts over when it shows again.
+  const gate = useContext(PlayGate)
+  usePlayWhenVisible(clipRef, threshold, gate)
+  useEffect(() => {
+    const clip = clipRef.current
+    if (!clip) return
+    if (!gate) clip.pause()
+    else if (clip.currentTime > 0) clip.currentTime = 0
+  }, [gate])
 
   const paintAt = (at: number) => {
     const pct = at * 100
@@ -111,7 +119,11 @@ export default function ScrubbableClip({
           defaultValue={0}
           aria-label="Seek video"
           onInput={(event) => seek(Number(event.currentTarget.value))}
-          onPointerDown={hold}
+          onPointerDown={(event) => {
+            // So dragging the bar doesn't also drag a switcher it's in.
+            event.stopPropagation()
+            hold()
+          }}
           onPointerUp={release}
           onPointerCancel={release}
         />

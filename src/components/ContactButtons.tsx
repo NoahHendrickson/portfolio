@@ -19,6 +19,61 @@ const GITHUB_URL = 'https://github.com/NoahHendrickson'
  */
 const PILL_PAD = space.lg
 
+/** Copies the email; `copied` holds for a moment after. */
+function useCopyEmail(): [boolean, () => void] {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timeout = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timeout)
+  }, [copied])
+  return [
+    copied,
+    () => {
+      navigator.clipboard?.writeText(EMAIL)
+      setCopied(true)
+    },
+  ]
+}
+
+/**
+ * The same three as small pills for the scrolling home's intro (Dec 10 2026, the user's
+ * ask; plain labels at the paragraphs' size before): "Email me!" the filled `secondary`
+ * pill (black in light, cream in dark), copying the address, and LinkedIn and GitHub as
+ * outlined links, all at the `sm` height.
+ */
+export function ContactPills() {
+  const [copied, copy] = useCopyEmail()
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: space.sm, flexShrink: 0 }}>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="hit-40"
+        aria-label={copied ? 'Email copied' : `Email me! Copy ${EMAIL}`}
+        // The check at regular weight: duotone's tint read as a blot behind it.
+        trailingIcon={copied ? <Check size={16} weight="regular" /> : <Copy size={16} />}
+        onClick={copy}
+      >
+        {/* Both words hold the cell, so the links beside it don't move on a copy. */}
+        <span style={{ display: 'grid' }}>
+          {['Email me!', 'Copied'].map((label) => (
+            <span key={label} style={{ gridArea: '1 / 1', visibility: (label === 'Copied') === copied ? 'visible' : 'hidden' }}>
+              {label}
+            </span>
+          ))}
+        </span>
+      </Button>
+      <LinkPill href={LINKEDIN_URL} size="sm">
+        LinkedIn
+      </LinkPill>
+      <LinkPill href={GITHUB_URL} size="sm">
+        GitHub
+      </LinkPill>
+    </div>
+  )
+}
+
 /**
  * The row of contact pills under the Hi tab's hero copy: the email, LinkedIn and
  * GitHub. The email pill reads "Email me!" with a copy icon after it; a click
@@ -28,13 +83,7 @@ const PILL_PAD = space.lg
  * while the texture is up, `CalmButton` pauses it, set off by a divider.
  */
 export default function ContactButtons() {
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!copied) return
-    const timeout = setTimeout(() => setCopied(false), 1500)
-    return () => clearTimeout(timeout)
-  }, [copied])
+  const [copied, copy] = useCopyEmail()
 
   return (
     <div
@@ -54,10 +103,7 @@ export default function ContactButtons() {
         aria-label={copied ? 'Email copied' : `Copy email, ${EMAIL}`}
         // The check in the label's own colour at regular weight: duotone's tint read as a blot behind it.
         trailingIcon={copied ? <Check size={20} weight="regular" /> : <Copy size={20} />}
-        onClick={() => {
-          navigator.clipboard?.writeText(EMAIL)
-          setCopied(true)
-        }}
+        onClick={copy}
       >
         {copied ? 'Copied' : 'Email me!'}
       </Button>
@@ -76,7 +122,7 @@ export default function ContactButtons() {
  * `<button>`, so this pulls its palette and opacity from `buttonStyles` rather
  * than nesting one in an anchor.
  */
-function LinkPill({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
+function LinkPill({ href, icon, size = 'md', children }: { href: string; icon?: ReactNode; size?: 'sm' | 'md'; children: ReactNode }) {
   const [hovered, setHovered] = useState(false)
   const state = hovered ? 'hover' : 'default'
   const palette = resolvePalette('ghost', state)
@@ -93,27 +139,29 @@ function LinkPill({ href, icon, children }: { href: string; icon: ReactNode; chi
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: space.sm,
-        height: control.md,
+        gap: size === 'sm' ? '6px' : space.sm,
+        height: control[size],
         boxSizing: 'border-box',
-        padding: `0 ${PILL_PAD}`,
+        padding: size === 'sm' ? `0 ${space.md} 0 ${space.lg}` : `0 ${PILL_PAD}`,
         borderRadius: radius.full,
         border: `1px solid ${palette.borderColor}`,
         background: palette.background,
         color: palette.color,
         opacity: resolveOpacity('ghost', state),
-        ...type['label-l'],
+        ...type[size === 'sm' ? 'label-m' : 'label-l'],
         textDecoration: 'none',
         whiteSpace: 'nowrap',
         transition: 'background 150ms ease, border-color 150ms ease',
       }}
     >
-      <span style={{ display: 'inline-flex' }} aria-hidden>
-        {icon}
-      </span>
+      {icon && (
+        <span style={{ display: 'inline-flex' }} aria-hidden>
+          {icon}
+        </span>
+      )}
       {children}
       <span style={{ display: 'inline-flex', color: color.text.muted }} aria-hidden>
-        <ArrowUpRight size={16} />
+        <ArrowUpRight size={size === 'sm' ? 14 : 16} />
       </span>
     </a>
   )
@@ -188,7 +236,8 @@ function PatternTiles({ paused }: { paused: boolean }) {
  * outlined button of the LinkedIn / GitHub links but square-cornered, like the
  * texture's cells, led by three of them; first in the row, with a hairline
  * between it and the contact pills (`divider`). The other home tabs carry it
- * too, at the foot of their copy, beside the same texture. Every copy shares
+ * too, at the foot of their copy, beside the same texture, and the scrolling
+ * home has it under Hi's contact labels. Every copy shares
  * one paused state. Shown only where the texture is (desktop, `HOME_TEXTURE`)
  * and moving (not under reduced motion, which already holds it still).
  */

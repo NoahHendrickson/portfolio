@@ -89,8 +89,8 @@ export const RefreshCw = (props: IconProps) => <Glyph name="RefreshCw" {...props
 export const Search = (props: IconProps) => <Glyph name="Search" {...props} />
 export const Settings = (props: IconProps) => <Glyph name="Settings" {...props} />
 export const Zap = (props: IconProps) => <Glyph name="Zap" {...props} />
-/** New sprint (`Package04Icon`). */
-export const Package04 = (props: IconProps) => <Glyph name="Package04" {...props} />
+/** New project (`StructureFolderIcon`). */
+export const StructureFolder = (props: IconProps) => <Glyph name="StructureFolder" {...props} />
 /** The footer's Usage (`ChartNoAxesColumnIcon`). */
 export const ChartNoAxesColumn = (props: IconProps) => <Glyph name="ChartNoAxesColumn" {...props} />
 

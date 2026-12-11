@@ -57,18 +57,23 @@ export function leavesApart(spread: number): { leaf: number; inks: Ink[] }[] {
 
 /** A glyph as one outline on its 16-square cell, centred on its own bounds (not the grid's floor). */
 export function glyphPath(glyph: Glyph): string {
+  const boxes = glyphBoxes(glyph)
+  return boxes.length ? unionPath(boxes, 0) : ''
+}
+
+export type GlyphBox = { x: number; y: number; w: number; h: number }
+
+/** The glyph's squares, centred on its own bounds in the 16-unit box. */
+export function glyphBoxes(glyph: Glyph): GlyphBox[] {
   const boxes = glyph.rects.map(([x, y, w, h]) => ({ x, y, w, h }))
-  if (!boxes.length) return ''
+  if (!boxes.length) return []
   const minX = Math.min(...boxes.map((b) => b.x))
   const maxX = Math.max(...boxes.map((b) => b.x + b.w))
   const minY = Math.min(...boxes.map((b) => b.y))
   const maxY = Math.max(...boxes.map((b) => b.y + b.h))
   const dx = (16 - (maxX - minX)) / 2 - minX
   const dy = (16 - (maxY - minY)) / 2 - minY
-  return unionPath(
-    boxes.map((b) => ({ ...b, x: b.x + dx, y: b.y + dy })),
-    0,
-  )
+  return boxes.map((b) => ({ ...b, x: b.x + dx, y: b.y + dy }))
 }
 
 export type NamedGlyph = { name: string; d: string }

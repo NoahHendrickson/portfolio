@@ -290,6 +290,34 @@ html, body {
   }
 }
 
+/* The project pages' content coming in as you scroll (`Appear`): it rises into place, pictures
+   and clips growing to full size as they do, with no bounce. The fade is over early, so what you
+   see is the move (Dec 7 2026; a 600ms fade over a 20px rise read as only a fade). */
+.appear {
+  opacity: 0;
+  transform: translateY(48px);
+  transform-origin: 50% 0;
+  transition:
+    opacity 220ms ease-out,
+    transform 900ms cubic-bezier(0.3, 0.4, 0.15, 1);
+}
+.appear:has(img, video) {
+  transform: translateY(88px) scale(0.93);
+}
+.appear[data-shown],
+.appear[data-shown]:has(img, video) {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .appear,
+  .appear:has(img, video) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 /* A curved page's copy tab (`ProjectCurved`): it starts as a stub under the
    media and grows to the right on the same spring. The
    surface's edge moves rather than scaling, so its corner and the concave curve
@@ -906,32 +934,6 @@ html, body {
   margin: 0;
 }
 
-/* The kit's live Petals grid (KitGlassPetals): the app's tiles, larger and wider on the page only
-   (the user's ask, Nov 27 2026; the app is unchanged). The captured tiles are 57.5 wide in a 254 grid;
-   here the columns run 76 each and the whole grid draws 1.15x, so each tile shows more of its name.
-   The widths the capture fixed give way to the column, and the status badge keeps its captured right
-   inset rather than its left. */
-[data-kit-petals] > ul {
-  zoom: 1.15;
-  width: auto !important;
-  grid-template-columns: repeat(4, 76px) !important;
-}
-[data-kit-petals] li,
-[data-kit-petals] li > div,
-[data-kit-petals] li > div > div {
-  width: auto !important;
-}
-[data-kit-petals] li > div > div > span:last-child {
-  width: 100% !important;
-}
-[data-kit-petals] li > div > div > span:last-child > span {
-  width: auto !important;
-  max-width: 100%;
-}
-[data-kit-petals] [data-fork-bot-grid-badge] {
-  left: auto !important;
-}
-
 /* no3y Code's workflow carousel (`WorkflowCarousel`, Nov 30 2026). The track and the tab pill
    land together on the iOS sheet curve; while a finger is down both follow it with no
    transition, and a release retargets from wherever they are. Reduced motion just switches
@@ -1009,7 +1011,24 @@ html, body {
     opacity: 1;
   }
 }
+/* The quiet layout's text over the carousel: the old one goes first, then the new one comes in. */
+.wf-caption {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 140ms ease-out,
+    visibility 0s 140ms;
+}
+.wf-caption[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 260ms ease-out 140ms;
+}
 @media (prefers-reduced-motion: reduce) {
+  .wf-caption,
+  .wf-caption[data-shown],
   .wf-track,
   .wf-dot-mark {
     transition: none;
@@ -1029,3 +1048,1122 @@ html, body {
 .phone-swipe-dots[data-over] .wf-dot-mark {
   background: #fff;
 }
+
+/* Split-flap text (`FlipText`, the scrolling home's headline, Dec 4 2026). A cell is
+   sized by its final letter (`.flap-sizer`, hidden) with the letter it shows laid
+   over it. The flips themselves are drawn on a canvas (`flapCanvas.ts`, Dec 7 2026):
+   each folding half was a CSS 3D element, and so a browser layer, before. */
+.flap {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+.flap-sizer {
+  visibility: hidden;
+}
+/* The headline's picture (Dec 6 2026, the photo before "Noah"): a circle a hair over the
+   type size, with a word-ish gap after it, centred on the capitals. */
+.flap-picture-box {
+  display: inline-block;
+  width: 1.04em;
+  margin-right: 0.2em;
+}
+.flap-picture {
+  flex-shrink: 0;
+  width: 1.04em;
+  height: 1.04em;
+  margin-right: 0.2em;
+}
+/* The same picture once the board is at rest and the name is a popover's trigger. Its
+   zero-width space gives it the name's line box, so the two share a baseline. */
+.flap-link-picture {
+  position: relative;
+  flex-shrink: 0;
+  width: 1.04em;
+  margin-right: 0.2em;
+}
+.flap-link-picture > img {
+  position: absolute;
+  top: calc(50% - 0.52em);
+  left: 0;
+  width: 1.04em;
+  max-width: none;
+  height: 1.04em;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.flap-picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.flap-face {
+  position: absolute;
+  inset: -0.12em -0.08em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* The canvas a change is drawn on (`FlapCanvas` places and sizes it), over the line. */
+.flap-canvas {
+  position: absolute;
+  display: none;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* The scrolling home's left column and mockup sizes (`ScrollHome`). The column
+   is 40vw (Dec 5 2026, after a ~1950-wide monitor left a wide empty gap
+   between copy and mockup; it was 48vw up to 860 with a 13% inset): an 8vw
+   inset off the window's left edge, the copy's 580 measure filling the rest so
+   it ends about 120 short of the mockup (34vw with a 6vw inset read cramped
+   and hugged the left edge). On a 16-inch MacBook
+   and smaller (1728 wide and down) the column narrows further and its type
+   steps down (Dec 4 2026). */
+:root {
+  --sh-left-w: clamp(540px, 40vw, 800px);
+  --sh-left-pad: clamp(96px, 8vw, 168px);
+  --sh-left-gap: clamp(32px, 2.5vw, 48px);
+  --sh-copy-max: 580px;
+  --sh-headline: clamp(24px, 1.36vw, 28px);
+  --sh-line: 19px;
+  --sh-body: 17px;
+  --sh-label: 15px;
+  --sh-float-inset: clamp(32px, 6%, 120px);
+  --sh-float-max-h: 72cqh;
+  /* A mockup window's drop (`MockWindow`). */
+  --sh-window-drop: 0 24px 60px rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.2);
+  /* A project's copy: its measure, or what the column leaves it. Hi's runs wider (Dec 6 2026), past
+     the column, and starts in the middle of the page: `--sh-hi-centre` is how far right of the column. */
+  --sh-copy-w: min(var(--sh-copy-max), var(--sh-left-w) - var(--sh-left-pad) - var(--sh-left-gap));
+  --sh-hi-w: clamp(360px, 32.5vw, 600px);
+  --sh-hi-centre: calc((100vw - var(--sh-hi-w)) / 2 - var(--sh-left-pad));
+  /* Hi's copy starts this far above the middle of the window, easing down to its column's
+     place as it slides (Dec 9 2026, the user's ask: it sat low). */
+  --sh-hi-raise: clamp(0px, 14vh - 80px, 72px);
+}
+/* The home cards' windows (`MockWindow` in `ScrollHome`, Dec 9 2026, the user's ask: the single grey
+   drop read muddy): a hairline, then a drop in five layers, tight and dark at the window's edge and
+   wide and faint further out, each in a deep tone of the card's own ground (`--mock-shade`, set on
+   `FloatCard`) rather than black, so on the light blue or yellow it reads as shade, not grey haze. */
+.mock-window {
+  --s: var(--mock-shade, rgb(0 0 0));
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, var(--s) 55%, transparent),
+    0 1px 2px color-mix(in srgb, var(--s) 14%, transparent),
+    0 3px 6px color-mix(in srgb, var(--s) 12%, transparent),
+    0 8px 16px color-mix(in srgb, var(--s) 12%, transparent),
+    0 18px 36px color-mix(in srgb, var(--s) 14%, transparent),
+    0 36px 72px color-mix(in srgb, var(--s) 18%, transparent);
+}
+@media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
+  /* Under half its desktop size on a phone, so the drop is about half as long. */
+  .mock-window {
+    box-shadow:
+      0 0 0 0.5px color-mix(in srgb, var(--s) 55%, transparent),
+      0 1px 1px color-mix(in srgb, var(--s) 14%, transparent),
+      0 2px 3px color-mix(in srgb, var(--s) 12%, transparent),
+      0 4px 8px color-mix(in srgb, var(--s) 12%, transparent),
+      0 9px 18px color-mix(in srgb, var(--s) 14%, transparent),
+      0 18px 36px color-mix(in srgb, var(--s) 18%, transparent);
+  }
+}
+/* The phone layout (`MOBILE_QUERY`). */
+@media (max-width: 900px), (max-height: 600px) and (pointer: coarse) {
+  :root {
+    --sh-hi-w: 100%;
+    /* The window is under half its desktop size here, so its drop is much smaller. */
+    --sh-window-drop: 0 5px 14px rgb(0 0 0 / 0.22), 0 1px 4px rgb(0 0 0 / 0.14);
+  }
+}
+@media (min-width: 768px) and (max-width: 1728px) {
+  :root {
+    --sh-left-w: clamp(420px, 34vw, 580px);
+    --sh-left-pad: clamp(80px, 6vw, 104px);
+    --sh-left-gap: clamp(24px, 2vw, 40px);
+    --sh-copy-max: 460px;
+    --sh-headline: clamp(20px, 1.46vw, 24px);
+    --sh-line: 17px;
+    --sh-body: 16px;
+    --sh-label: 14px;
+    --sh-float-inset: clamp(32px, 7%, 96px);
+    --sh-float-max-h: 70cqh;
+  }
+}
+
+/* The scrolling home's held copy (`ScrollHome`): every section's body sits in one
+   grid cell and only the active one shows, its blocks rising in one after
+   another just behind the headline's flip; the one leaving fades straight out. */
+.scroll-home-copy {
+  visibility: hidden;
+  transition: visibility 0s 220ms;
+}
+.scroll-home-copy[data-active] {
+  visibility: visible;
+  transition: none;
+}
+.scroll-home-copy > * {
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(4px);
+  transition: opacity 200ms ease, transform 200ms ease, filter 200ms ease;
+}
+.scroll-home-copy[data-active] > * {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition-duration: 520ms, 640ms, 520ms;
+  transition-timing-function: ease, var(--spring), ease;
+  transition-delay: 220ms;
+}
+.scroll-home-copy[data-active] > :nth-child(2) { transition-delay: 300ms; }
+.scroll-home-copy[data-active] > :nth-child(3) { transition-delay: 380ms; }
+.scroll-home-copy[data-active] > :nth-child(4) { transition-delay: 460ms; }
+.scroll-home-copy[data-active] > :nth-child(5) { transition-delay: 540ms; }
+
+/* A section's mockup settles as its panel scrolls in: up from 94% and 48px low, at
+   rest once the panel's top reaches the window's. `--enter` (0 to 1) is set from the
+   scroll by `ScrollHome` (CSS scroll timelines would read body, which the html / body
+   `overflow-x: hidden` makes a scroll container that never scrolls); without it, at rest. */
+@property --enter { syntax: '<number>'; inherits: false; initial-value: 1; }
+.scroll-home-lift {
+  transform: translateY(calc((1 - var(--enter, 1)) * 48px)) scale(calc(0.94 + 0.06 * var(--enter, 1)));
+  /* Solid by half way in, so a card reads as soon as it shows. */
+  opacity: calc(0.6 + 0.8 * var(--enter, 1));
+  /* Its own layer, drawn once: without it the browser redraws the card (its big images and
+     blurred window shadows) at every new scale on every scroll frame, which dropped frames. */
+  will-change: transform, opacity;
+}
+.scroll-home-lift > * {
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  a.scroll-home-card:hover {
+    transform: scale(1.015);
+  }
+}
+/* A section's "View project": no arrow at rest. On hover or focus the pill grows to make
+   room and the arrow slides in from behind the label, on the page's spring. */
+.pill-go-arrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 0;
+  margin-left: 0;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: width 320ms var(--spring), margin-left 320ms var(--spring), transform 420ms var(--spring), opacity 160ms ease;
+}
+.pill-go:hover .pill-go-arrow,
+.pill-go:focus-visible .pill-go-arrow {
+  width: 16px;
+  margin-left: 6px;
+  opacity: 1;
+  transform: translateX(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill-go-arrow { transition: none; }
+  .scroll-home-lift { transform: none; opacity: 1; }
+  .scroll-home-copy > *,
+  .scroll-home-copy[data-active] > * { transition: none; }
+  .scroll-home-lift > * { transition: none; }
+}
+
+/* The held copy, sliding from the middle of the page to its column as Hi scrolls away (`useIntroSlide`). */
+@property --slide { syntax: '<number>'; inherits: false; initial-value: 0; }
+/* It takes focus only as a stand-in when the control that had it hides (`keepFocus`), so no ring round the whole column. */
+.scroll-home-held:focus {
+  outline: none;
+}
+.scroll-home-held {
+  transform: translate(calc((1 - var(--slide, 0)) * var(--sh-hi-centre)), calc((var(--slide, 0) - 1) * var(--sh-hi-raise)));
+  will-change: transform;
+}
+
+/* About me's right side on the scrolling home (`IntroPager`, Dec 6 2026): a list of text and the
+   pages its rows open, stacked in one cell as tall as the tallest, so Back and the arrows
+   hold still. No card; strength alone (muted, primary) sets the order. Sizes follow the
+   panel's height (`cqh`). */
+.intro-pager {
+  position: relative;
+  display: grid;
+  align-items: center;
+  width: min(100%, clamp(540px, 66cqh, 700px));
+}
+.intro-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transition: opacity 320ms ease 80ms, transform 520ms var(--spring) 80ms;
+}
+.intro-page {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transition: opacity 320ms ease 60ms, transform 480ms var(--spring) 60ms;
+}
+.intro-layer[data-side],
+.intro-page[data-side] {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 140ms ease, transform 140ms ease, visibility 0s 140ms;
+}
+/* An open page's copies go with the reader, not on their own. */
+.intro-reader[data-side] .intro-page { visibility: inherit; }
+.intro-reader[data-side] .intro-page[data-side] { visibility: hidden; }
+.intro-layer[data-side='before'],
+.intro-page[data-side='before'] { transform: translateX(-24px); }
+.intro-layer[data-side='after'],
+.intro-page[data-side='after'] { transform: translateX(24px); }
+
+.intro-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 4.6cqh, 48px);
+}
+.intro-label {
+  margin: 0 0 10px;
+  font-size: calc(var(--sh-label) - 1px);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+}
+/* A row reads as one line of text: the faint dates or number, then the words. */
+.intro-row {
+  display: block;
+  width: 100%;
+  padding: 0.36em 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: clamp(15px, 1.85cqh, 19px);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: opacity 180ms ease;
+}
+.intro-aside {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  opacity: 0.4;
+}
+.intro-go {
+  display: inline-block;
+  margin-left: 0.4em;
+  vertical-align: -0.12em;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 160ms ease, transform 420ms var(--spring);
+}
+.intro-row:focus-visible .intro-go {
+  opacity: 1;
+  transform: none;
+}
+/* Under the pointer a row holds its strength and the rest step back. */
+@media (hover: hover) and (pointer: fine) {
+  .intro-list:has(.intro-row:hover) .intro-row:not(:hover) { opacity: 0.4; }
+  .intro-row:hover .intro-go {
+    opacity: 1;
+    transform: none;
+  }
+}
+.intro-row:focus-visible,
+.intro-back:focus-visible,
+.intro-arrow:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.intro-reader {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: clamp(20px, 3.4cqh, 36px);
+}
+.intro-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: -8px;
+}
+.intro-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin-right: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: calc(var(--sh-label) - 1px);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+.intro-back:hover { color: var(--color-text-primary); }
+.intro-count {
+  margin-right: 8px;
+  font-size: calc(var(--sh-label) - 1px);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.intro-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.intro-arrow:hover { background: var(--color-bg-tint); }
+.intro-arrow[aria-disabled='true'] {
+  background: none;
+  opacity: 0.3;
+  cursor: default;
+}
+.intro-pages { display: grid; }
+.intro-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.intro-title,
+.intro-dates {
+  margin: 0;
+  font-size: clamp(18px, 2.2cqh, 24px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  text-wrap: pretty;
+}
+.intro-dates {
+  font-weight: 400;
+  opacity: 0.4;
+}
+.intro-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 40em;
+  font-size: clamp(14px, 1.65cqh, 17px);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.intro-body p { margin: 0; }
+.intro-body h4 {
+  margin: 0 0 6px;
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.intro-body ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Each line leads with a small orange square, a pixel like the texture's. */
+.intro-body li {
+  position: relative;
+  padding-left: 14px;
+}
+.intro-body li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(0.75em - 2px);
+  width: 4px;
+  height: 4px;
+  background: var(--color-orange);
+}
+.intro-bullets li + li { margin-top: 10px; }
+.intro-note { color: var(--color-text-muted); }
+.intro-result {
+  display: block;
+  font-weight: 500;
+  color: var(--color-orange);
+}
+/* A phone has no panel for `cqh` to read, so its sizes are set. */
+.intro-pager[data-phone] { width: 100%; }
+.intro-pager[data-phone] .intro-list { gap: 32px; }
+.intro-pager[data-phone] .intro-label { margin-bottom: 4px; }
+.intro-pager[data-phone] .intro-row {
+  padding: 10px 0;
+  font-size: 16px;
+}
+.intro-pager[data-phone] .intro-reader { gap: 16px; }
+.intro-pager[data-phone] .intro-title,
+.intro-pager[data-phone] .intro-dates { font-size: 18px; }
+.intro-pager[data-phone] .intro-body { font-size: 15px; }
+/* In Hi's copy column on the scrolling home (Hi's Career and Thoughts tabs): the home's own
+   type, and the list held at the top of the cell rather than centred in it. */
+.intro-pager[data-inline] {
+  width: 100%;
+  align-items: start;
+}
+.intro-pager[data-inline] .intro-list { gap: 24px; }
+.intro-pager[data-inline] .intro-row { font-size: var(--sh-body); }
+.intro-pager[data-inline] .intro-reader { gap: 20px; }
+.intro-pager[data-inline] .intro-title,
+.intro-pager[data-inline] .intro-dates { font-size: var(--sh-line); }
+.intro-pager[data-inline] .intro-body { font-size: var(--sh-body); }
+
+/* Hi's tabs (`HiTabs` in `ScrollHome`, Dec 9 2026): a short column of plain labels left of the
+   headline, the picked one at full strength. They fade as the copy slides off to its column. */
+.hi-tabs {
+  position: absolute;
+  top: 0;
+  right: calc(100% + clamp(40px, 4vw, 72px));
+  display: grid;
+  /* The labels keep their own width. */
+  justify-items: end;
+  gap: 28px;
+  transition: opacity 200ms ease, visibility 0s 0s;
+}
+.hi-tabs-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.scroll-home-held[data-slid] .hi-tabs {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 160ms ease, visibility 0s 160ms;
+}
+.hi-tabs[data-row] {
+  position: static;
+  justify-items: start;
+  margin-bottom: 8px;
+}
+.hi-tabs[data-row] .hi-tabs-nav {
+  flex-direction: row;
+  gap: 20px;
+}
+.hi-tab {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--sh-label);
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+.hi-tab[aria-pressed='true'] { color: var(--color-text-primary); }
+@media (hover: hover) {
+  .hi-tab:hover { color: var(--color-text-primary); }
+}
+.hi-tab:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.hi-tabs { pointer-events: auto; }
+
+/* Career and Thoughts (`HiPanels.tsx`, Dec 9 2026): laid over Hi's headline, lines and
+   copy, which fade out under them, from the headline's top and wider than Hi's copy, so
+   all of it fits the window. Sizes follow the window's height so a short one still fits. */
+.scroll-home-held {
+  --hi-wide-w: min(1000px, calc((100vw + var(--sh-hi-w)) / 2 - 72px));
+  --hi-wide-body: clamp(13px, 1.8vh, 18px);
+  --hi-wide-small: clamp(12px, 1.6vh, 15px);
+  --hi-wide-head: clamp(16px, 2.3vh, 24px);
+}
+.hi-fade {
+  transition: opacity 360ms ease 120ms, transform 560ms var(--spring) 120ms, visibility 0s;
+}
+.scroll-home-held[data-wide] .hi-fade {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-12px);
+  transition: opacity 180ms ease, transform 180ms ease-in, visibility 0s 180ms;
+}
+.hi-wide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--hi-wide-w);
+  /* The panel, then the contact row with the stimmy button at its foot. */
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 3.6vh, 40px);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 160ms ease, visibility 0s 160ms;
+}
+.hi-wide[data-shown] {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 200ms ease 60ms, visibility 0s;
+}
+/* Coming in, the panel's parts rise into place one after another, top to bottom (the roles
+   switch, then the role; each idea; the contact row last), on the page's spring. Going out
+   they drop away together, quickly. */
+.hi-wide :is(.hi-career > *, .hi-thoughts > *),
+.hi-wide > :last-child {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+.hi-wide[data-shown] :is(.hi-career > *, .hi-thoughts > *),
+.hi-wide[data-shown] > :last-child {
+  opacity: 1;
+  transform: none;
+  transition: opacity 360ms ease var(--d, 0ms), transform 640ms var(--spring) var(--d, 0ms);
+}
+.hi-wide :is(.hi-career, .hi-thoughts) > :nth-child(1) { --d: 120ms; }
+.hi-wide :is(.hi-career, .hi-thoughts) > :nth-child(2) { --d: 180ms; }
+.hi-wide .hi-thoughts > :nth-child(3) { --d: 240ms; }
+.hi-wide .hi-thoughts > :nth-child(4) { --d: 300ms; }
+.hi-wide > :last-child { --d: 300ms; }
+.hi-wide:has(.hi-thoughts) > :last-child { --d: 380ms; }
+.scroll-home-held[data-slid] .hi-wide {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.hi-small-label {
+  margin: 0 0 8px;
+  font-size: var(--hi-wide-small);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+.hi-ink { color: var(--color-text-primary); }
+/* Each line leads with a small orange square, a pixel like the texture's. */
+.hi-dots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hi-dots li {
+  position: relative;
+  padding-left: 14px;
+}
+.hi-dots li + li { margin-top: 4px; }
+.hi-dots li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(0.75em - 2px);
+  width: 4px;
+  height: 4px;
+  background: var(--color-orange);
+}
+
+.hi-career {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 3.4vh, 36px);
+}
+/* The roles as a switch: the company over its role and dates on one line, the picked one
+   at full strength, the other stepped back (no rule under it since Dec 9 2026, the user's ask). */
+.hi-career-roles {
+  display: flex;
+  gap: clamp(32px, 4vw, 56px);
+}
+.hi-career-role {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity 160ms ease;
+}
+.hi-career-role[aria-selected='true'] { opacity: 1; }
+@media (hover: hover) {
+  .hi-career-role:hover { opacity: 1; }
+}
+.hi-career-role:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.hi-career-company {
+  /* A step under the panel's headings (Dec 9 2026, the user's ask). */
+  font-size: clamp(14px, 1.9vh, 20px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+.hi-career-meta {
+  font-size: var(--hi-wide-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.hi-career-dates {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.hi-career-views { display: grid; }
+.hi-career-view {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: start;
+  gap: clamp(32px, 3.6vw, 56px);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 140ms ease, transform 140ms ease, visibility 0s 140ms;
+}
+.hi-career-view[data-shown] {
+  visibility: inherit;
+  opacity: 1;
+  transform: none;
+  transition: opacity 320ms ease 60ms, transform 480ms var(--spring) 60ms, visibility 0s;
+}
+.hi-career-story {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+  font-size: var(--hi-wide-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.hi-career-story p { margin: 0; }
+.hi-career-side {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2.6vh, 28px);
+  font-size: var(--hi-wide-small);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+.hi-career-side h4 { margin: 0 0 8px; }
+.hi-career-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hi-career-results li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hi-career-result {
+  /* The same size as the rest of the column (Dec 9 2026, the user's ask), set apart by weight in full ink (orange until Dec 10 2026). */
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+/* The four ideas two by two: the number, then the title in full ink and its paragraphs softer. */
+.hi-thoughts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 4vh, 44px) clamp(32px, 3.6vw, 56px);
+  font-size: var(--hi-wide-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.hi-thought {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+.hi-thought p { margin: 0; }
+.hi-thought-number {
+  margin-right: 0.6em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.hi-thought-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  color: var(--color-text-primary);
+  text-wrap: pretty;
+}
+
+/* A phone stacks both in one column at set sizes. */
+.hi-career[data-phone],
+.hi-thoughts[data-phone] {
+  --hi-wide-body: 16px;
+  --hi-wide-small: 14px;
+  --hi-wide-head: 18px;
+}
+.hi-career[data-phone] .hi-career-roles { gap: 24px; }
+.hi-career[data-phone] .hi-career-company { font-size: 16px; }
+.hi-career[data-phone] .hi-career-meta { white-space: normal; }
+.hi-career[data-phone] .hi-career-view { grid-template-columns: 1fr; gap: 28px; }
+.hi-thoughts[data-phone] { grid-template-columns: 1fr; gap: 32px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hi-tabs,
+  .hi-fade,
+  .hi-wide,
+  .hi-wide[data-shown],
+  .hi-wide :is(.hi-career > *, .hi-thoughts > *),
+  .hi-wide > :last-child,
+  .hi-career-view,
+  .hi-career-view[data-shown] { transition: none; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-layer,
+  .intro-page,
+  .intro-go,
+  .intro-layer[data-side],
+  .intro-page[data-side] { transition: none; transform: none; }
+}
+
+/* The scrolling home's dash rail (`SectionRail`): a dash per section down the
+   window's far left edge, like the turn markers beside a no3y Code thread. The
+   one on screen is the text colour and longer; the rest sit faint. Each dash's
+   button is a 48 × 20 target round its 2px line, and its popover opens to the
+   right on hover or keyboard focus. */
+.scroll-rail {
+  position: fixed;
+  top: 50%;
+  left: 12px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-50%);
+}
+.scroll-rail-mark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 48px;
+  height: 14px;
+  padding: 0 0 0 12px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.scroll-rail-dash {
+  display: block;
+  width: 12px;
+  height: 3px;
+  border-radius: 1.5px;
+  background: var(--color-text-primary);
+  opacity: 0.25;
+  transition: width 240ms var(--spring), opacity 200ms ease;
+}
+.scroll-rail-mark:hover .scroll-rail-dash,
+.scroll-rail-mark:focus-visible .scroll-rail-dash {
+  opacity: 0.6;
+}
+.scroll-rail-mark[aria-current] .scroll-rail-dash {
+  width: 20px;
+  opacity: 1;
+}
+.scroll-rail-mark:focus-visible {
+  outline: none;
+}
+.scroll-rail-mark:focus-visible .scroll-rail-dash {
+  box-shadow: 0 0 0 3px var(--color-bg-primary), 0 0 0 5px var(--color-orange);
+}
+.scroll-rail-pop {
+  position: absolute;
+  top: 50%;
+  left: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 320px;
+  padding: 8px 8px 14px;
+  border-radius: 20px;
+  background: var(--color-bg-raised);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.1), 0 0 0 1px var(--color-border-subtle);
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-4px, -50%) scale(0.97);
+  transform-origin: left center;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.scroll-rail-mark:hover .scroll-rail-pop,
+.scroll-rail-mark:focus-visible .scroll-rail-pop {
+  opacity: 1;
+  transform: translate(0, -50%);
+  transition-duration: 180ms;
+}
+.scroll-rail-pop img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.scroll-rail-pop-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 6px;
+}
+.scroll-rail-pop-title {
+  display: flex;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+}
+.scroll-rail-pop-index {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.scroll-rail-pop-line {
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-rail-dash,
+  .scroll-rail-pop { transition: none; }
+}
+
+/* Texture flip (`FlipText` with `mode="texture"`, `FLIP_STYLE` in `layout.ts`, Dec 4 2026):
+   while a character changes, one of the home texture's cells stands in for it. The cover
+   is the letter's own width (with a hair taken off so neighbouring covers keep the
+   texture's gaps, and never under 0.42em, so an i or an l still gets a readable tile)
+   by 0.8em, centred on the cell a touch above the line's middle so it sits over the cap
+   height. It is absolute over the cell's sizer, so it never moves the line. */
+.tflip-cover {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(calc(100% - 0.06em), 0.42em);
+  height: 0.8em;
+  transform: translate(-50%, calc(-50% - 0.04em));
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The scrolling home's window scrollbar (`useSectionScrollbar` in `ScrollHome`,
+   Dec 5 2026): its thumb a gradient of the section on screen's backdrop colors,
+   switching at once from one section's to the next (an eased switch restyled the whole
+   page every frame for 600ms, mid-scroll). Desktop only, on that page only. */
+/* Not inherited, or each switch would restyle every element on the page; the thumb asks for them. */
+@property --sb-1 { syntax: '<color>'; inherits: false; initial-value: #a174f3; }
+@property --sb-2 { syntax: '<color>'; inherits: false; initial-value: #fda57d; }
+@property --sb-3 { syntax: '<color>'; inherits: false; initial-value: #fdd17a; }
+:root.sh-bars::-webkit-scrollbar {
+  /* A 4px thumb, 3 clear of each side (8px until Dec 6 2026). */
+  width: 10px;
+  background: var(--color-bg-primary);
+}
+:root.sh-bars::-webkit-scrollbar-thumb {
+  --sb-1: inherit;
+  --sb-2: inherit;
+  --sb-3: inherit;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  /* Faint at rest (Dec 6 2026: full strength read too strong), a step up under the pointer. */
+  background: linear-gradient(
+      color-mix(in srgb, var(--sb-1) 35%, transparent),
+      color-mix(in srgb, var(--sb-2) 35%, transparent),
+      color-mix(in srgb, var(--sb-3) 35%, transparent)
+    )
+    padding-box;
+  min-height: 48px;
+}
+:root.sh-bars::-webkit-scrollbar-thumb:hover,
+:root.sh-bars::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(
+      color-mix(in srgb, var(--sb-1) 60%, transparent),
+      color-mix(in srgb, var(--sb-2) 60%, transparent),
+      color-mix(in srgb, var(--sb-3) 60%, transparent)
+    )
+    padding-box;
+}
+/* Firefox has no thumb gradient: the section's first color, solid. */
+@supports not selector(::-webkit-scrollbar) {
+  :root.sh-bars {
+    scrollbar-color: color-mix(in srgb, var(--sb-1) 35%, transparent) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+/* The quiet project layout (`Quiet.tsx`). */
+/* Back and Contact: plain text at rest, a full pill on hover (Dec 9 2026, the user's
+   ask; an underline before). `!important` beats Contact's inline transparent fill, and
+   an open Contact is left to its hung menu's shape. */
+.quiet-pill {
+  transition: background-color 0.15s;
+}
+@media (hover: hover) {
+  .quiet-pill:hover:not([aria-expanded='true']) {
+    background-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent) !important;
+  }
+}
+.quiet-inline-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.quiet-inline-link:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+/* A link in a Lead that acts rather than goes somewhere (the password page's Email me copies). */
+button.quiet-inline-link {
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* `useCopiedCursor`: a pill in place of the cursor after a copy. */
+html.copied-cursor-on,
+html.copied-cursor-on * {
+  cursor: none !important;
+}
+.copied-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+.copied-cursor[data-leaving] {
+  opacity: 0;
+}
+.copied-cursor-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--color-text-primary);
+  color: var(--color-bg-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+  /* Grows out of the pointer's tip. */
+  transform-origin: 0 0;
+  animation: copied-cursor-in 320ms var(--spring) both;
+}
+@keyframes copied-cursor-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copied-cursor-pill {
+    animation: none;
+  }
+}
+.quiet-pill:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
+}
+
+/* Dither Studio's wallpapers: the Download pill comes up under the pointer, on
+   keyboard focus, or after a tap (`data-tapped`). Hidden, it lets the tap
+   through to the wallpaper. */
+.wallpaper {
+  position: relative;
+  container-type: inline-size;
+}
+.wallpaper-download {
+  padding: 0 14px;
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity 160ms ease-out, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wallpaper[data-tapped] .wallpaper-download,
+.wallpaper-download:focus-visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  .wallpaper:hover .wallpaper-download {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .wallpaper:hover .wallpaper-download:hover { opacity: 0.88; }
+}
+.wallpaper-download:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
+}
+@container (max-width: 150px) {
+  .wallpaper-download { width: 32px; padding: 0; }
+  .wallpaper-download-label { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper-download { transform: none; transition-property: opacity; }
+}
+
+/* The password page's field, with Unlock inside it (`WorkGate`). */
+.gate-field {
+  display: flex;
+  width: 100%;
+  max-width: 360px;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-bg-primary));
+  transition: border-color 150ms ease-out;
+}
+.gate-field:focus-within {
+  border-color: color-mix(in srgb, var(--color-text-primary) 35%, transparent);
+}
+.gate-field[data-error] {
+  border-color: var(--color-orange-text);
+}
+
+/* The onboarding profile's Before pill filling up over 4s before it turns to After on its own
+   (`BeforeAfter` in InvisibleOnboarding.tsx). Under reduced motion it doesn't run, so nothing switches by itself. */
+.before-after-timer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--color-text-inverse) 22%, transparent);
+  animation: before-after-fill 4s linear forwards;
+}
+@keyframes before-after-fill {
+  from { clip-path: inset(0 100% 0 0 round 999px); }
+  to { clip-path: inset(0 0 0 0 round 999px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .before-after-timer { display: none; }
+}
+

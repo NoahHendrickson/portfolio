@@ -30,6 +30,7 @@ export function PetalBot({
   square = 8,
   lag = 0,
   paused = false,
+  shut = false,
   style,
 }: {
   /** Which bot, in `BOT_ART` order. */
@@ -39,6 +40,8 @@ export function PetalBot({
   /** Ms after the pointer moves before this one looks. */
   lag?: number
   paused?: boolean
+  /** Holds its eyes closed (the password page, while you type). */
+  shut?: boolean
   style?: CSSProperties
 }) {
   const art = BOT_ART[index]
@@ -123,7 +126,7 @@ export function PetalBot({
       {art.eyes.map((e) => {
         const x = e.x + look.dx
         const y = e.y + look.dy
-        return closed ? (
+        return closed || shut ? (
           <rect key={e.x} x={x} y={y + EYE_H - 1} width={EYE_W} height={1} fill={OUTLINE} />
         ) : (
           <g key={e.x}>

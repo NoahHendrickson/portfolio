@@ -179,8 +179,7 @@ const EDGE_LINE: [number, number][] = [
 ]
 /** How far the sketch's x runs per row: 1 is its own square frame; the canvas is wider, so the line stretches a little to use it. */
 const EDGE_STRETCH = 1.4
-/** The sway's reach, in cells, and its pace. */
-const SWAY_REACH = 1.1
+/** The sway's pace; its reach is the line's (`SWAY_REACH`). */
 const SWAY_PACE = 0.00035
 /**
  * Taper eases the line back to its side over the grid's last rows (a
@@ -309,7 +308,30 @@ const LANDING_LINE: [number, number][] = [
   [0.7, 1],
 ]
 
-export type EdgeLine = 'sketch' | 'landing'
+/**
+ * A gentle line, the scrolling home's for a day (Dec 6 2026) and now the playground's alone: two soft swells, the lower
+ * a little fuller, with no notch or inlet, in a narrow strip down the window's
+ * right side.
+ */
+const WAVE_LINE: [number, number][] = [
+  [0.48, 0],
+  [0.62, 0.08],
+  [0.7, 0.16],
+  [0.64, 0.25],
+  [0.48, 0.34],
+  [0.4, 0.42],
+  [0.48, 0.51],
+  [0.68, 0.6],
+  [0.8, 0.69],
+  [0.72, 0.78],
+  [0.54, 0.87],
+  [0.46, 0.94],
+  [0.48, 1],
+]
+
+export type EdgeLine = 'sketch' | 'landing' | 'wave'
+/** How far each line sways, in cells: the wave, having less shape of its own, moves more. */
+const SWAY_REACH: Record<EdgeLine, number> = { sketch: 1.1, landing: 1.1, wave: 1.8 }
 
 /** A line's points sampled along a Catmull-Rom spline, in its own shares. */
 function sampleLine(p: [number, number][]): [number, number][] {
@@ -339,6 +361,7 @@ function sampleLine(p: [number, number][]): [number, number][] {
 const EDGE_SAMPLES: Record<EdgeLine, [number, number][]> = {
   sketch: sampleLine(EDGE_LINE),
   landing: sampleLine(LANDING_LINE),
+  wave: sampleLine(WAVE_LINE),
 }
 const SCATTER: [Kind, number][] = [
   ['tile', 0.42],
@@ -985,7 +1008,7 @@ export function TextureCanvas({
     const edgeField = (phase: number) => {
       const line = EDGE_SAMPLES[edgeLine].map(([nx, ny]): [number, number] => {
         const drift = sway
-          ? SWAY_REACH * (Math.sin(Math.PI * 2 * ny * 1.6 + phase) + 0.4 * Math.sin(Math.PI * 2 * ny * 3.1 - phase * 1.7))
+          ? SWAY_REACH[edgeLine] * (Math.sin(Math.PI * 2 * ny * 1.6 + phase) + 0.4 * Math.sin(Math.PI * 2 * ny * 3.1 - phase * 1.7))
           : 0
         // Tapering scales the reach (sway included) down to nothing at the foot.
         const share = TAPER_SHARE[taper]
@@ -1355,11 +1378,13 @@ export function TextureCanvas({
           const range = document.createRange()
           const pieces: DOMRect[] = []
           for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            if (!node.textContent?.trim()) continue
+            // A closed popover is laid out but not showing.
+            if (!node.textContent?.trim() || node.parentElement?.closest('[inert]')) continue
             range.selectNodeContents(node)
             for (const r of range.getClientRects()) if (r.width && r.height) pieces.push(r)
           }
           for (const img of root.querySelectorAll('img, svg')) {
+            if (img.closest('[inert]')) continue
             const r = img.getBoundingClientRect()
             if (r.width && r.height) pieces.push(r)
           }
@@ -1800,8 +1825,15 @@ export function TextureCanvas({
     let lastScrollAt = 0
     let stillRefresh: (() => void) | null = null
     let stillFrame = 0
+    // The box that pins the canvas to the window, if one does (none with a transformed
+    // ancestor, which `offsetParent` then names): a scroll outside it can't move the canvas,
+    // so there's nothing to measure mid-scroll.
+    let pin: HTMLElement | null = canvas
+    while (pin && getComputedStyle(pin).position !== 'fixed') pin = pin.parentElement
+    if (pin?.offsetParent) pin = null
     const onScroll = (event: Event) => {
-      if (event.target instanceof Node && event.target.contains(canvas)) {
+      const outside = pin && event.target !== pin && event.target instanceof Node && event.target.contains(pin)
+      if (!outside && event.target instanceof Node && event.target.contains(canvas)) {
         refreshCanvasRect()
       }
       scrolled = true
@@ -1903,7 +1935,10 @@ export function TextureCanvas({
         // particles, which keep their colour.
         greyAmount = Math.min(1, greyAmount + (dt * 1000) / GREY_FADE_MS)
         ctx.clearRect(0, 0, canvas.width, canvas.height)
-        cells.forEach(draw)
+        // With no word and no full field nothing's left under them, so the grid is skipped
+        // (the scrolling home scatters as the page starts to move).
+        const bare = !word && field !== 'full'
+        if (!bare) cells.forEach(draw)
         shadeOff = true
         let alive = false
         for (const p of dispersal.parts) {
@@ -1923,9 +1958,10 @@ export function TextureCanvas({
         shadeOff = false
         if (!alive) {
           dispersal = null
-          greyAmount = 1
+          // Nothing stayed to turn grey, so the blob comes back in colour.
+          greyAmount = bare ? 0 : 1
           ctx.clearRect(0, 0, canvas.width, canvas.height)
-          cells.forEach(draw)
+          if (!bare) cells.forEach(draw)
         }
       }
       // Playing again: the blob grows back from nothing under the pointer.
@@ -1934,6 +1970,9 @@ export function TextureCanvas({
         blob.x = blob.dropX = blob.tx
         blob.y = blob.dropY = blob.ty
         blob.growTo = 1
+        // The content may have moved while it was away.
+        avoidDomDirty = true
+        nextAvoid = 0
       }
       disperseRef.current = disperse
       reformRef.current = reform
@@ -1984,6 +2023,11 @@ export function TextureCanvas({
             nextAvoid = now + AVOID_READ_MS
             measureAvoidDOM(dirty)
             aim()
+            // Only just growing back: it starts where the content now leaves room.
+            if (blob && blob.growTo === 1 && blob.grow < 0.3) {
+              blob.x = blob.dropX = blob.tx
+              blob.y = blob.dropY = blob.ty
+            }
           }
         }
         if (dispersal) {
