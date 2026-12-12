@@ -213,7 +213,7 @@ export default function DitherStudio() {
           title="Dither Studio"
           meta={['Side project', '2026']}
           head="Dither Studio."
-          text="I built this to make pretty wallpapers. I pick a color, shuffle until I like the shape, and save it. Claude can use it to make them too. You can download any of these."
+          text="This is where I make pretty wallpapers. It’s a very simple tool designed for a really specific purpose for me."
         />
         {isMobile ? <PhoneWall part="hero" /> : <Wall part="hero" />}
         <Mocks />
