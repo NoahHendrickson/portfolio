@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { DownloadSimple } from '@phosphor-icons/react'
-import { Lead, QuietIntro, QuietPage, QuietSection } from './Quiet'
+import { QuietIntro, QuietPage, QuietSection } from './Quiet'
 import Appear from './Appear'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { ICON_SIZE, VARIANTS } from '../design-system/buttonStyles'
@@ -98,23 +98,20 @@ const ROWS: Piece[][] = [
   painter run offline with the user's pieces opened in it (`~/.t3-fork/scratch/dither-page/ui/`,
   `ds-ui.mjs`, `ds-editor.mjs` and `ds-home.mjs` there), each a bare 2x capture of a 1440 x 900 window in a slim
   browser frame with a drop, straight on the page with no wallpaper (the user's ask). They sit
-  between the opening wallpaper and the rest.
+  between the opening wallpaper and the rest, with no copy of their own (Dec 12 2026, the user's ask:
+  the intro is the page's only text).
 */
-type Mock = { id: string; title: string; head: string; text: string; name: string; alt: string }
+type Mock = { id: string; title: string; name: string; alt: string }
 const MOCKS: Mock[] = [
   {
     id: 'swirls',
     title: 'Swirls',
-    head: 'Shuffle a swirl.',
-    text: 'I pick a few colors and hit Shuffle until one looks right, then push it around with a brush.',
     name: 'ui-swirl-app',
     alt: 'Dither Studio with Magenta sun open: the swirl’s color stops on the left, the dithered piece on the canvas',
   },
   {
     id: 'files',
     title: 'Your files',
-    head: 'Everything in one place.',
-    text: 'Every piece saves as I go, so I can open any of them again and keep tweaking.',
     name: 'ui-files-app',
     alt: 'Dither Studio’s Your files page: ten of my pieces as thumbnails in two rows',
   },
@@ -178,7 +175,6 @@ function Mocks() {
   const isMobile = useIsMobile()
   return MOCKS.map((mock) => (
     <QuietSection key={mock.id} id={mock.id} title={mock.title}>
-      <Lead head={mock.head} text={mock.text} />
       {/* Out to the wall's width on a desktop, so the UI isn't drawn smaller than the wallpapers round it. */}
       <div style={isMobile ? undefined : { width: WALL, marginInline: `calc((100% - ${WALL}) / 2)` }}>
         <BrowserFrame>
@@ -217,7 +213,7 @@ export default function DitherStudio() {
           title="Dither Studio"
           meta={['Side project', '2026']}
           head="Dither Studio."
-          text="A tool I built for making wallpapers, dithered or smooth. I can paint them, start from a photo, or shuffle swirls until I get one I like. These are some of the ones I’ve made."
+          text="This is where I make pretty wallpapers. It’s a very simple tool designed for a really specific purpose for me."
         />
         {isMobile ? <PhoneWall part="hero" /> : <Wall part="hero" />}
         <Mocks />
