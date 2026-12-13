@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { Children, isValidElement, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import Appear from './Appear'
 import Header from './Header'
 import { PhoneBleed } from './PhoneCrop'
@@ -62,8 +62,8 @@ type DuoProps = {
   text: string
   /** Set in the first tone, ahead of `text`, which is then all in the second. */
   head?: string
-  /** A phrase to link, in either tone. With `onClick` it is a button instead. */
-  link?: { text: string; href?: string; onClick?: (e: MouseEvent<HTMLButtonElement>) => void }
+  /** A phrase to link, in either tone. */
+  link?: { text: string; href: string }
 }
 
 /** `text`, with the link's phrase as a link where it holds it. */
@@ -71,26 +71,28 @@ function Linked({ text, link }: { text: string; link?: DuoProps['link'] }) {
   const at = link ? text.indexOf(link.text) : -1
   if (!link || at < 0) return text
   // A mailto opens in place.
-  const tab = link.href?.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : null
+  const tab = link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : null
   return (
     <>
       {text.slice(0, at)}
-      {link.onClick ? (
-        <button type="button" onClick={link.onClick} className="quiet-inline-link">
-          {link.text}
-        </button>
-      ) : (
-        <a href={link.href} {...tab} className="quiet-inline-link">
-          {link.text}
-        </a>
-      )}
+      <a href={link.href} {...tab} className="quiet-inline-link">
+        {link.text}
+      </a>
       {text.slice(at + link.text.length)}
     </>
   )
 }
 
 /** Text in two tones: the first sentence in full ink, the rest softer. */
-function Duo({ text, head, link }: DuoProps) {
+function Duo(props: DuoProps | { head: string; children: ReactNode }) {
+  if ('children' in props) {
+    return (
+      <>
+        <span style={{ color: TEXT }}>{props.head}</span> {props.children}
+      </>
+    )
+  }
+  const { text, head, link } = props
   const [first, rest] = head ? [head, ` ${text}`] : splitLead(text)
   return (
     <>
@@ -103,7 +105,7 @@ function Duo({ text, head, link }: DuoProps) {
 }
 
 /** A section's opening text, large. */
-export function Lead({ max = 820, style, ...duo }: DuoProps & { max?: number; style?: CSSProperties }) {
+export function Lead({ max = 820, style, ...duo }: ComponentProps<typeof Duo> & { max?: number; style?: CSSProperties }) {
   const isMobile = useIsMobile()
   return (
     <p

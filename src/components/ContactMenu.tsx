@@ -3,9 +3,8 @@ import { CaretDown, Copy, LinkedinLogo, GithubLogo } from '@phosphor-icons/react
 import Button from '../design-system/Button'
 import { space } from '../design-system/tokens'
 import HungMenu, { MenuDivider, MenuRow } from './HungMenu'
+import { EMAIL, LINKEDIN_URL } from '../data/contact'
 
-const EMAIL = 'noahjames017@gmail.com'
-const LINKEDIN_URL = 'https://www.linkedin.com/in/noah-hendrickson-808959192/'
 /** No fill of its own: the open menu's shape is drawn behind the button. */
 const QUIET = { background: 'transparent', borderColor: 'transparent' }
 const GITHUB_URL = 'https://github.com/NoahHendrickson'
