@@ -2031,15 +2031,6 @@ html, body {
   outline-offset: 4px;
   border-radius: 4px;
 }
-/* A link in a Lead that acts rather than goes somewhere (the password page's Email me copies). */
-button.quiet-inline-link {
-  font: inherit;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-}
-
 /* `useCopiedCursor`: a pill in place of the cursor after a copy. */
 html.copied-cursor-on,
 html.copied-cursor-on * {
