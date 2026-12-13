@@ -23,6 +23,7 @@ import { PICTURE, withoutPicture } from '../flipPicture'
 import { HeroParagraphs, NameTag } from './Hero'
 import { CareerPanel, ThoughtsPanel } from './HiPanels'
 import LeafMark from './LeafMark'
+import { ScrollArrow } from './ScrollHint'
 import ThemeToggle from './ThemeToggle'
 import { TextureCanvas } from './PixelTexture'
 import { LANDING_SETTINGS } from '../textureSettings'
@@ -941,6 +942,38 @@ function useActiveSection(ids: string[], enabled: boolean) {
 
 const SECTION_IDS = SECTIONS.map((section) => section.id)
 
+function goTo(id: string) {
+  const section = document.getElementById(id)
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  section?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })
+  return section
+}
+
+/** The desktop intro is pinned. On phones its copy can run past the fold, so the arrow follows it. */
+function WorkHint({ pinned = false, hidden = false }: { pinned?: boolean; hidden?: boolean }) {
+  function showWork() {
+    const project = goTo(SECTION_IDS[1])
+    if (!project) return
+    // The pinned button becomes inert on scroll. Let Tab carry on at the first project.
+    project.tabIndex = -1
+    project.focus({ preventScroll: true })
+  }
+
+  return (
+    <button
+      type="button"
+      className="work-hint"
+      data-pinned={pinned || undefined}
+      data-texture-avoid="self"
+      aria-label="Scroll to work"
+      inert={hidden}
+      onClick={showWork}
+    >
+      <ScrollArrow hidden={hidden} />
+    </button>
+  )
+}
+
 /** The first project's panel starts at least this far down, so there's scroll left for the slide before the headline flips at half. */
 const FIRST_TOP_MIN = 0.66
 
@@ -1106,8 +1139,7 @@ function DesktopHome() {
   const headline = shown ? shown.title : section.headline
   const lines: [string, string] = shown ? [shown.subtitle, (shown.tags ?? []).join(' · ')] : section.lines
 
-  const goTo = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })
+  const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > 8)
 
   return (
     <div style={{ background: color.bg.primary, minHeight: '100vh' }}>
@@ -1220,6 +1252,7 @@ function DesktopHome() {
 
       </aside>
 
+      <WorkHint pinned hidden={scrolled} />
       <SectionRail active={active} onPick={goTo} />
 
       <main style={{ marginLeft: LEFT_W }}>
@@ -1340,6 +1373,7 @@ function PhoneSection({ section, first, showHeading, top, body }: {
         {mockup && <Panel section={section} style={PHONE_PANEL} />}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>{body ?? section.body}</div>
       </div>
+      {first && <WorkHint />}
       {section.grid ? (
         <div style={{ padding: '0 20px' }}>
           <SmallProjectGrid columns={2} gap="12px" />

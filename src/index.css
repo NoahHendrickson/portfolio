@@ -426,6 +426,40 @@ html, body {
 .scroll-hint[data-hidden] {
   opacity: 0;
 }
+.work-hint {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  align-self: center;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+}
+.work-hint:focus-visible {
+  outline: 2px solid var(--color-orange-text);
+}
+/* Use the phone's 72px section gap, leaving 24px on either side of the button. */
+.work-hint:not([data-pinned]) {
+  margin-bottom: -48px;
+}
+.work-hint[data-pinned] {
+  position: fixed;
+  z-index: 1;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* Leave the contact pills clear when the intro fills the window. */
+@media (max-height: 879px), (max-width: 1279px) {
+  .work-hint[data-pinned] {
+    left: auto;
+    right: 24px;
+    transform: none;
+  }
+}
 @keyframes scroll-hint-arrow {
   0%,
   45% {
@@ -443,6 +477,9 @@ html, body {
   animation: scroll-hint-arrow 1600ms step-end infinite;
 }
 @media (prefers-reduced-motion: reduce) {
+  .scroll-hint {
+    transition: none;
+  }
   .scroll-hint-arrow {
     animation: none;
   }
