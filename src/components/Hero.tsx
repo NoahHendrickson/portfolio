@@ -476,52 +476,47 @@ export function HeroParagraphs({
 
   return (
     <>
-      {/* The user's own words (Dec 10 2026), with previews on the three kinds of work. */}
+      {/* Tightened Dec 13 2026 from the user's own words, with previews on the four kinds of work. */}
       {show(0) && (
         <p style={{ ...body, color: ink }}>
           I&rsquo;m a fast learner who is eager to explore and grow alongside our
-          industry&rsquo;s chaotic AI era. I have been able to spend so much more time on the
-          craft of UX/UI design by offloading the tedious and repeatable practices to agentic
-          tools. I use data, UX research &amp; feedback, and empathy to solve business problems
-          and build intuitive products.
+          industry&rsquo;s chaotic AI era. Letting agentic tools handle the repetitive work
+          frees me up to spend more time on UX and UI. I use data, research, and user feedback
+          to decide what to build.
         </p>
       )}
       {show(1) && (
         <p style={{ ...body, color: ink }}>
-          I have experience working on consumer-facing products and features like{' '}
+          On the consumer side, I&rsquo;ve designed{' '}
           <span style={{ marginLeft: LEAD_ROOM }}>
             <CardTag card={SYNAPSE_CARD} crop={SYNAPSE_CROP} gap={4} iconAlign="baseline">
               <PixelIcon art={SPARKLE_ICON} />
               AI training interfaces
             </CardTag>
           </span>
-          , user engagement,{' '}
+          ,{' '}
           <span style={{ marginLeft: LEAD_ROOM }}>
             <CardTag card={ONBOARDING_CARD} crop={ONBOARDING_CROP} gap={4} iconAlign="baseline">
               <PixelIcon art={HEART_ICON} />
               onboarding flows
             </CardTag>
           </span>
-          , and marketplace dynamics. I have also worked on admin and
-          management platforms contributing to the design of workflow builders, user
-          permissions &amp; management, and detailed operational dashboards. I&rsquo;m
-          passionate about building my own tools and have experience building and
-          managing{' '}
+          , and marketplace features. On the ops side, I&rsquo;ve worked on workflow
+          builders, permissions, and dashboards. I&rsquo;ve also built and managed{' '}
           <span style={{ marginLeft: LEAD_ROOM }}>
             <CardTag card={NO3Y_CARD} crop={NO3Y_CROP} gap={4} iconAlign="baseline">
               <PixelIcon art={COMPONENT_ICON} />
               design systems
             </CardTag>
           </span>{' '}
-          and other internal tooling.
+          and internal tooling.
         </p>
       )}
       {show(2) && (
         <p style={{ ...body, color: ink }}>
-          I spend much of my free time gaming, hanging with friends and exercising. I
-          have been a hardcore gamer for more than a decade. My most-played and
-          favorite game is Destiny 2. Participating in World First races and other PvE
-          challenges requires a lot of optimization. So I designed and{' '}
+          In my free time I&rsquo;m usually gaming, hanging with friends, working out, or
+          making my own tools. I&rsquo;ve played Destiny 2 for over a decade. World First
+          races take a lot of optimization, so I designed and{' '}
           <span style={{ marginLeft: LEAD_ROOM }}>
             <CardTag card={STAT_BUILDER_CARD} crop={STAT_BUILDER_CROP} gap={4} iconAlign="baseline">
               <img
