@@ -603,10 +603,7 @@ function RailList<T extends string>({
    * box lands at the bottom and jumps once the menu arrives.
    */
   useEffect(() => {
-    if (!menuOpen) {
-      setAlertSeat(null)
-      return
-    }
+    if (!menuOpen) return
     let id = 0
     const tick = () => {
       const next =
@@ -617,7 +614,10 @@ function RailList<T extends string>({
       id = requestAnimationFrame(tick)
     }
     id = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(id)
+    return () => {
+      cancelAnimationFrame(id)
+      setAlertSeat(null)
+    }
   }, [menuOpen])
 
   /*
@@ -793,9 +793,7 @@ function RailList<T extends string>({
           </div>
         )}
       </div>
-      {maxRef.current > 0 && offset >= maxRef.current && menuOpen && alertSeat && (
-        <FloorToast top={alertSeat.top} left={alertSeat.left} />
-      )}
+      {menuOpen && alertSeat && <FloorToast top={alertSeat.top} left={alertSeat.left} />}
     </div>
   )
 }
