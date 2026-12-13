@@ -42,11 +42,15 @@ export default function ScrollHint({
     return () => el.removeEventListener('scroll', onScroll)
   }, [scroller])
 
+  return <ScrollArrow hidden={scrolled} style={style} />
+}
+
+export function ScrollArrow({ hidden, style }: { hidden?: boolean; style?: React.CSSProperties }) {
   return (
     <svg
       aria-hidden
       className="scroll-hint"
-      data-hidden={scrolled || undefined}
+      data-hidden={hidden || undefined}
       width={COLS * SQUARE}
       height={ROWS * SQUARE}
       viewBox={`0 0 ${COLS} ${ROWS}`}
