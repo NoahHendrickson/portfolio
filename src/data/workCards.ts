@@ -265,10 +265,9 @@ const gleanClipster: WorkCard = {
   title: 'Glean + Clipster',
   subtitle: 'How I record, watch and edit my gameplay',
   art: {
-    src: '/work/quick-cut/card-gradient-smooth.svg',
-    alt: 'Glean and Clipster on a blue, pink and orange gradient',
+    src: '/work/glean-clipster/card.svg',
+    alt: 'Glean’s green mark inside Clipster’s replay ring',
   },
-  overlay: { src: '/work/glean-clipster/logos.svg', width: '37%' },
 }
 
 const nachoBox: WorkCard = {
