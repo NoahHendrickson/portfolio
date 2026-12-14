@@ -375,7 +375,7 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/nacho-box': { shape: '1 / 1', fit: 'cover' },
   // The title card across the teal.
   '/work/how-to-pc': { shape: '1 / 1', fit: 'inset', bg: '#00a2a2', width: 115, anchor: 'center' },
-  '/work/glean-clipster': { shape: '1 / 1', fit: 'cover', ring: ['#f5b13d', '#e481f8', '#2a86ff'] },
+  '/work/glean-clipster': { shape: '1 / 1', fit: 'cover', ring: ['#111', '#888', '#fff'] },
 }
 
 /**
