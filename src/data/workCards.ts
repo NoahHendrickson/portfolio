@@ -266,7 +266,7 @@ const gleanClipster: WorkCard = {
   subtitle: 'How I record, watch and edit my gameplay',
   art: {
     src: '/work/glean-clipster/card.svg',
-    alt: 'Glean in black on white and Clipster in white on black',
+    alt: 'Glean and Clipster logos in white on charcoal',
   },
 }
 
