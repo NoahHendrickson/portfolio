@@ -49,6 +49,21 @@ const clip = (name: string, alt: string): LandingVideo => ({
   aspect: QUICK_CUT_ASPECT,
 })
 
+/** The two captures also shown on the combined Glean + Clipster page. */
+export const CLIPSTER_TRIM = {
+  video: clip(
+    'trim',
+    'Trim opens on the seek bar of a Destiny 2 clip; both handles are dragged round a few rocket volleys on a raid boss, the selection plays, and Save trim saves it as a new video next to the original',
+  ),
+}
+
+export const CLIPSTER_EDIT = {
+  still: still(
+    'edit',
+    'Edit mode: the video over a timeline zoomed to the trim, with rows for Trim, Amplitude, Zoom, Speed (a 0.5x slow motion section), Freeze (a two-second hold) and Sounds (a boom)',
+  ),
+}
+
 /**
  * The hero (Dec 9 2026, the user's ask): the app's own Home screen with no video open (the film
  * tile, "Drop a video to start" and Open video), as a bare window (title bar and all, 2400 x 1592
@@ -80,12 +95,7 @@ export const QUICK_CUT_SECTIONS: { id: string; title: string; head?: string; tex
     id: 'trim',
     title: 'Trim',
     text: 'The thing I do most with clips is trim them down to the specific part. Clipster does that much faster than any of the other Windows tools I’ve used: a 20-second clip takes under a second to save.',
-    media: {
-      video: clip(
-        'trim',
-        'Trim opens on the seek bar of a Destiny 2 clip; both handles are dragged round a few rocket volleys on a raid boss, the selection plays, and Save trim saves it as a new video next to the original',
-      ),
-    },
+    media: CLIPSTER_TRIM,
   },
   {
     id: 'speed',
@@ -110,11 +120,6 @@ export const QUICK_CUT_SECTIONS: { id: string; title: string; head?: string; tex
     id: 'edit',
     title: 'Edit mode',
     text: 'I also like to upload some clips. I don’t need a full-on video editor like Premiere Pro or After Effects, so I built a pretty simple and minimal editor into Clipster.',
-    media: {
-      still: still(
-        'edit',
-        'Edit mode: the video over a timeline zoomed to the trim, with rows for Trim, Amplitude, Zoom, Speed (a 0.5x slow motion section), Freeze (a two-second hold) and Sounds (a boom)',
-      ),
-    },
+    media: CLIPSTER_EDIT,
   },
 ]

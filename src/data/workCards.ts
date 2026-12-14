@@ -1,5 +1,4 @@
 import { NO3Y_CODE_DOWNLOAD, STAT_BUILDER_SITE } from './projectLinks'
-import { QUICK_CUT_NAME } from './quickCut'
 
 /** Thinking States' repo (private until the user makes it public). */
 export const THINKING_STATES_REPO = 'https://github.com/NoahHendrickson/thinking-states'
@@ -260,25 +259,16 @@ const ditherStudio: WorkCard = {
   overlay: { src: '/work/dither-studio/logo-white.svg', width: '17.85%' },
 }
 
-/**
- * Quick Cut (`QuickCut.tsx`, Dec 9 2026); no `projects` entry. The card is the page's dither ground
- * with the app's logo small over it (Dec 10 2026; the player in Watch mode on it, `card.webp`, and its
- * square `card-square.webp` before, now unreferenced).
- */
-const quickCut: WorkCard = {
-  href: '/work/clipster',
-  tags: ['Windows app', 'Tool building'],
-  title: QUICK_CUT_NAME,
-  subtitle: 'A fast video player and editor for game clips',
+const gleanClipster: WorkCard = {
+  href: '/work/glean-clipster',
+  tags: ['Windows apps', 'Tool building'],
+  title: 'Glean + Clipster',
+  subtitle: 'How I record, watch and edit my gameplay',
   art: {
-    // The logo's own gradient (blue, pink, orange, its stops and direction, corner to corner) with the
-    // logo over it (Dec 10 2026, the user's ask: no dither; the player on the dither ground, `card.webp`,
-    // before, and the bare dither ground, `card-ground.webp`, for an hour).
     src: '/work/quick-cut/card-gradient-smooth.svg',
-    alt: `${QUICK_CUT_NAME}: the app's logo on a blue, pink and orange gradient`,
+    alt: 'Glean and Clipster on a blue, pink and orange gradient',
   },
-  // The app's icon (its `src-tauri/icons/icon.svg`), small over the middle like Dither Studio's mark.
-  overlay: { src: '/work/quick-cut/logo.svg', width: '14%' },
+  overlay: { src: '/work/glean-clipster/logos.svg', width: '37%' },
 }
 
 const nachoBox: WorkCard = {
@@ -328,7 +318,7 @@ export type WorkFilter = 'all' | 'fun' | 'career' | 'graphic'
 
 const SECTIONS: { id: Exclude<WorkFilter, 'all'>; label: string; cards: WorkCard[] }[] = [
   { id: 'career', label: 'Case studies', cards: [onboarding, synapse, apply] },
-  { id: 'fun', label: 'Personal projects', cards: [no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio, quickCut] },
+  { id: 'fun', label: 'Personal projects', cards: [no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio, gleanClipster] },
   { id: 'graphic', label: 'Graphic design', cards: [brand, pixelArt, nachoBox, howToPc] },
 ]
 

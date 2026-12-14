@@ -14,6 +14,7 @@ export const BrandGuidelines = preloadable(() => import('./components/BrandGuide
 export const CinnabarSans = preloadable(() => import('./components/CinnabarSans'))
 export const Cinnabars = preloadable(() => import('./components/Cinnabars'))
 export const DitherStudio = preloadable(() => import('./components/DitherStudio'))
+export const GleanClipster = preloadable(() => import('./components/GleanClipster'))
 export const QuickCut = preloadable(() => import('./components/QuickCut'))
 export const ProjectRoute = preloadable(() => import('./components/ProjectRoute'))
 export const ProjectStory = preloadable(() => import('./components/ProjectStory'))
@@ -35,6 +36,7 @@ const ROUTES: Record<string, Chunk> = {
   '/work/cinnabar-sans': CinnabarSans,
   '/work/cinnabars': Cinnabars,
   '/work/dither-studio': DitherStudio,
+  '/work/glean-clipster': GleanClipster,
   '/work/clipster': QuickCut,
 }
 

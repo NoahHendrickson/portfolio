@@ -375,9 +375,7 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/nacho-box': { shape: '1 / 1', fit: 'cover' },
   // The title card across the teal.
   '/work/how-to-pc': { shape: '1 / 1', fit: 'inset', bg: '#00a2a2', width: 115, anchor: 'center' },
-  // The logo's gradient with the app's logo small over its middle (the card's `overlay`, Dec 10
-  // 2026, the user's ask; the player's controls, `card-square.webp`, before). Ring in the icon's colors.
-  '/work/clipster': { shape: '1 / 1', fit: 'cover', ring: ['#f5b13d', '#e481f8', '#2a86ff'] },
+  '/work/glean-clipster': { shape: '1 / 1', fit: 'cover', ring: ['#f5b13d', '#e481f8', '#2a86ff'] },
 }
 
 /**
