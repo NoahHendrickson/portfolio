@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { pixelPath } from '../pixelFaces'
 import { color } from '../design-system/tokens'
-import { BLOCK, DEFAULT_INTRO, LABEL, LABEL_GAP, MARK, buildIntro, type IntroConfig } from '../introTimeline'
+import { BLOCK, DEFAULT_INTRO, LABEL, LABEL_GAP, MARK, buildIntro, type IntroConfig, type SpinLeaf } from '../introTimeline'
 
 /**
  * The first-visit intro: the logo mark and label from the July 2026 file
@@ -29,6 +30,18 @@ function squareStyle(size: number, x: number, y: number, ink: string): CSSProper
     height: size,
     background: ink,
   }
+}
+
+// A spinning leaf moves as a unit. Group its squares by colour, as LeafMark
+// does, instead of mounting and laying out a separate element for each pixel.
+function LeafArt({ squares, width, height }: SpinLeaf) {
+  const paths = new Map<string, string>()
+  for (const { x, y, ink } of squares) paths.set(ink, (paths.get(ink) ?? '') + `M${x} ${y}h1v1h-1z`)
+  return (
+    <svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} style={{ display: 'block' }}>
+      {[...paths].map(([ink, d]) => <path key={ink} d={d} fill={ink} />)}
+    </svg>
+  )
 }
 
 export default function IntroSplash({
@@ -99,23 +112,28 @@ export default function IntroSplash({
   // The spine is the same cream, so folding down to its 48px leaves no seam.
   // Mobile has no spine (the rail is a dropdown there) and lifts instead.
   const exit = config.exit === 'spine' && isMobile ? 'lift' : config.exit
-  const gone: CSSProperties =
-    exit === 'fade'
-      ? { opacity: 0 }
-      : { clipPath: exit === 'spine' ? `inset(0 calc(100% - ${SPINE_W}px) 0 0)` : 'inset(0 0 100% 0)' }
+  // Move the clipping box and counter-move the lockup by exactly the same
+  // distance. The artwork stays put as the edge passes, without animating clip-path.
+  const move = exit === 'spine' ? `translateX(calc(${SPINE_W}px - 100%))` : 'translateY(-100%)'
+  const counter = exit === 'spine' ? `translateX(calc(100% - ${SPINE_W}px))` : 'translateY(100%)'
+  const slideOut = leaving && exit !== 'fade'
+  const transition = `transform ${timeline.exitMs}ms ${EXIT_EASE}`
   const squareTiming = (delay: number): CSSProperties => ({
     animationDelay: `${delay}ms`,
     animationDuration: `${timeline.popMs}ms`,
   })
 
-  const labelArt = (
+  const labelArt = slide ? (
+    <svg width={labelWidth} height={LABEL.length * block} viewBox={`0 0 ${LABEL[0].length} ${LABEL.length}`} style={{ display: 'block' }}>
+      <path d={pixelPath(LABEL)} fill={LABEL_INK} />
+    </svg>
+  ) : (
     <div style={{ position: 'relative', width: labelWidth, height: LABEL.length * block }}>
       {timeline.label.map(({ x, y, delay }) => (
         <span
           key={`${x}-${y}`}
-          // `reveal` slides the label out whole rather than popping it in.
-          className={slide ? undefined : 'intro-square'}
-          style={{ ...squareStyle(block, x, y, LABEL_INK), ...(slide ? undefined : squareTiming(delay)) }}
+          className="intro-square"
+          style={{ ...squareStyle(block, x, y, LABEL_INK), ...squareTiming(delay) }}
         />
       ))}
       {timeline.cursor.map(({ col, from, iterations }) => (
@@ -137,22 +155,30 @@ export default function IntroSplash({
   return (
     <div
       aria-hidden
+      className={leaving ? undefined : 'intro-cover'}
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        overflow: 'hidden',
         background: color.bg.cream,
-        clipPath: 'inset(0 0 0 0)',
-        opacity: 1,
-        ...(leaving ? gone : undefined),
-        transition: `clip-path ${timeline.exitMs}ms ${EXIT_EASE}, opacity ${timeline.exitMs}ms ease`,
+        transform: slideOut ? move : 'none',
+        opacity: leaving && exit === 'fade' ? 0 : 1,
+        transition: `${transition}, opacity ${timeline.exitMs}ms ease`,
         pointerEvents: leaving ? 'none' : 'auto',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap }}>
+      <div
+        style={{
+          height: '100%',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap,
+          transform: slideOut ? counter : 'none',
+          transition,
+        }}
+      >
         <div
           className={slide ? 'intro-slide' : undefined}
           style={{
@@ -190,16 +216,15 @@ export default function IntroSplash({
                 } as CSSProperties
               }
             >
-              {leaf.squares.map(({ x, y, ink }) => (
-                <span key={`${x}-${y}`} style={squareStyle(unit, x, y, ink)} />
-              ))}
+              <LeafArt {...leaf} />
             </div>
           ))}
         </div>
         {slide ? (
-          // The window takes the gap back so its left edge is the mark's own.
-          <div className="intro-window" style={{ marginLeft: -gap, paddingLeft: gap, ...slideStyle(slideBy) }}>
-            <div className="intro-slide" style={slideStyle(-slideBy)}>
+          // The window follows the mark. Cancel its travel plus the label's
+          // own travel so the label still slides out from behind the mark.
+          <div className="intro-slide" style={{ overflow: 'hidden', marginLeft: -gap, paddingLeft: gap, ...slideStyle(slideBy) }}>
+            <div className="intro-slide" style={slideStyle(-2 * slideBy)}>
               {labelArt}
             </div>
           </div>
