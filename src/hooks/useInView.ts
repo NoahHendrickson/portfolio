@@ -8,7 +8,7 @@ const ROOT_MARGIN = '0px 0px -10% 0px'
  * has. Anything already scrolled past when it mounts, as after a refresh partway
  * down a page, counts at once rather than waiting to be scrolled back to.
  */
-export function useInView<T extends Element>() {
+export function useInView<T extends Element>(rootMargin = ROOT_MARGIN) {
   const ref = useRef<T>(null)
   const [inView, setInView] = useState(false)
 
@@ -22,11 +22,11 @@ export function useInView<T extends Element>() {
           observer.disconnect()
         }
       },
-      { rootMargin: ROOT_MARGIN },
+      { rootMargin },
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [rootMargin])
 
   return [ref, inView] as const
 }

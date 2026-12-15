@@ -1,6 +1,7 @@
+import { lazy, Suspense } from 'react'
 import { ArrowRight } from '@phosphor-icons/react'
 import AppLink from '../AppLink'
-import ChipShowcase from './thinking/ChipShowcase'
+import { useInView } from '../hooks/useInView'
 import { NO3Y_CARD, WORK_FILTERS, type WorkCard } from '../data/workCards'
 import { VARIANTS } from '../design-system/buttonStyles'
 import { color, control, radius, space, type } from '../design-system/tokens'
@@ -222,9 +223,25 @@ const TUNES: Record<string, Tune> = {
   },
 }
 
+// The animation engine is only needed for a card in the last section.
+const ChipShowcase = lazy(() => import('./thinking/ChipShowcase'))
+
+function ChipPreview({ wide }: { wide: boolean }) {
+  const [ref, near] = useInView<HTMLDivElement>('1600px')
+  return (
+    <div ref={ref} style={{ position: 'absolute', inset: 0, background: color.bg.inverse }}>
+      {near && (
+        <Suspense fallback={null}>
+          <ChipShowcase wide={wide} />
+        </Suspense>
+      )}
+    </div>
+  )
+}
+
 /** Cards drawn live in place of their art: Thinking States' chips run on the card itself. */
 const LIVE_ART: Record<string, (wide: boolean) => React.ReactNode> = {
-  '/work/thinking-states': (wide) => <ChipShowcase wide={wide} />,
+  '/work/thinking-states': (wide) => <ChipPreview wide={wide} />,
 }
 
 const DEFAULT_TUNE: Tune = { shape: '5 / 4', fit: 'cover' }

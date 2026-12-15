@@ -1121,7 +1121,7 @@ export function TextureCanvas({
           touched: 0,
           near: 0,
           rim,
-          seed: seedIndexAt(x, y),
+          seed: reroll ? seedIndexAt(x, y) : -1,
           dash: null,
         })
       }
@@ -1657,6 +1657,32 @@ export function TextureCanvas({
       return blend
     }
 
+    // Transparent pixels still cost the compositor on every scroll frame.
+    // Keep the canvas and its coordinates fixed. Only the bare pointer effect
+    // has empty space outside the blob, its droplets and their faint halo.
+    const bareFollow = follow && !word && field !== 'full' && !colors?.ground
+    // Round out to whole cells so a few pixels of travel don't invalidate
+    // the clip on every frame of the scatter.
+    const insetPx = (distance: number) => (Math.max(0, Math.floor(distance / cell)) * cell) / dpr
+    const clip = (left: number, top: number, right: number, bottom: number) => {
+      canvas.style.clipPath = left >= right || top >= bottom
+        ? 'inset(100%)'
+        : `inset(${insetPx(top)}px ${insetPx(canvas.width - right)}px ${insetPx(canvas.height - bottom)}px ${insetPx(left)}px)`
+    }
+    const clipBlob = () => {
+      if (!bareFollow) return
+      if (!prevBlobBounds) return clip(0, 0, 0, 0)
+      const [x0, y0, x1, y1] = prevBlobBounds
+      clip(
+        (x0 - nearReach) * cell,
+        (y0 - nearReach) * cell,
+        (x1 + nearReach + 1) * cell,
+        (y1 + nearReach + 1) * cell,
+      )
+    }
+    canvas.style.clipPath = ''
+    clipBlob()
+
     const draw = (c: Cell) => {
       const px = c.x * cell
       const py = c.y * cell
@@ -1941,20 +1967,32 @@ export function TextureCanvas({
         if (!bare) cells.forEach(draw)
         shadeOff = true
         let alive = false
+        // After the last particle fades the clip is empty until the blob reforms.
+        let x0 = canvas.width
+        let y0 = canvas.height
+        let x1 = 0
+        let y1 = 0
+        const drag = Math.exp(-dt * 1.8)
         for (const p of dispersal.parts) {
           const t = (now - dispersal.start) / p.life
           if (t >= 1) continue
           alive = true
-          const drag = Math.exp(-dt * 1.8)
           p.x += p.vx * dt
           p.y += p.vy * dt
           p.vx *= drag
           p.vy *= drag
           const left = (1 - t) ** 1.5
           ctx.globalAlpha = left
-          paintCell(p.cell, Math.round(p.x), Math.round(p.y), left)
+          const x = Math.round(p.x)
+          const y = Math.round(p.y)
+          x0 = Math.min(x0, x)
+          y0 = Math.min(y0, y)
+          x1 = Math.max(x1, x + cell)
+          y1 = Math.max(y1, y + cell)
+          paintCell(p.cell, x, y, left)
           ctx.globalAlpha = 1
         }
+        if (bareFollow) clip(x0, y0, x1, y1)
         shadeOff = false
         if (!alive) {
           dispersal = null
@@ -2039,7 +2077,8 @@ export function TextureCanvas({
         for (const c of cells) {
           if (now >= c.next) {
             flip(c)
-            dirty.add(c)
+            // Empty field cells still change glyph, but have nothing to paint.
+            if (c.kind !== 'field' || fieldAlpha(c) > 0) dirty.add(c)
             c.next = now + (c.kind === 'field' ? rand(1800, 9000) : rand(500, 3600)) / rate
           }
         }
@@ -2126,6 +2165,7 @@ export function TextureCanvas({
           if (now >= nextFollow) {
             nextFollow = now + FOLLOW_STEP_MS
             applyInside(blobField(now), dirty)
+            clipBlob()
           }
         }
         // Streaks: start a few (sometimes two or three rows together, the way
@@ -2235,7 +2275,10 @@ export function TextureCanvas({
         } else {
           projectAvoid(changed)
         }
-        if (blob && blob.grow > 0) applyInside(blobField(now0), changed)
+        if (blob && blob.grow > 0) {
+          applyInside(blobField(now0), changed)
+          clipBlob()
+        }
         changed.forEach(draw)
       }
       stillTimer = window.setInterval(() => {

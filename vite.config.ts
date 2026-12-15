@@ -20,34 +20,15 @@ function figmaCapture(): Plugin {
   }
 }
 
-/**
- * Preloads the primary variable typeface (`CinnabarInterface-Variable-*.woff2`)
- * in the built HTML so it downloads in parallel with JS/CSS instead of waiting
- * for stylesheet parse + layout.
- */
-function preloadPrimaryFont(): Plugin {
-  return {
-    name: 'preload-primary-font',
-    apply: 'build',
-    transformIndexHtml: {
-      order: 'post',
-      handler(_html, ctx) {
-        const font = Object.keys(ctx.bundle ?? {}).find(
-          (file) => file.includes('CinnabarInterface-Variable') && file.endsWith('.woff2'),
-        )
-        if (!font) return []
-        return [
-          {
-            tag: 'link',
-            attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${font}`, crossorigin: '' },
-            injectTo: 'head',
-          },
-        ]
+export default defineConfig({
+  plugins: [figmaCapture(), react(), tailwindcss()],
+  // Group App’s static imports, keeping main’s top-level await separate so lazy
+  // project routes can import shared code without waiting on their own load.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: 'app', test: /\/src\/App\.tsx$/ }] },
       },
     },
-  }
-}
-
-export default defineConfig({
-  plugins: [figmaCapture(), preloadPrimaryFont(), react(), tailwindcss()],
+  },
 })

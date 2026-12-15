@@ -475,7 +475,7 @@ function IntroTexture({ still }: { still: boolean }) {
   const calm = useTexturePaused()
   const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > TEXTURE_OFF_AT)
   return (
-    <div aria-hidden style={{ visibility: still && scrolled ? 'hidden' : undefined }}>
+    <div aria-hidden className="intro-texture" style={{ visibility: still && scrolled ? 'hidden' : undefined }}>
       <TextureCanvas
         {...LANDING_SETTINGS}
         // Reduced motion holds the blob still with no loop to scatter it and no button, so it's hidden instead.
@@ -652,10 +652,13 @@ const WINDOW_SHARE = '76%'
 const NO3Y_WINDOW = { x: 18, y: 19, w: 1940, h: 1245, imageW: 1976, imageH: 1283, corner: 24 }
 
 /** A mockup's window, the same box on every card; `children` fill it and `cqw` inside is a share of its width. */
-function MockWindow({ background, children }: { background?: string; children: ReactNode }) {
+function MockWindow({ background, children, eager = false }: { background?: string; children: ReactNode; eager?: boolean }) {
   const { w, h, corner } = NO3Y_WINDOW
+  // Native lazy loading can fetch four sections at once on a slow connection.
+  // Keep each window's geometry in place, with one screen of runway for its contents.
+  const [ref, near] = useInView<HTMLDivElement>('1000px')
   return (
-    <div style={CENTRE}>
+    <div ref={eager ? undefined : ref} style={CENTRE}>
       <div
         className="mock-window"
         style={{
@@ -668,7 +671,7 @@ function MockWindow({ background, children }: { background?: string; children: R
           background,
         }}
       >
-        {children}
+        {(eager || near) && children}
         {/* And its light inner edge, drawn over the capture (an inset shadow on the
             wrapper would sit under the image). */}
         <div
@@ -757,13 +760,13 @@ function No3yMedia() {
         decoding="async"
         style={COVER}
       />
-      <MockWindow>
+      <MockWindow eager>
         <img
           src="/work/no3y-code/hero-fluted-window.webp"
+          fetchPriority="high"
           alt={NO3Y_CARD.art.alt}
           width={win.imageW}
           height={win.imageH}
-          loading="lazy"
           decoding="async"
           style={{
             position: 'absolute',
@@ -1293,6 +1296,10 @@ function DesktopHome() {
  * scrolls to it. The look is `.scroll-rail-*` in `index.css`.
  */
 function SectionRail({ active, onPick }: { active: number; onPick: (id: string) => void }) {
+  // The rail is fixed, so native lazy loading fetches every hidden preview on mount.
+  // Keep each image once requested so it can fade out as the next one opens.
+  const [previews, setPreviews] = useState<Set<number>>(() => new Set())
+  const loadPreview = (i: number) => setPreviews((seen) => seen.has(i) ? seen : new Set(seen).add(i))
   return (
     <nav aria-label="Sections" className="scroll-rail" data-texture-avoid="buttons">
       {SECTIONS.map((s, i) => (
@@ -1302,12 +1309,14 @@ function SectionRail({ active, onPick }: { active: number; onPick: (id: string) 
           className="scroll-rail-mark"
           aria-label={`${s.label}: ${s.lines[0]}`}
           aria-current={i === active || undefined}
+          onPointerEnter={() => loadPreview(i)}
+          onFocus={() => loadPreview(i)}
           onClick={() => onPick(s.id)}
         >
           <span aria-hidden className="scroll-rail-dash" />
           <span aria-hidden className="scroll-rail-pop">
             <img
-              src={s.thumb.src}
+              src={previews.has(i) ? s.thumb.src : undefined}
               alt=""
               loading="lazy"
               decoding="async"

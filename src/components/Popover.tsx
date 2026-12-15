@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { color, radius, radiusPx } from '../design-system/tokens'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { visibleBox } from '../visibleBox'
@@ -123,25 +123,6 @@ export default function Popover({
 }) {
   const [open, setOpen] = useState(false)
   const [opened, setOpened] = useState(false)
-  // The panel's pictures stay out of the first load, then warm once the page is idle,
-  // so they are already there by the first hover rather than popping in after it.
-  const deferred = typeof content === 'function'
-  useEffect(() => {
-    if (opened || !deferred) return
-    let idle = 0
-    let timer = 0
-    const warm = () => {
-      if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(() => setOpened(true), { timeout: 3000 })
-      else timer = window.setTimeout(() => setOpened(true), 1500)
-    }
-    if (document.readyState === 'complete') warm()
-    else window.addEventListener('load', warm, { once: true })
-    return () => {
-      window.removeEventListener('load', warm)
-      if (idle) window.cancelIdleCallback(idle)
-      window.clearTimeout(timer)
-    }
-  }, [opened, deferred])
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   /**
    * Where the panel sits, measured from the face's left edge, which sides
@@ -174,19 +155,15 @@ export default function Popover({
    */
   const [wrapWidth, setWrapWidth] = useState<number | null>(null)
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const label = labelRef.current
     if (!label) return
-    const measure = () => {
-      // Wrapped if it would run wider held on one line.
-      const width = label.offsetWidth
-      label.style.whiteSpace = 'nowrap'
-      const single = label.offsetWidth
-      label.style.whiteSpace = ''
-      setWrapWidth(single > width + 0.5 ? width : null)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
+    // ResizeObserver already has the laid-out box. Toggling nowrap and reading
+    // offsetWidth here forced two layouts per trigger before the first paint.
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      const line = parseFloat(getComputedStyle(label).lineHeight)
+      setWrapWidth(contentRect.height > line * 1.5 ? Math.round(contentRect.width) : null)
+    })
     observer.observe(label)
     return () => observer.disconnect()
   }, [])

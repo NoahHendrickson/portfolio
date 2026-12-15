@@ -12,6 +12,17 @@
   font-display: swap;
   src: url('./assets/fonts/cinnabar-interface/CinnabarInterface-Variable.woff2') format('woff2-variations');
 }
+/* Preload the weights and characters used on home. The full face above covers the rest.
+   pyftsubset CinnabarInterface-Variable.woff2 --flavor=woff2 --layout-features='*' --unicodes=<range below> --output-file=latin.woff2
+   fonttools varLib.instancer latin.woff2 wght=400:600 --output CinnabarInterface-Latin.woff2 */
+@font-face {
+  font-family: 'Cinnabar Interface';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./assets/fonts/cinnabar-interface/CinnabarInterface-Latin.woff2') format('woff2-variations');
+  unicode-range: U+0020-007E,U+00A0,U+00B7,U+00D7,U+00E9,U+00F3,U+200B,U+2010-201F,U+2022,U+2026,U+2190-2199,U+2212,U+FEFF;
+}
 @font-face {
   font-family: 'Cinnabar Interface';
   font-style: italic;
@@ -485,6 +496,12 @@ html, body {
   }
 }
 
+/* Keep the pointer simulation running behind the opaque intro, but don't
+   composite its canvas until the sheet starts to move (including a skip). */
+#root:has(> .intro-cover) .intro-texture {
+  visibility: hidden;
+}
+
 /* First-visit logo intro (`IntroSplash`). Each square pops in on its own
    delay; the cursor's blink runs with no fill, so it is hidden outside the
    window its iteration count gives it. */
@@ -573,22 +590,8 @@ html, body {
   }
 }
 
-@keyframes intro-window {
-  from {
-    clip-path: inset(0 0 0 var(--slide-from));
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
 .intro-slide {
   animation-name: intro-slide;
-  animation-fill-mode: both;
-}
-
-.intro-window {
-  animation-name: intro-window;
   animation-fill-mode: both;
 }
 
