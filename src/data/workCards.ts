@@ -281,6 +281,23 @@ const quickCut: WorkCard = {
   overlay: { src: '/work/quick-cut/logo.svg', width: '14%' },
 }
 
+/**
+ * Reverie (`Reverie.tsx`, Dec 16 2026), the Windows game recorder's case study; no `projects` entry.
+ * The card is its download page's ground (navy falling to the brand blue, a glow low down) with its
+ * cream mark small over the middle, like Clipster's and Dither Studio's.
+ */
+const reverie: WorkCard = {
+  href: '/work/reverie',
+  tags: ['Windows app', 'Tool building'],
+  title: 'Reverie',
+  subtitle: 'A game recorder for Windows',
+  art: {
+    src: '/work/reverie/card-ground.svg',
+    alt: "Reverie: the app's cream mark on a navy and blue gradient",
+  },
+  overlay: { src: '/work/reverie/mark-cream.svg', width: '22%' },
+}
+
 const nachoBox: WorkCard = {
   href: '/work/nacho-box',
   tags: ['Packaging', 'Print'],
@@ -328,7 +345,7 @@ export type WorkFilter = 'all' | 'fun' | 'career' | 'graphic'
 
 const SECTIONS: { id: Exclude<WorkFilter, 'all'>; label: string; cards: WorkCard[] }[] = [
   { id: 'career', label: 'Case studies', cards: [onboarding, synapse, apply] },
-  { id: 'fun', label: 'Personal projects', cards: [no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio, quickCut] },
+  { id: 'fun', label: 'Personal projects', cards: [no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio, quickCut, reverie] },
   { id: 'graphic', label: 'Graphic design', cards: [brand, pixelArt, nachoBox, howToPc] },
 ]
 
