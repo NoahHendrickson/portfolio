@@ -26,6 +26,7 @@ import {
   CinnabarSans,
   D2Conflux,
   DitherStudio,
+  GleanClipster,
   InvisibleApply,
   InvisibleOnboarding,
   InvisibleSynapse,
@@ -445,7 +446,15 @@ export default function App() {
     )
   }
 
-  // The Windows clip player and editor, led by its UI; no `projects` entry.
+  if (route === '/work/glean-clipster') {
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <GleanClipster />
+      </Suspense>
+    )
+  }
+
+  // Keep the standalone Clipster page available for existing links.
   if (route === '/work/clipster') {
     return (
       <Suspense fallback={ROUTE_FALLBACK}>

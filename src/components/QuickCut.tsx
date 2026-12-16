@@ -80,20 +80,27 @@ export default function QuickCut() {
               <Lead head={section.head} text={section.text} />
             </div>
             <div style={isMobile ? undefined : CENTRED}>
-              <Window>
-                {'video' in section.media ? (
-                  <PlayInView>
-                    <SheetClip video={section.media.video} />
-                  </PlayInView>
-                ) : (
-                  <Still still={section.media.still} />
-                )}
-              </Window>
+              <ClipsterWindow media={section.media} />
             </div>
           </QuietSection>
         ))}
       </QuietPage>
     </div>
+  )
+}
+
+/** Shared with the combined Glean + Clipster page. */
+export function ClipsterWindow({ media }: { media: (typeof QUICK_CUT_SECTIONS)[number]['media'] }) {
+  return (
+    <Window>
+      {'video' in media ? (
+        <PlayInView>
+          <SheetClip video={media.video} />
+        </PlayInView>
+      ) : (
+        <Still still={media.still} />
+      )}
+    </Window>
   )
 }
 
