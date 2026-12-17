@@ -613,13 +613,17 @@ export function SmallProjectGrid({
   gap = SQUARE_GAP,
   onHover,
   rect = false,
+  omit,
 }: {
   columns: number
   gap?: string
   onHover?: (card: WorkCard | null) => void
   /** 3 / 2 rectangles rather than squares (`gridRectTuneFor`). */
   rect?: boolean
+  /** Hrefs to leave out: projects the page already shows in full (Reverie on the scrolling home). */
+  omit?: ReadonlySet<string>
 }) {
+  const cards = omit ? MORE_CARDS.filter((c) => !omit.has(c.href)) : MORE_CARDS
   return (
     <div
       onMouseLeave={() => onHover?.(null)}
@@ -628,7 +632,7 @@ export function SmallProjectGrid({
       }}
       style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap, alignItems: 'start' }}
     >
-      {MORE_CARDS.map((c, i) => (
+      {cards.map((c, i) => (
         <Reveal key={c.href} delay={(i % columns) * SQUARE_STAGGER} scale={CARD_GROW_FROM}>
           <div onMouseEnter={() => onHover?.(c)} onFocus={() => onHover?.(c)}>
             <ProjectCard card={c} tune={rect ? gridRectTuneFor(c) : squareTuneFor(c)} peek={false} small bare />

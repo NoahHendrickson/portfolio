@@ -369,6 +369,8 @@ export const APPLY_CARD: WorkCard = apply
 
 /** The Synapse launch study, a section of the scrolling home page. */
 export const SYNAPSE_CARD: WorkCard = synapse
+/** Reverie, one of the scrolling home's full sections (Dec 17 2026). */
+export const REVERIE_CARD: WorkCard = reverie
 
 /** All's opening run: the featured pair, then D2 Conflux heading the grid. */
 const ALL_LEAD: WorkCard[] = [...FEATURED, statBuilder]

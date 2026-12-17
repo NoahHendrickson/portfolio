@@ -7,6 +7,7 @@ import {
   APPLY_CARD,
   NO3Y_CARD,
   ONBOARDING_CARD,
+  REVERIE_CARD,
   STAT_BUILDER_CARD,
   SYNAPSE_CARD,
   WORK_FILTERS,
@@ -220,6 +221,28 @@ const SECTIONS: Section[] = [
     href: STAT_BUILDER_CARD.href,
   },
   {
+    id: 'reverie',
+    label: 'Reverie',
+    thumb: { src: '/work/reverie/home-chrome-1200.jpg' },
+    headline: 'Reverie',
+    lines: [REVERIE_CARD.subtitle, 'Side project · 2026'],
+    body: (
+      <>
+        {/* The case study's intro (`Reverie.tsx`). */}
+        <p style={BODY}>
+          Reverie is how I record my games on Windows. It sits in the tray and keeps the last minute
+          of gameplay, so one shortcut saves a clip without leaving the game.
+        </p>
+        <Tags items={REVERIE_CARD.tags ?? []} />
+        <Actions>
+          <PillLink href={REVERIE_CARD.href} label="View case study" variant="secondary" />
+        </Actions>
+      </>
+    ),
+    media: <ReverieMedia />,
+    href: REVERIE_CARD.href,
+  },
+  {
     id: 'meridial-apply',
     label: 'Explore & apply',
     thumb: { src: '/work/bento/card-invisible-apply-900.webp' },
@@ -299,7 +322,7 @@ const SECTIONS: Section[] = [
 ]
 
 /** The projects the smaller projects' grid shows: everything that isn't one of the sections above. */
-const SECTION_HREFS = new Set(SECTIONS.map((s) => s.href).filter(Boolean))
+const SECTION_HREFS: ReadonlySet<string> = new Set(SECTIONS.flatMap((s) => (s.href ? [s.href] : [])))
 const SMALL_CARDS = WORK_FILTERS[0].cards.filter((card) => !SECTION_HREFS.has(card.href))
 
 /**
@@ -815,6 +838,60 @@ function D2Media() {
 }
 
 /**
+ * Reverie (Dec 17 2026): its Alt+O panel (the download page's demo, Clips tab, 2x) on a still of
+ * the unreleased version E download page's liquid-chrome shader, like the case study's hero. The
+ * panel is squarer than the shared window box, so it takes the box's height rather than its width.
+ */
+const REVERIE_PANEL = { w: 1840, h: 1648, corner: 16 }
+/** The shared window's height as a share of the card's: 76% of the width at its 1940 / 1245. */
+const WINDOW_H_SHARE = 0.76 * (NO3Y_WINDOW.h / NO3Y_WINDOW.w) * CARD_RATIO
+function ReverieMedia() {
+  const { w, h, corner } = REVERIE_PANEL
+  const [ref, near] = useInView<HTMLDivElement>('1000px')
+  return (
+    <FloatCard ratio={CARD_RATIO} ground="#2f6bea" shade="#071a52">
+      <img
+        src="/work/reverie/home-chrome.jpg"
+        srcSet="/work/reverie/home-chrome-1200.jpg 1200w, /work/reverie/home-chrome.jpg 2000w"
+        sizes="(max-width: 900px) 90vw, 55vw"
+        alt=""
+        width={2000}
+        height={1293}
+        loading="lazy"
+        decoding="async"
+        style={COVER}
+      />
+      <div ref={ref} style={CENTRE}>
+        <div
+          className="mock-window"
+          style={{
+            position: 'relative',
+            height: `${WINDOW_H_SHARE * 100}%`,
+            aspectRatio: `${w} / ${h}`,
+            overflow: 'hidden',
+            borderRadius: `${(corner / w) * 100}% / ${(corner / h) * 100}%`,
+            background: '#2b2b2b',
+          }}
+        >
+          {near && (
+            <img
+              src="/work/reverie/home-panel.webp"
+              srcSet="/work/reverie/home-panel-920.webp 920w, /work/reverie/home-panel.webp 1840w"
+              sizes="(max-width: 900px) 50vw, 30vw"
+              alt="Reverie’s panel on blue liquid chrome: Save clip, Start recording and Pause replay over a grid of recent clips"
+              width={w}
+              height={h}
+              decoding="async"
+              style={{ display: 'block', width: '100%', height: '100%' }}
+            />
+          )}
+        </div>
+      </div>
+    </FloatCard>
+  )
+}
+
+/**
  * An Invisible study's window on its own color: `<folder>/home-window.webp`
  * (with a 1300 cut), baked to the shared window box by
  * `~/.t3-fork/scratch/home-mockups-dec6/bake.mjs`. Both Meridial ones carry
@@ -1083,6 +1160,7 @@ const SCROLLBAR_COLORS: Record<string, [string, string, string]> = {
   'no3y-code': ['#f5dc8c', '#3fdab9', '#199dee'],
   'meridial-onboarding': ['#cb52b9', '#aa6aa4', '#7cc8f6'],
   'd2-conflux': ['#fed65a', '#f6c84a', '#e2a92e'],
+  reverie: ['#7fd8ff', '#3e75f5', '#8a6cf0'],
   'meridial-apply': ['#7cc8f6', '#b9e3fd', '#cb52b9'],
   synapse: ['#c03fb4', '#9a5bc0', '#7a4f9e'],
   more: ['#f95b1c', '#fc82af', '#a174f3'],
@@ -1275,7 +1353,7 @@ function DesktopHome() {
                 }}
               >
                 <div style={{ width: '100%', maxWidth: GRID_MAX }}>
-                  <SmallProjectGrid columns={3} onHover={setHovered} rect />
+                  <SmallProjectGrid columns={3} onHover={setHovered} rect omit={SECTION_HREFS} />
                 </div>
               </div>
             ) : (
@@ -1385,7 +1463,7 @@ function PhoneSection({ section, first, showHeading, top, body }: {
       {first && <WorkHint />}
       {section.grid ? (
         <div style={{ padding: '0 20px' }}>
-          <SmallProjectGrid columns={2} gap="12px" />
+          <SmallProjectGrid columns={2} gap="12px" omit={SECTION_HREFS} />
         </div>
       ) : (
         section.phoneMedia && <div style={{ padding: '0 20px' }}>{section.phoneMedia}</div>
