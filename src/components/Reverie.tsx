@@ -263,7 +263,6 @@ const BENCHMARK: [string, string, string][] = [
   ['Drop in the 1% low frame rate while recording, 0.5.1', '3.5%', '9.9%'],
   ['Picture score, calm half', '48.9 dB', '46.0 dB'],
   ['Picture score, hard half', '39.6 dB', '36.8 dB'],
-  ['Video data, calm half', '103 Mbps', '162 Mbps'],
   ['Video data, hard half', '224 Mbps', '200 Mbps'],
 ]
 
@@ -504,7 +503,7 @@ function BenchmarkTable() {
         />
         <Note
           style={{ fontSize: 15 }}
-          text="Reverie scored higher in both halves of the scene. It used less data than NVIDIA in the calm half and more in the hard half, and NVIDIA still added a bit less GPU load. One test scene on one PC doesn’t prove you’d see a difference in a game, and I haven’t checked NVIDIA’s color problem in a real video player."
+          text="Reverie scored higher in both halves of the scene. It used more data than NVIDIA in the hard half, and NVIDIA still added a bit less GPU load. One test scene on one PC doesn’t prove you’d see a difference in a game, and I haven’t checked NVIDIA’s color problem in a real video player."
         />
       </div>
     </div>
