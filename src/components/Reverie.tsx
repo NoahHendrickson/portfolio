@@ -257,13 +257,21 @@ const TESTS = [
   },
 ]
 
+/**
+ * Reverie 0.5.2 against Instant Replay, Dec 16 2026: six runs each, alternated (the Reverie
+ * sprint's `context/benchmarks/2026-12-16-reverie-0.5.2-vs-nvidia.md`). Means, except the 1% low
+ * drop (a median: one NVIDIA run was far out) and late frames (the range).
+ */
 const BENCHMARK: [string, string, string][] = [
-  ['Added GPU use, 0.5.0', '+8.1 points', '+5.0 points'],
-  ['Added GPU use, 0.5.1', '+5.6 points', '+5.0 points'],
-  ['Drop in the 1% low frame rate while recording, 0.5.1', '3.5%', '9.9%'],
+  ['Drop in the 1% low frame rate while recording', '1.6%', '10.6%'],
+  ['Late frames in 20 seconds of recording', '0', '3 to 31'],
+  ['Added GPU use', '+5.7 points', '+4.8 points'],
+  ['Added GPU power', '+18.7 W', '+16.2 W'],
   ['Picture score, calm half', '48.9 dB', '46.0 dB'],
-  ['Picture score, hard half', '39.6 dB', '36.8 dB'],
-  ['Video data, hard half', '224 Mbps', '200 Mbps'],
+  ['Picture score, hard half', '39.5 dB', '36.8 dB'],
+  ['Video data, calm half', '104 Mbps', '105 Mbps'],
+  ['Video data, hard half', '224 Mbps', '202 Mbps'],
+  ['File size per minute', '1,288 MB', '1,180 MB'],
 ]
 
 const panel = (isMobile: boolean): CSSProperties => ({ background: QUIET_PANEL, borderRadius: QUIET_RADIUS, padding: isMobile ? 20 : 32 })
@@ -463,7 +471,7 @@ function BenchmarkTable() {
     <div style={{ ...panel(isMobile), display: 'flex', flexDirection: 'column', gap: space.xl, marginTop: isMobile ? space.md : space.lg }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: isMobile ? 14 : 16, lineHeight: 1.4, fontVariantNumeric: 'tabular-nums' }}>
         <caption style={{ textAlign: 'left', paddingBottom: space.md, fontSize: isMobile ? 16 : 18, color: TEXT }}>
-          Benchmark: 3 runs each, one PC, a made-up 1440p scene at 120 fps
+          Benchmark: Reverie 0.5.2, 6 runs each, one PC, a made-up 1440p scene at 120 fps
         </caption>
         <thead>
           <tr>
@@ -499,11 +507,11 @@ function BenchmarkTable() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: QUIET_TUCK, maxWidth: PROSE_MAX }}>
         <Note
           style={{ fontSize: 15 }}
-          text="Measured on one Windows 11 PC with an RTX 5090, a 2560×1440 240 Hz screen recorded at 120 fps. Picture scores used High with a 300 Mbps cap, and are medians after the fixes above. Higher dB means closer to the original frame. The 1% low is the frame rate during the slowest 1% of frames, where stutter shows up. The 0.5.1 rows come from its last test build."
+          text="Measured on one Windows 11 PC with an RTX 5090, a 2560×1440 240 Hz screen recorded at 120 fps. Reverie used its defaults (AV1 on High with a 300 Mbps cap) and Instant Replay its 150 Mbps setting. Numbers are averages after the fixes above, except the 1% low drop, a median. Higher dB means closer to the original frame. The 1% low is the frame rate during the slowest 1% of frames, where stutter shows up. A late frame took over 1.5 times as long as usual."
         />
         <Note
           style={{ fontSize: 15 }}
-          text="Reverie scored higher in both halves of the scene. It used more data than NVIDIA in the hard half, and NVIDIA still added a bit less GPU load. One test scene on one PC doesn’t prove you’d see a difference in a game, and I haven’t checked NVIDIA’s color problem in a real video player."
+          text="Reverie held the 1% lows, had no late frames in any run and scored higher on picture in both halves, with about the same data in the calm half. NVIDIA added less GPU load and power, and its files were about 9% smaller. One test scene on one PC doesn’t prove you’d see a difference in a game, and I haven’t checked NVIDIA’s color problem in a real video player."
         />
       </div>
     </div>
