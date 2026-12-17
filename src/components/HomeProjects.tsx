@@ -396,7 +396,7 @@ const SQUARE_TUNES: Record<string, Tune> = {
   // 2026, the user's ask; the player's controls, `card-square.webp`, before). Ring in the icon's colors.
   '/work/clipster': { shape: '1 / 1', fit: 'cover', ring: ['#f5b13d', '#e481f8', '#2a86ff'] },
   // Its download page's ground with the cream mark over the middle (the card's `overlay`). Ring in its blue and cream.
-  '/work/reverie': { shape: '1 / 1', fit: 'cover', ring: ['#195ec5', '#eeddbe'] },
+  '/work/reverie': { shape: '1 / 1', fit: 'cover', ring: ['#3e75f5', '#7fd8ff'] },
 }
 
 /**

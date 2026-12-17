@@ -283,8 +283,8 @@ const quickCut: WorkCard = {
 
 /**
  * Reverie (`Reverie.tsx`, Dec 16 2026), the Windows game recorder's case study; no `projects` entry.
- * The card is its download page's ground (navy falling to the brand blue, a glow low down) with its
- * cream mark small over the middle, like Clipster's and Dither Studio's.
+ * The card is the left half of its new download page (version E, unreleased): a still of the
+ * liquid-chrome shader in blue, cyan and violet, with the white mark small over the middle.
  */
 const reverie: WorkCard = {
   href: '/work/reverie',
@@ -292,10 +292,10 @@ const reverie: WorkCard = {
   title: 'Reverie',
   subtitle: 'A game recorder for Windows',
   art: {
-    src: '/work/reverie/card-ground.svg',
-    alt: "Reverie: the app's cream mark on a navy and blue gradient",
+    src: '/work/reverie/card-chrome.jpg',
+    alt: "Reverie: the app's white mark on blue liquid chrome",
   },
-  overlay: { src: '/work/reverie/mark-cream.svg', width: '22%' },
+  overlay: { src: '/work/reverie/mark-white.svg', width: '22%' },
 }
 
 const nachoBox: WorkCard = {

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Pause, Play } from '@phosphor-icons/react'
-import { CardRow, Closeup, Lead, Note, QuietIntro, QuietMedia, QuietPage, QuietSection, TextCards } from './Quiet'
+import { CardRow, Lead, Note, QuietIntro, QuietMedia, QuietPage, QuietSection, TextCards } from './Quiet'
 import { space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { TEXT } from '../sheetStyle'
-import { QUIET_INNER_RADIUS, QUIET_PANEL, QUIET_RADIUS, QUIET_SOFT, QUIET_TUCK, quietCardText } from '../quietStyle'
+import { QUIET_PANEL, QUIET_RADIUS, QUIET_SOFT, QUIET_TUCK, quietCardText } from '../quietStyle'
 
 /*
   `/work/reverie` (Dec 16 2026): the case study for Reverie, the user's Windows game recorder
@@ -13,13 +13,19 @@ import { QUIET_INNER_RADIUS, QUIET_PANEL, QUIET_RADIUS, QUIET_SOFT, QUIET_TUCK, 
   quiet layout with no `projects` entry: each section opens on a two-tone line, then short
   paragraphs, then its figure.
 
-  Media (`public/work/reverie/`): the hero and the download page are the repo's `site/` captured
-  in headless Chrome at 2x with reduced motion (the hero is its Alt+O demo, `#overlay`); the chime
-  volume row is that demo's Settings tab, cut to the row; the bitrate dropdown is a Windows
-  reference capture of the app's Settings, cut to the Video rows so no device names show. The
-  chimes are the shipped marimba (`assets/chimes/clip-saved.wav`) and two of the softer-chime
-  candidates. Figure 4 and the table are drawn here. The save-state cards, the bloom chime, the
-  rejected stepper and the draft comparison weren't found, so they're labelled placeholders.
+  Visual language (Dec 17 2026, the user's ask): the figures follow the unreleased "version E"
+  download page in the Reverie sprint. UI stands on stills of its liquid-chrome shader (Glacier:
+  blue, cyan and violet bands on the brand blue), markers are its pixel diamonds (four 8px
+  squares in `#3e75f5`), and drawn figures use square pixel cells in the same blue.
+
+  Media (`public/work/reverie/`): `hero-chrome` is the Alt+O demo's panel (the repo's `site/`,
+  `#overlay`, captured at 2x) on a chrome still; `chime-chrome` is that demo's chime volume row,
+  `bitrate-chrome` a Windows reference capture of the app's Settings cut to the Video rows so no
+  device names show; `plate-a` / `plate-b` are bare chrome stills behind the placeholders. The
+  stills come off the prototype's `chrome.js` at fixed times. The download page shot is the
+  shipped site. The chimes are the shipped marimba and two softer-chime candidates. The
+  save-state cards, the bloom chime, the rejected stepper and the draft comparison weren't
+  found, so they're labelled placeholders.
 */
 
 /** Reverie's blue, off its logo and download page; white ink reads on it (5.9:1). */
@@ -29,14 +35,15 @@ const THEME = {
   '--color-on-accent': '#ffffff',
 } as CSSProperties
 
-const BLUE = '#195ec5'
+/** The version E page's pixel blue: its diamonds, cells and accents. */
+const BLUE = '#3e75f5'
 const DIR = '/work/reverie'
 const DOWNLOAD = 'https://github.com/NoahHendrickson/reverie/releases/latest/download/reverie.exe'
 const REPO = 'https://github.com/NoahHendrickson/reverie'
 const SIZES = '(max-width: 900px) 100vw, min(72vw, 1400px)'
 const PROSE_MAX = 760
-/** The hero's panel and a thin band round it, as shares of the 16:9 capture (measured off it). */
-const HERO_CROP = { x: 0.2, y: 0.005, w: 0.6, h: 0.95, aspect: `${0.6 * 16} / ${0.95 * 9}` }
+/** The hero's panel and a band of chrome round it, as shares of the 3:2 composite. */
+const HERO_CROP = { x: 0.17, y: 0.065, w: 0.66, h: 0.87, aspect: `${0.66 * 3} / ${0.87 * 2}` }
 const HERO_PHONE: CSSProperties = {
   position: 'absolute',
   maxWidth: 'none',
@@ -64,18 +71,18 @@ export default function Reverie() {
           ]}
         />
         <QuietMedia>
-          {/* On a phone, the panel on a thin band of its blue, so its UI isn't drawn at a few pixels. */}
+          {/* On a phone, the panel on a band of its chrome, so its UI isn't drawn at a few pixels. */}
           <div style={isMobile ? { aspectRatio: HERO_CROP.aspect, overflow: 'hidden', position: 'relative' } : undefined}>
           <img
-            src={`${DIR}/download-overlay.jpg`}
-            srcSet={`${DIR}/download-overlay-1440.jpg 1440w, ${DIR}/download-overlay.jpg 2880w`}
+            src={`${DIR}/hero-chrome.jpg`}
+            srcSet={`${DIR}/hero-chrome-1440.jpg 1440w, ${DIR}/hero-chrome.jpg 2880w`}
             sizes={SIZES}
-            alt="Reverie's panel open over a blue background: Save clip, Start recording and Pause replay buttons over a grid of recent clips from Destiny 2, Counter-Strike 2 and the desktop"
+            alt="Reverie's panel on blue liquid chrome: Save clip, Start recording and Pause replay buttons over a grid of recent clips from Destiny 2, Counter-Strike 2 and the desktop"
             width={2880}
-            height={1620}
+            height={1920}
             fetchPriority="high"
             decoding="async"
-            style={isMobile ? HERO_PHONE : { display: 'block', width: '100%', height: 'auto' }}
+            style={isMobile ? HERO_PHONE : { display: 'block', width: '100%', height: 'auto', borderRadius: QUIET_RADIUS }}
           />
           </div>
         </QuietMedia>
@@ -114,7 +121,7 @@ export default function Reverie() {
             <Note style={big} text="So the press gets one chime and a Saving clip card, usually about half a second later (I haven’t timed that properly). Then it turns into Clip saved or Clip not saved. Two saves at once read Saving 2 clips, a later success can’t wipe out an error, and a save that fails after the chime plays a falling tone." />
           </Prose>
           <Figure caption="A chime and Saving clip confirm the press right away. Then it turns into Clip saved or Clip not saved.">
-            <Placeholder aspect="3 / 1" label="The Saving clip, Clip saved and Clip not saved cards" />
+            <Placeholder aspect="3 / 1" plate="a" label="The Saving clip, Clip saved and Clip not saved cards" />
           </Figure>
         </QuietSection>
 
@@ -136,7 +143,7 @@ export default function Reverie() {
                 <ChimePlaceholder label="Bloom, the model’s pick" />
                 <Chime src={`${DIR}/chime-marimba.wav`} label="Marimba, shipped" />
               </div>
-              <Closeup src={`${DIR}/chime-row.webp`} alt="The Chime volume row: a speaker button, a slider at 67% and a Test button" aspect="1077 / 92" width={620} />
+              <Plate src="chime-chrome" aspect="2400 / 720" alt="The Chime volume row on blue liquid chrome: a speaker button, a slider at 67% and a Test button" />
             </div>
           </Figure>
         </QuietSection>
@@ -154,11 +161,11 @@ export default function Reverie() {
           </Prose>
           <Figure caption="The stepper I didn’t like, and the Auto dropdown that replaced it.">
             <CardRow>
-              <Placeholder aspect="1005 / 414" label="The rejected “Use suggested 300 Mbps” stepper" />
-              <Closeup
-                src={`${DIR}/bitrate-auto.webp`}
-                alt="Reverie’s Video settings: 120 fps, High, and a Max dropdown open on Auto (300 Mbps), with 100 to 400 Mbps under it"
-                aspect="1005 / 414"
+              <Placeholder aspect="2400 / 1400" plate="b" label="The rejected “Use suggested 300 Mbps” stepper" />
+              <Plate
+                src="bitrate-chrome"
+                aspect="2400 / 1400"
+                alt="Reverie’s Video settings on blue liquid chrome: 120 fps, High, and a Max dropdown open on Auto (300 Mbps), with 100 to 400 Mbps under it"
               />
             </CardRow>
           </Figure>
@@ -177,7 +184,10 @@ export default function Reverie() {
           </Prose>
           <TextCards>
             {TESTS.map((test) => (
-              <Note key={test.head} head={test.head} text={test.text} style={big} />
+              <div key={test.head} style={{ display: 'flex', flexDirection: 'column', gap: space.md }}>
+                <PixelDiamond />
+                <Note head={test.head} text={test.text} style={big} />
+              </div>
             ))}
           </TextCards>
           <Figure caption="Both rows have zero repeated frames. The top one moves evenly. The bottom one lurches.">
@@ -199,7 +209,7 @@ export default function Reverie() {
           </Prose>
           <Figure caption="The draft comparison under the fold, and the one-screen page I shipped. Alt+O opens the panel at the top of this page over it.">
             <CardRow>
-              <Placeholder aspect="16 / 9" label="The draft comparison below the fold" />
+              <Placeholder aspect="16 / 9" plate="a" label="The draft comparison below the fold" />
               <img
                 src={`${DIR}/download-page-1440.jpg`}
                 srcSet={`${DIR}/download-page-1440.jpg 1440w, ${DIR}/download-page.jpg 2880w`}
@@ -275,17 +285,43 @@ function Figure({ caption, children }: { caption: string; children: ReactNode })
   )
 }
 
-/** A clearly marked stand-in for a picture that isn't in yet. */
-function Placeholder({ aspect, label }: { aspect: string; label: string }) {
+/** A chrome still with a UI capture on it, cut at 1200 and 2400 wide. */
+function Plate({ src, aspect, alt }: { src: string; aspect: string; alt: string }) {
+  return (
+    <img
+      src={`${DIR}/${src}-1200.jpg`}
+      srcSet={`${DIR}/${src}-1200.jpg 1200w, ${DIR}/${src}.jpg 2400w`}
+      sizes={SIZES}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: aspect, borderRadius: QUIET_RADIUS }}
+    />
+  )
+}
+
+/** The version E page's bullet: four 8px squares in its blue, set as a diamond in a 24px box. */
+function PixelDiamond({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden style={{ display: 'block', flexShrink: 0 }} shapeRendering="crispEdges">
+      <rect x="8" y="0" width="8" height="8" fill={BLUE} />
+      <rect x="0" y="8" width="8" height="8" fill={BLUE} />
+      <rect x="16" y="8" width="8" height="8" fill={BLUE} />
+      <rect x="8" y="16" width="8" height="8" fill={BLUE} />
+    </svg>
+  )
+}
+
+/** A clearly marked stand-in for a picture that isn't in yet, on a bare chrome still. */
+function Placeholder({ aspect, label, plate }: { aspect: string; label: string; plate: 'a' | 'b' }) {
   return (
     <div
       role="img"
       aria-label={`Placeholder: ${label}`}
       style={{
         aspectRatio: aspect,
-        background: QUIET_PANEL,
+        background: `url(${DIR}/plate-${plate}.jpg) center / cover`,
         borderRadius: QUIET_RADIUS,
-        border: `1px dashed ${QUIET_SOFT}`,
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
@@ -296,8 +332,8 @@ function Placeholder({ aspect, label }: { aspect: string; label: string }) {
         textAlign: 'center',
       }}
     >
-      <span style={{ fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: QUIET_SOFT }}>Placeholder</span>
-      <span style={{ fontSize: 15, lineHeight: 1.4, color: TEXT }}>{label}</span>
+      <span style={{ fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255, 255, 255, 0.7)' }}>Placeholder</span>
+      <span style={{ fontSize: 15, lineHeight: 1.4, color: '#ffffff', maxWidth: 360 }}>{label}</span>
     </div>
   )
 }
@@ -395,7 +431,7 @@ function FrameTimeline() {
                   style={{
                     width: cell,
                     height: cell,
-                    borderRadius: QUIET_INNER_RADIUS,
+                    borderRadius: 2,
                     display: 'grid',
                     placeItems: 'center',
                     fontSize: isMobile ? 16 : 18,
@@ -436,7 +472,10 @@ function BenchmarkTable() {
               <span className="sr-only">Check</span>
             </th>
             <th scope="col" style={{ textAlign: 'right', paddingBlock: cellY, paddingInline: cellX, borderBottom: rule, color: TEXT, fontWeight: 500 }}>
-              Reverie
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <PixelDiamond size={12} />
+                Reverie
+              </span>
             </th>
             <th scope="col" style={{ textAlign: 'right', paddingBlock: cellY, paddingInline: `${cellX}px 0`, borderBottom: rule, color: TEXT, fontWeight: 500 }}>
               NVIDIA Instant Replay
