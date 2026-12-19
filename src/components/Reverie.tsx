@@ -102,7 +102,7 @@ export default function Reverie() {
         <QuietSection id="sound" title="Knowing it worked without looking">
           <Lead
             max={940}
-            head="I didn’t want Reverie to go over your gameplay or get flagged by anti-cheat for any malicious reason."
+            head="I didn’t want Reverie to go over your gameplay or get flagged by anti-cheat."
             text="So it never touches the game, and nothing pops up over a fullscreen game to say your clip was saved. We had to use a sound instead."
           />
           <Prose>
