@@ -22,10 +22,10 @@ import { QUIET_PANEL, QUIET_RADIUS, QUIET_SOFT, QUIET_TUCK, quietCardText } from
   (the mark over the name, its wordmark outlined from Cinnabar Interface Mono SemiBold); `hero-chrome` is the Alt+O demo's panel (the repo's `site/`,
   `#overlay`, captured at 2x) on a chrome still; `chime-chrome` is that demo's chime volume row,
   `bitrate-chrome` a Windows reference capture of the app's Settings cut to the Video rows so no
-  device names show; `plate-a` / `plate-b` are bare chrome stills behind the placeholders. The
+  device names show; `plate-a` is a bare chrome still behind the placeholder. The
   stills come off the prototype's `chrome.js` at fixed times. The download page shot is the
-  shipped site. The chimes are the app's own three (`assets/chimes/`). The rejected
-  stepper and the draft comparison weren't found, so they're labelled placeholders.
+  shipped site. The chimes are the app's own three (`assets/chimes/`). The draft
+  comparison wasn't found, so it's a labelled placeholder.
 */
 
 /** Reverie's blue, off its logo and download page; white ink reads on it (5.9:1). */
@@ -130,17 +130,13 @@ export default function Reverie() {
             <Note style={big} text="I kept every test at 1440p and 120 fps so I could compare flat and variable bitrates. Bitrate is how much data a video uses each second (Mbps). A flat bitrate holds about the same rate the whole time, while a variable one uses more in busy moments and less when it’s quiet, up to a limit. No two Destiny 2 matches play the same, so I ran two copies of the recorder at once to A/B test the same fight." />
             <Note style={big} text="My first test compared a flat 150 Mbps against variable up to 300 Mbps at the finest setting. The 90-second clips came out at 1.7 GB flat and 3.2 GB variable. I watched the hardest 15 seconds of both and couldn’t really tell a difference, so the default became a lighter variable setting called High, which uses about 180 to 192 Mbps in fights." />
             <Note style={big} text="I kept the finest setting as an option called Ultra and later A/B tested it against High. Before version 0.5.1, I recorded the same fights in both at once and thought Ultra looked better, though High stayed the default. I wanted clear names instead of encoder numbers, plus file size guidance and an info button." />
-            <Note style={big} text="The first design for the bitrate limit hid the suggested value in a plus and minus stepper. I didn’t love it and asked for mockups, so it became a dropdown set to Auto with fixed amounts under it. Auto picks 300 Mbps at 1440p and 120 fps, which is the only size I measured, so other sizes are estimates." />
           </Prose>
-          <Figure caption="The stepper I didn’t like, and the Auto dropdown that replaced it.">
-            <CardRow>
-              <Placeholder aspect="2400 / 1400" plate="b" label="The rejected “Use suggested 300 Mbps” stepper" />
-              <Plate
-                src="bitrate-chrome"
-                aspect="2400 / 1400"
-                alt="Reverie’s Video settings on blue liquid chrome: 120 fps, High, and a Max dropdown open on Auto (300 Mbps), with 100 to 400 Mbps under it"
-              />
-            </CardRow>
+          <Figure caption="Reverie’s video settings: the frame rate, High or Ultra, and the bitrate limit.">
+            <Plate
+              src="bitrate-chrome"
+              aspect="2400 / 1400"
+              alt="Reverie’s Video settings on blue liquid chrome: 120 fps, High, and a Max dropdown open on Auto (300 Mbps), with 100 to 400 Mbps under it"
+            />
           </Figure>
         </QuietSection>
 
@@ -293,7 +289,7 @@ function PixelDiamond({ size = 24 }: { size?: number }) {
 }
 
 /** A clearly marked stand-in for a picture that isn't in yet, on a bare chrome still. */
-function Placeholder({ aspect, label, plate }: { aspect: string; label: string; plate: 'a' | 'b' }) {
+function Placeholder({ aspect, label, plate }: { aspect: string; label: string; plate: 'a' }) {
   return (
     <div
       role="img"
