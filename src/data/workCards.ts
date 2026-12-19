@@ -261,9 +261,9 @@ const ditherStudio: WorkCard = {
 }
 
 /**
- * Quick Cut (`QuickCut.tsx`, Dec 9 2026); no `projects` entry. The card is the page's dither ground
- * with the app's logo small over it (Dec 10 2026; the player in Watch mode on it, `card.webp`, and its
- * square `card-square.webp` before, now unreferenced).
+ * Clipster (`QuickCut.tsx`, Dec 9 2026); no `projects` entry. The card is the logo's ring and play
+ * mark in near-black, big and flat on the logo's own amber, like the other marks in the grid (Dec 19
+ * 2026, the user's ask; the app's icon, small in its black tile on a blue, pink and orange gradient, before).
  */
 const quickCut: WorkCard = {
   href: '/work/clipster',
@@ -271,14 +271,9 @@ const quickCut: WorkCard = {
   title: QUICK_CUT_NAME,
   subtitle: 'A fast video player and editor for game clips',
   art: {
-    // The logo's own gradient (blue, pink, orange, its stops and direction, corner to corner) with the
-    // logo over it (Dec 10 2026, the user's ask: no dither; the player on the dither ground, `card.webp`,
-    // before, and the bare dither ground, `card-ground.webp`, for an hour).
-    src: '/work/quick-cut/card-gradient-smooth.svg',
-    alt: `${QUICK_CUT_NAME}: the app's logo on a blue, pink and orange gradient`,
+    src: '/work/quick-cut/card-amber.svg',
+    alt: `${QUICK_CUT_NAME}: the app's ring and play mark in black on amber`,
   },
-  // The app's icon (its `src-tauri/icons/icon.svg`), small over the middle like Dither Studio's mark.
-  overlay: { src: '/work/quick-cut/logo.svg', width: '14%' },
 }
 
 /**
