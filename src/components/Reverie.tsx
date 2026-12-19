@@ -123,12 +123,12 @@ export default function Reverie() {
         <QuietSection id="quality" title="Turning encoder settings into High and Ultra">
           <Lead
             max={940}
-            head="The lead agent suggested “quality 20”, and my question was simple: what does that even mean?"
-            text="Video compression trades clear fast fights against huge files. No two matches play the same, so I had two copies of the recorder capture the same fight at once."
+            head="I built Reverie using coding agents, and for video quality they suggested a setting called “quality 20”."
+            text="That didn’t mean anything to me. Higher quality looks clearer in fast fights but makes much bigger files, so I recorded the same fight with two settings at once to compare them."
           />
           <Prose>
             <Note style={big} text="On the hardest 15 seconds, a flat 150 Mbps made a 1.7 GB file. Quality 15 under a 300 Mbps cap made 3.2 GB. I couldn’t really tell a difference. That wasn’t a test of the final presets, but nearly double the size wasn’t an obvious win, so quality 20 became the default." />
-            <Note style={big} text="The lead suggested hiding quality altogether. I wanted two clear names, size guidance and an info button, so it became High and Ultra. Just before 0.5.1 shipped, I recorded the same fights in both at once and thought Ultra looked better." />
+            <Note style={big} text="I wanted two clear names, size guidance and an info button, so it became High and Ultra. Just before 0.5.1 shipped, I recorded the same fights in both at once and thought Ultra looked better." />
             <Note style={big} text="The bitrate cap took two tries. The first build hid “Use suggested 300 Mbps” inside a plus and minus stepper. I didn’t love it and asked for mockups. It became a Max dropdown set to Auto, with fixed amounts under it. 300 Mbps was only measured on my own setup, 1440p at 120 fps. Other sizes are estimates." />
           </Prose>
           <Figure caption="The stepper I didn’t like, and the Auto dropdown that replaced it.">
