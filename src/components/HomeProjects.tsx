@@ -354,7 +354,7 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/cinnabar-sans': {
     shape: '1 / 1',
     fit: 'inset',
-    bg: glow('#98255f', '#771345', '#560a30'),
+    bg: glow('#b01b69', '#771345', '#6b103f', '85% 100%'),
     width: 100,
     anchor: 'center',
     art: { src: '/work/cinnabar/card-g.svg', alt: 'Cinnabar Interface: a white lowercase g on plum', aspect: '3 / 2' },
@@ -368,7 +368,8 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/cinnabars': {
     shape: '1 / 1',
     fit: 'inset',
-    bg: glow('#5f84ff', '#2f5bff', '#1a3fdb'),
+    // The user's own gradient from Figma: indigo into blue, straight down the diagonal.
+    bg: 'radial-gradient(circle at -67% -122%, #666dff 53%, #2f5bff 77%, #1a3fdb 97%)',
     width: 70,
     anchor: 'center',
     art: {
@@ -384,7 +385,7 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/noey-brand': {
     shape: '1 / 1',
     fit: 'inset',
-    bg: glow('#c548f6', '#a911e1', '#8307b6'),
+    bg: glow('#c931e0', '#a911e1', '#8d12dc', '85% 5%'),
     width: 70,
     anchor: 'center',
     ring: ['#a911e1', '#ff4f95', '#3cb5fc', '#8dff29'],
@@ -398,7 +399,7 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/pixel-art': {
     shape: '1 / 1',
     fit: 'inset',
-    bg: glow('#45454d', '#2d2d32', '#1c1c20'),
+    bg: glow('#3f4c63', '#2d2d32', '#241a26', '10% 100%'),
     width: 50,
     anchor: 'center',
     art: {
@@ -413,7 +414,7 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/how-to-pc': {
     shape: '1 / 1',
     fit: 'inset',
-    bg: glow('#1fc2bd', '#00a2a2', '#007f87'),
+    bg: glow('#2ccb8f', '#00a2a2', '#006a9e', '50% -5%'),
     width: 87.4,
     anchor: 'center',
     art: { src: '/work/how-to-pc/thumbnail.webp', alt: 'How to Build a PC: the title and graphics-card illustration on teal', aspect: '2 / 1' },
@@ -422,7 +423,7 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/clipster': {
     shape: '1 / 1',
     fit: 'inset',
-    bg: glow('#ffc933', '#f2b200', '#dd9200'),
+    bg: glow('#ffdf3d', '#f2b200', '#f07f12', '15% 95%'),
     width: 150,
     anchor: 'center',
     ring: ['#f5b13d', '#e481f8', '#2a86ff'],
@@ -500,30 +501,6 @@ function rectTuneFor(card: WorkCard): Tune {
   const bento = TUNES[card.href]
   const rect = RECT_TUNES[card.href] ?? { shape: RECT_SHAPE, fit: 'cover' }
   return { ...rect, art: rect.art ?? bento?.art, ring: rect.ring ?? bento?.ring }
-}
-
-/**
- * The scrolling home's smaller projects as 3 / 2 rectangles (Dec 9 2026, the user's ask:
- * rectangles, bigger on a big screen). Each keeps its square's look: art inset on its own
- * backdrop keeps the size it had against the card's height, with more backdrop either side;
- * a square picture (the Cinnabars icon, the stickers post) stands whole at the card's height
- * on its own color rather than being cropped top and bottom.
- */
-const GRID_RECT_SHAPE = '3 / 2'
-const GRID_RECT_TUNES: Record<string, Partial<Tune>> = {
-  // Smaller than full height (Dec 10 2026, the user's ask; 67%, the card's height, before).
-  '/work/cinnabars': { width: 46 },
-  '/work/noey-brand': { width: 46 },
-  // The g's art at 70% of the card on its plum (Dec 10 2026, the user's ask: smaller; it covered the card).
-  '/work/cinnabar-sans': { width: 70 },
-}
-
-function gridRectTuneFor(card: WorkCard): Tune {
-  const square = squareTuneFor(card)
-  const own = GRID_RECT_TUNES[card.href]
-  const sized =
-    square.fit === 'inset' ? { ...square, width: Math.round((square.width / 1.5) * 10) / 10 } : square
-  return { ...sized, ...own, shape: GRID_RECT_SHAPE } as Tune
 }
 
 function squareTuneFor(card: WorkCard): Tune {
@@ -630,47 +607,6 @@ function FeaturedProjects() {
         ))}
       </div>
     </section>
-  )
-}
-
-/**
- * The scrolling home page's last section (Dec 4 2026): every project outside
- * the big five as a bare square (`squareTuneFor`, the phone grid's crops),
- * `columns` across. Pointing at or focusing one tells `onHover`, so the held
- * copy on the left can flip to its name; leaving the grid clears it.
- */
-export function SmallProjectGrid({
-  columns,
-  gap = SQUARE_GAP,
-  onHover,
-  rect = false,
-  omit,
-}: {
-  columns: number
-  gap?: string
-  onHover?: (card: WorkCard | null) => void
-  /** 3 / 2 rectangles rather than squares (`gridRectTuneFor`). */
-  rect?: boolean
-  /** Hrefs to leave out: projects the page already shows in full (Reverie on the scrolling home). */
-  omit?: ReadonlySet<string>
-}) {
-  const cards = omit ? MORE_CARDS.filter((c) => !omit.has(c.href)) : MORE_CARDS
-  return (
-    <div
-      onMouseLeave={() => onHover?.(null)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onHover?.(null)
-      }}
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap, alignItems: 'start' }}
-    >
-      {cards.map((c, i) => (
-        <Reveal key={c.href} delay={(i % columns) * SQUARE_STAGGER} scale={CARD_GROW_FROM}>
-          <div onMouseEnter={() => onHover?.(c)} onFocus={() => onHover?.(c)}>
-            <ProjectCard card={c} tune={rect ? gridRectTuneFor(c) : squareTuneFor(c)} peek={false} small bare />
-          </div>
-        </Reveal>
-      ))}
-    </div>
   )
 }
 
@@ -863,13 +799,10 @@ function ProjectCard({
   peek,
   ruled = false,
   small = false,
-  bare = false,
 }: {
   card: WorkCard
   tune: Tune
   peek: boolean
-  /** Art alone, no caption under it or over it: something else names the card (the scrolling home's held headline). */
-  bare?: boolean
   /** Square, its ring too, which sits over the rules round it. */
   ruled?: boolean
   /**
@@ -882,7 +815,7 @@ function ProjectCard({
   // Touch puts the caption under the art — except on a phone, where the cards
   // stand as art alone (Nov 5 2026); the link's label still names them.
   const phone = useMediaQuery(MOBILE_WIDTH_QUERY)
-  const captionUnder = !peek && !phone && !bare
+  const captionUnder = !peek && !phone
   const corner = ruled ? '0px' : phone ? PHONE_CARD_RADIUS : CARD_RADIUS
 
   // How wide the art draws against the card, so `sizes` asks for enough pixels:
@@ -1026,32 +959,7 @@ function ProjectCard({
           </div>
           )}
 
-          {/* The scrolling home's big cards' dark inner edge (`FloatCard`), over the art and under
-              the View label (Dec 10 2026, the user's ask). */}
-          {bare && (
-            <div
-              aria-hidden
-              style={{
-                position: 'absolute',
-                inset: 0,
-                borderRadius: 'inherit',
-                boxShadow: 'inset 0 0 0 2px rgb(0 0 0 / 0.16)',
-                pointerEvents: 'none',
-              }}
-            />
-          )}
-
-          {/* Bare, a small View label rises in the bottom-right corner on hover or focus, so the
-              art reads as something to open (the scrolling home's grid, Dec 4 2026). */}
-          {bare && (
-            <div
-              className="home-project-caption"
-              style={{ position: 'absolute', right: space.sm, bottom: space.sm, display: 'flex' }}
-            >
-              <ViewPill />
-            </div>
-          )}
-          {peek && !bare && (
+          {peek && (
             <div
               className="home-project-caption"
               style={{

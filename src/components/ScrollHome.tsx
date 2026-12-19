@@ -10,10 +10,8 @@ import {
   REVERIE_CARD,
   STAT_BUILDER_CARD,
   SYNAPSE_CARD,
-  WORK_FILTERS,
-  type WorkCard,
 } from '../data/workCards'
-import { SmallProjectGrid } from './HomeProjects'
+import SmallProjects from './SmallProjects'
 import { glow } from '../glow'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useInView } from '../hooks/useInView'
@@ -113,7 +111,7 @@ type Section = {
   media: ReactNode
   /** A phone's own version of it, laid out in the page rather than in a square panel; null shows none. */
   phoneMedia?: ReactNode
-  /** The right side is the grid of smaller projects (`SmallProjectGrid`) rather than one mockup. */
+  /** The right side is the grid of smaller projects (`SmallProjects`) rather than one mockup. */
   grid?: boolean
   /** Its project page, if it has one. */
   href?: string
@@ -194,7 +192,7 @@ const SECTIONS: Section[] = [
       </>
     ),
     media: (
-      <StudyMedia folder="/work/invisible/onboarding" size={[1620, 1040]} ground={glow('#c48abe', '#aa6aa4', '#8d4e88')} shade="#3a1236" alt={ONBOARDING_CARD.art.alt} />
+      <StudyMedia folder="/work/invisible/onboarding" size={[1620, 1040]} ground={glow('#dd8a9c', '#aa6aa4', '#7650a0', '85% 5%')} shade="#3a1236" alt={ONBOARDING_CARD.art.alt} />
     ),
     href: ONBOARDING_CARD.href,
   },
@@ -265,7 +263,7 @@ const SECTIONS: Section[] = [
       </>
     ),
     media: (
-      <StudyMedia folder="/work/invisible/apply" size={[2446, 1570]} ground={glow('#e9f8ff', '#d3efff', '#aedcf8')} shade="#0d3a5c" alt={APPLY_CARD.art.alt} />
+      <StudyMedia folder="/work/invisible/apply" size={[2446, 1570]} ground={glow('#e6e0ff', '#d3efff', '#a3e3ea', '10% 95%')} shade="#0d3a5c" alt={APPLY_CARD.art.alt} />
     ),
     href: APPLY_CARD.href,
   },
@@ -294,7 +292,7 @@ const SECTIONS: Section[] = [
         folder="/work/invisible/synapse"
         size={[2288, 1400]}
         // The card export's own plate, sampled off it.
-        ground={glow('#674680', '#4b3559', '#35283d')}
+        ground={glow('#8a3f70', '#4b3559', '#2a2b4e', '85% 100%')}
         shade="#120818"
         alt={SYNAPSE_CARD.art.alt}
         bar
@@ -322,10 +320,6 @@ const SECTIONS: Section[] = [
     grid: true,
   },
 ]
-
-/** The projects the smaller projects' grid shows: everything that isn't one of the sections above. */
-const SECTION_HREFS: ReadonlySet<string> = new Set(SECTIONS.flatMap((s) => (s.href ? [s.href] : [])))
-const SMALL_CARDS = WORK_FILTERS[0].cards.filter((card) => !SECTION_HREFS.has(card.href))
 
 /**
  * What a project pertains to, under its description: square-cornered tags
@@ -820,7 +814,7 @@ function No3yMedia() {
  */
 function D2Media() {
   return (
-    <FloatCard ratio={CARD_RATIO} ground={glow('#ffe68c', '#fed65a', '#f0bb36')} shade="#6b4000">
+    <FloatCard ratio={CARD_RATIO} ground={glow('#ffb873', '#fed65a', '#e6cf3c', '20% 0%')} shade="#6b4000">
       <MockWindow background="#20242b">
         <WindowBar height={36} of={1600} label="d2conflux.com" />
         <img
@@ -1186,9 +1180,9 @@ function useSectionScrollbar(active: number) {
 }
 
 /** Everything the held headline and lines can show, so each `Reserve` holds the tallest. */
-const HEADLINES = [...SECTIONS.map((s) => withoutPicture(s.headline)), ...SMALL_CARDS.map((c) => c.title)]
-const FIRST_LINES = [...SECTIONS.map((s) => s.lines[0]), ...SMALL_CARDS.map((c) => c.subtitle)]
-const SECOND_LINES = [...SECTIONS.map((s) => s.lines[1]), ...SMALL_CARDS.map((c) => (c.tags ?? []).join(' · '))]
+const HEADLINES = SECTIONS.map((s) => withoutPicture(s.headline))
+const FIRST_LINES = SECTIONS.map((s) => s.lines[0])
+const SECOND_LINES = SECTIONS.map((s) => s.lines[1])
 
 /**
  * The smaller projects' grid: its inset from the section's sides, and its widest, which
@@ -1209,18 +1203,13 @@ function DesktopHome() {
   const short = useMediaQuery('(max-height: 820px)')
   const held = useIntroSlide(still)
   const section = SECTIONS[active]
-  // In the smaller projects' grid, the card under the pointer (or focus) takes the
-  // headline and lines over: its name, what it is, and its tags.
-  const [hovered, setHovered] = useState<WorkCard | null>(null)
   const [hiTab, setHiTab] = useState<HiTab>('about')
   // Career and Thoughts take Hi's headline's place for as long as Hi is up, a scroll
   // included: they fade as the column slides (`useIntroSlide`), and the tab is kept, so
   // back at the top the picked one is still there (Dec 9 2026, the user's ask; a scroll
   // turned the tab back to About me until then).
   const wide = active === 0 && hiTab !== 'about'
-  const shown = section.grid && hovered ? hovered : null
-  const headline = shown ? shown.title : section.headline
-  const lines: [string, string] = shown ? [shown.subtitle, (shown.tags ?? []).join(' · ')] : section.lines
+  const { headline, lines } = section
 
   const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > 8)
 
@@ -1351,11 +1340,11 @@ function DesktopHome() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  padding: `96px ${GRID_INSET}`,
+                  padding: `64px ${GRID_INSET}`,
                 }}
               >
                 <div style={{ width: '100%', maxWidth: GRID_MAX }}>
-                  <SmallProjectGrid columns={3} onHover={setHovered} rect omit={SECTION_HREFS} />
+                  <SmallProjects columns={3} gap="28px 16px" />
                 </div>
               </div>
             ) : (
@@ -1465,7 +1454,7 @@ function PhoneSection({ section, first, showHeading, top, body }: {
       {first && <WorkHint />}
       {section.grid ? (
         <div style={{ padding: '0 20px' }}>
-          <SmallProjectGrid columns={2} gap="12px" omit={SECTION_HREFS} />
+          <SmallProjects columns={2} gap="20px 12px" />
         </div>
       ) : (
         section.phoneMedia && <div style={{ padding: '0 20px' }}>{section.phoneMedia}</div>

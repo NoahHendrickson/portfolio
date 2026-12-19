@@ -753,6 +753,57 @@ html, body {
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   }
 }
+/* The scrolling home's smaller projects (`SmallProjects`): a tile washed in the project's own color
+   over the page's, deeper on hover, with its mark (an SVG used as a mask) in that color. */
+.small-project {
+  --on: var(--tile);
+  --wash: 13%;
+  display: block;
+  color: var(--color-text-primary);
+  font-size: 15px;
+  line-height: 1.35;
+  text-decoration: none;
+  outline: none;
+}
+[data-theme='dark'] .small-project {
+  --on: var(--tile-dark);
+  --wash: 20%;
+}
+.small-project:hover {
+  --wash: 22%;
+}
+[data-theme='dark'] .small-project:hover {
+  --wash: 30%;
+}
+.small-project-tile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  margin-bottom: 12px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--on) var(--wash), var(--color-bg-primary));
+  transition: background 160ms ease;
+}
+.small-project:focus-visible .small-project-tile {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 3px;
+}
+.small-project-mark {
+  width: clamp(44px, 22%, 88px);
+  aspect-ratio: 1;
+  background: color-mix(in oklab, var(--on) 88%, var(--color-text-primary));
+  mask: var(--mark) center / contain no-repeat;
+}
+.small-project-title,
+.small-project-line {
+  display: block;
+}
+.small-project-title {
+  font-weight: 500;
+}
+.small-project-line {
+  color: color-mix(in srgb, var(--color-text-primary) 62%, transparent);
+}
 /* The grid's bare-art cells (`PeekCardCell`, mouse only): the cell lifts and
    its caption panel rises over the art's foot on hover or keyboard focus. The
    pills only take the pointer while the panel shows. */

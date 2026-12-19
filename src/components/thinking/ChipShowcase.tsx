@@ -55,7 +55,7 @@ const STAGGER = 24
  * colour at 24% and 16% came first the same day).
  */
 const INVERSE = 'var(--color-bg-inverse)'
-const GROUND = glow(`color-mix(in oklab, ${INVERSE} 88%, white)`, INVERSE, `color-mix(in oklab, ${INVERSE} 94%, black)`)
+const GROUND = glow(`color-mix(in oklab, ${INVERSE} 78%, #14b8a6)`, INVERSE, `color-mix(in oklab, ${INVERSE} 88%, #8b5cf6)`, '100% 50%')
 
 export default function ChipShowcase({ wide = false }: { wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
