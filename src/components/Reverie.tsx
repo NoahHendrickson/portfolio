@@ -191,17 +191,6 @@ export default function Reverie() {
             </CardRow>
           </Figure>
         </QuietSection>
-
-        <QuietSection id="not-proven" title="What isn’t proven yet">
-          <Lead
-            max={940}
-            head="After a few days we had a loop: build, a review for correctness, a separate review for how easy it is to maintain, then a pull request with automated checks."
-            text="Passing builds still missed real problems, like a diagnostics lock that caused the stalls it was measuring, or a harsh chime. As I trusted it more I stepped back, but I kept the final say on merges, releases and scope."
-          />
-          <Prose>
-            <Note style={big} text="A lot isn’t proven. Only a friend and I use it, so other PCs, older GPUs, how the chime holds up over long sessions, and the download page in real Safari, Firefox and on phones are all still unchecked." />
-          </Prose>
-        </QuietSection>
       </QuietPage>
     </div>
   )
