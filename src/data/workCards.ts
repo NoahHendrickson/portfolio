@@ -281,6 +281,23 @@ const quickCut: WorkCard = {
   overlay: { src: '/work/quick-cut/logo.svg', width: '14%' },
 }
 
+/**
+ * Reverie (`Reverie.tsx`, Dec 16 2026), the Windows game recorder's case study; no `projects` entry.
+ * The card is the left half of its new download page (version E, unreleased): a still of the
+ * liquid-chrome shader in blue, cyan and violet, with the white mark small over the middle.
+ */
+const reverie: WorkCard = {
+  href: '/work/reverie',
+  tags: ['Windows app', 'Tool building'],
+  title: 'Reverie',
+  subtitle: 'A game recorder for Windows',
+  art: {
+    src: '/work/reverie/card-chrome.jpg',
+    alt: "Reverie: the app's white mark on blue liquid chrome",
+  },
+  overlay: { src: '/work/reverie/mark-white.svg', width: '22%' },
+}
+
 const nachoBox: WorkCard = {
   href: '/work/nacho-box',
   tags: ['Packaging', 'Print'],
@@ -328,7 +345,7 @@ export type WorkFilter = 'all' | 'fun' | 'career' | 'graphic'
 
 const SECTIONS: { id: Exclude<WorkFilter, 'all'>; label: string; cards: WorkCard[] }[] = [
   { id: 'career', label: 'Case studies', cards: [onboarding, synapse, apply] },
-  { id: 'fun', label: 'Personal projects', cards: [no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio, quickCut] },
+  { id: 'fun', label: 'Personal projects', cards: [no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio, quickCut, reverie] },
   { id: 'graphic', label: 'Graphic design', cards: [brand, pixelArt, nachoBox, howToPc] },
 ]
 
@@ -352,6 +369,8 @@ export const APPLY_CARD: WorkCard = apply
 
 /** The Synapse launch study, a section of the scrolling home page. */
 export const SYNAPSE_CARD: WorkCard = synapse
+/** Reverie, one of the scrolling home's full sections (Dec 17 2026). */
+export const REVERIE_CARD: WorkCard = reverie
 
 /** All's opening run: the featured pair, then D2 Conflux heading the grid. */
 const ALL_LEAD: WorkCard[] = [...FEATURED, statBuilder]

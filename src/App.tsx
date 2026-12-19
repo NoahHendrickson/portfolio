@@ -31,6 +31,7 @@ import {
   InvisibleSynapse,
   ProjectRoute,
   QuickCut,
+  Reverie,
   ThinkingStates,
   prefetchRoute,
 } from './routeLoaders'
@@ -450,6 +451,15 @@ export default function App() {
     return (
       <Suspense fallback={ROUTE_FALLBACK}>
         <QuickCut />
+      </Suspense>
+    )
+  }
+
+  // The Windows game recorder's case study; no `projects` entry.
+  if (route === '/work/reverie') {
+    return (
+      <Suspense fallback={ROUTE_FALLBACK}>
+        <Reverie />
       </Suspense>
     )
   }

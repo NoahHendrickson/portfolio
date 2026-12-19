@@ -2200,3 +2200,17 @@ html.copied-cursor-on * {
   .before-after-timer { display: none; }
 }
 
+
+/* Reverie's chime buttons (`Reverie.tsx`): a step off the page on hover, the site's focus ring on keys. */
+.reverie-chime {
+  transition: background-color 0.15s ease;
+}
+@media (hover: hover) {
+  .reverie-chime:hover {
+    background: var(--color-bg-tint) !important;
+  }
+}
+.reverie-chime:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
+}
