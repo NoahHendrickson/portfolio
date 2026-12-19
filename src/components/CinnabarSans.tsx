@@ -6,7 +6,7 @@ import { useIsMobile } from '../hooks/useIsMobile'
 import { sheetGap } from '../sheetStyle'
 
 const KERN_ALT =
-  'Cinnabar Studio: “Typography, by hand” set large at Medium with kerning values under each pair, the T and y pair selected, and its kerning panel showing the value at every weight beside the x-height, cap height, weight and tracking controls'
+  'Cinnabar Studio: “Cuz ya know, why not?” set large at Medium with kerning values under each pair, the y and a pair selected, and its kerning panel showing the value at every weight beside the x-height, cap height, weight and tracking controls'
 
 /*
   `/work/cinnabar-sans` (Nov 25 2026), hand-built with no `projects` entry, like Thinking
@@ -99,7 +99,7 @@ export default function CinnabarSans() {
             <PhoneCrop crop={{ x: 0.16, y: 0, w: 0.63, h: 1 }} aspect={3200 / 2000}>
             <SheetImg
               shot={{
-                src: `${ASSET}/studio-kern.webp`,
+                src: `${ASSET}/studio-kerning.webp`,
                 alt: KERN_ALT,
                 aspect: '3200 / 2000',
               }}
