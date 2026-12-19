@@ -63,8 +63,8 @@ export default function Reverie() {
         <QuietIntro
           title="Reverie"
           logo={<img src={`${DIR}/logo.svg`} alt="" width={219} height={177} style={{ display: 'block', width: isMobile ? 104 : 128, height: 'auto' }} />}
-          head="Reverie is how I record my games on Windows."
-          text="It sits in the tray and keeps the last minute of gameplay, so one shortcut saves a clip without leaving the game. A second shortcut records a whole session, with one mixed track for quick clips plus separate game, system and mic tracks for editing. Alt+O opens a small panel over whatever is running."
+          head="Reverie is a recording and replay software I built for Windows."
+          text="I use it for when I play video games and I want to either clip something that happened within the last minute or two, or sometimes record whole gaming sessions."
           meta={['Side project', 'Windows', '2026']}
           links={[
             { label: 'Download for Windows', href: DOWNLOAD },

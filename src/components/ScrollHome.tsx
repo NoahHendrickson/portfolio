@@ -230,8 +230,9 @@ const SECTIONS: Section[] = [
       <>
         {/* The case study's intro (`Reverie.tsx`). */}
         <p style={BODY}>
-          Reverie is how I record my games on Windows. It sits in the tray and keeps the last minute
-          of gameplay, so one shortcut saves a clip without leaving the game.
+          Reverie is a recording and replay software I built for Windows. I use it for when I play
+          video games and I want to either clip something that happened within the last minute or
+          two, or sometimes record whole gaming sessions.
         </p>
         <Tags items={REVERIE_CARD.tags ?? []} />
         <Actions>
