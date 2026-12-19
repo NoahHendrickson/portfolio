@@ -91,8 +91,8 @@ export default function Reverie() {
         <QuietSection id="why" title="Why I built it">
           <Lead
             max={940}
-            head="I built it because NVIDIA’s Instant Replay kept letting me down."
-            text="If it thought a browser tab might have protected (DRM) video in it, it would turn itself off, even when that tab wasn’t on screen. I’d go to save a clip and find nothing had been recording."
+            head="I built it because NVIDIA’s Instant Replay software had a few quirks that made using it a poor experience."
+            text="It would randomly turn off if it thought a browser tab might have some protected content on it, even if that wasn’t being recorded or on screen."
           />
           <Prose>
             <Note style={big} text="It could also stop when I alt-tabbed. The only way around both was to turn off desktop recording. And its split audio tracks didn’t work, which I really wanted. So Reverie records the whole monitor, and it keeps going when you switch windows or have protected video open somewhere." />
