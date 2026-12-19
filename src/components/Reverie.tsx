@@ -120,16 +120,16 @@ export default function Reverie() {
           </Figure>
         </QuietSection>
 
-        <QuietSection id="quality" title="Turning encoder settings into High and Ultra">
+        <QuietSection id="quality" title="Matching NVIDIA’s video quality">
           <Lead
             max={940}
-            head="I built Reverie using coding agents, and for video quality they suggested a setting called “quality 20”."
-            text="That didn’t mean anything to me. Higher quality looks clearer in fast fights but makes much bigger files, so I recorded the same fight with two settings at once to compare them."
+            head="I built Reverie using coding agents, and it was really important for the video quality to match or be better than NVIDIA’s Instant Replay."
+            text="The quality is a mixture of a few things like the FPS, the bitrate, and the resolution."
           />
           <Prose>
-            <Note style={big} text="On the hardest 15 seconds, a flat 150 Mbps made a 1.7 GB file. Quality 15 under a 300 Mbps cap made 3.2 GB. I couldn’t really tell a difference. That wasn’t a test of the final presets, but nearly double the size wasn’t an obvious win, so quality 20 became the default." />
-            <Note style={big} text="I wanted two clear names, size guidance and an info button, so it became High and Ultra. Just before 0.5.1 shipped, I recorded the same fights in both at once and thought Ultra looked better." />
-            <Note style={big} text="The bitrate cap took two tries. The first build hid “Use suggested 300 Mbps” inside a plus and minus stepper. I didn’t love it and asked for mockups. It became a Max dropdown set to Auto, with fixed amounts under it. 300 Mbps was only measured on my own setup, 1440p at 120 fps. Other sizes are estimates." />
+            <Note style={big} text="I tested flat and variable bitrates against each other. A flat bitrate uses the same amount of data the whole time. A variable one uses more when a lot is happening on screen and less when it isn’t, up to a limit. I recorded the same 90-second fight both ways at once. Flat at 150 Mbps made a 1.7 GB file, and variable with a 300 Mbps limit made 3.2 GB. I couldn’t really tell a difference, so the default became a variable bitrate that uses less data than that one did." />
+            <Note style={big} text="I wanted clear names for the options, so they became High and Ultra. High is the default. Ultra uses more data, and when I recorded the same fights in both, I thought it looked better." />
+            <Note style={big} text="The bitrate limit took two tries. At first the suggested limit was hidden inside a plus and minus stepper, and I didn’t love it. Now it’s a dropdown set to Auto, with fixed amounts under it. Auto is 300 Mbps on my setup, 1440p at 120 fps. I haven’t measured other sizes, so those are estimates." />
           </Prose>
           <Figure caption="The stepper I didn’t like, and the Auto dropdown that replaced it.">
             <CardRow>
