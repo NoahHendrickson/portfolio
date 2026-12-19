@@ -96,7 +96,7 @@ export default function Reverie() {
           />
           <Prose>
             <Note style={big} text="It could also stop when I alt-tabbed. The only way around both was to turn off desktop recording. And its split audio tracks didn’t work, which I really wanted. So Reverie records the whole monitor, and it keeps going when you switch windows or have protected video open somewhere." />
-            <Note style={big} text="I made every product decision, and AI models wrote the code. They wrote the Rust, built the tests and reviewed each other’s changes. I use it myself, and one friend uses it and gives me feedback. Again and again, code that passed every check still felt wrong to use. Reverie stays out of sight while you play, so trusting it comes down to timing, sound, defaults and honest testing." />
+            <Note style={big} text="These were the problems that I knew I needed to solve with Reverie so that using it felt way better with the same outputs as NVIDIA’s Instant Replay." />
           </Prose>
         </QuietSection>
 
