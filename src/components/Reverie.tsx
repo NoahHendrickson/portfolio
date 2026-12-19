@@ -103,7 +103,7 @@ export default function Reverie() {
           <Lead
             max={940}
             head="I didn’t want Reverie to go over your gameplay or get flagged by anti-cheat."
-            text="So it never touches the game, and nothing pops up over a fullscreen game to say your clip was saved. We had to use a sound instead."
+            text="Because of this, we still needed a way to show that a clip had been recorded. If we can’t do it with a visual, I decided to do it with a sound."
           />
           <Prose>
             <Note style={big} text="The sound has to come right when you press the shortcut. At first it waited for the whole clip to finish saving, which took about five seconds. Now it plays right away, and if the save fails, you hear a falling tone. It’s an ordinary marimba that stays out of the way, and you can turn it down or mute it." />
