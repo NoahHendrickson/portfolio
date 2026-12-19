@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { ArrowRight } from '@phosphor-icons/react'
 import AppLink from '../AppLink'
+import { glow } from '../glow'
 import { useInView } from '../hooks/useInView'
 import { NO3Y_CARD, WORK_FILTERS, type WorkCard } from '../data/workCards'
 import { VARIANTS } from '../design-system/buttonStyles'
@@ -350,7 +351,14 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/thinking-states': { shape: '1 / 1', fit: 'cover' },
   // The g alone, centred, smaller (Dec 10 2026, the user's ask): the whole 3 / 2 art across the
   // square on its own plum, so the g is 40% of the square's height (60% when it cropped to cover).
-  '/work/cinnabar-sans': { shape: '1 / 1', fit: 'inset', bg: '#771345', width: 100, anchor: 'center' },
+  '/work/cinnabar-sans': {
+    shape: '1 / 1',
+    fit: 'inset',
+    bg: glow('#98255f', '#771345', '#560a30'),
+    width: 100,
+    anchor: 'center',
+    art: { src: '/work/cinnabar/card-g.svg', alt: 'Cinnabar Interface: a white lowercase g on plum', aspect: '3 / 2' },
+  },
   // The phone's top: the island, Today, the week and the trained pills.
   // The app's icon rather than the phone (Nov 30 2026): the paper four-leaf mark on the
   // electric blue (the app's `assets/icon-only.png` and favicon), drawn full bleed with
@@ -360,11 +368,11 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/cinnabars': {
     shape: '1 / 1',
     fit: 'inset',
-    bg: '#2f5bff',
+    bg: glow('#5f84ff', '#2f5bff', '#1a3fdb'),
     width: 70,
     anchor: 'center',
     art: {
-      src: '/work/cinnabars/app-icon-square.svg',
+      src: '/work/cinnabars/card-mark.svg',
       alt: 'Cinnabars: the app icon, a four-leaf mark in cream on electric blue',
       aspect: '1 / 1',
     },
@@ -376,24 +384,50 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/noey-brand': {
     shape: '1 / 1',
     fit: 'inset',
-    bg: '#a911e1',
+    bg: glow('#c548f6', '#a911e1', '#8307b6'),
     width: 70,
     anchor: 'center',
     ring: ['#a911e1', '#ff4f95', '#3cb5fc', '#8dff29'],
     art: {
-      src: '/work/brand/post-03-stickers.webp',
+      src: '/work/brand/card-stickers.webp',
       alt: 'Noey brand: a four by four sheet of colored tiles, each with a glyph cut in, on purple',
       aspect: '1080 / 1080',
     },
   },
-  // One tile, centred; its charcoal carries on past the crop.
-  '/work/pixel-art': { shape: '1 / 1', fit: 'cover' },
+  // One tile, centred on charcoal.
+  '/work/pixel-art': {
+    shape: '1 / 1',
+    fit: 'inset',
+    bg: glow('#45454d', '#2d2d32', '#1c1c20'),
+    width: 50,
+    anchor: 'center',
+    art: {
+      src: '/work/pixel-art/speaker-s-sight.webp',
+      alt: 'Speaker’s Sight in pixel art: a white and red mask against a dark hood, in a gold frame on charcoal',
+      aspect: '1 / 1',
+    },
+  },
   // The pattern carries on past the crop; LIME stays centred.
   '/work/nacho-box': { shape: '1 / 1', fit: 'cover' },
-  // The title card across the teal.
-  '/work/how-to-pc': { shape: '1 / 1', fit: 'inset', bg: '#00a2a2', width: 115, anchor: 'center' },
+  // The title art across the teal.
+  '/work/how-to-pc': {
+    shape: '1 / 1',
+    fit: 'inset',
+    bg: glow('#1fc2bd', '#00a2a2', '#007f87'),
+    width: 87.4,
+    anchor: 'center',
+    art: { src: '/work/how-to-pc/thumbnail.webp', alt: 'How to Build a PC: the title and graphics-card illustration on teal', aspect: '2 / 1' },
+  },
   // The logo's mark in white on yellow. Ring in the icon's colors.
-  '/work/clipster': { shape: '1 / 1', fit: 'cover', ring: ['#f5b13d', '#e481f8', '#2a86ff'] },
+  '/work/clipster': {
+    shape: '1 / 1',
+    fit: 'inset',
+    bg: glow('#ffc933', '#f2b200', '#dd9200'),
+    width: 150,
+    anchor: 'center',
+    ring: ['#f5b13d', '#e481f8', '#2a86ff'],
+    art: { src: '/work/quick-cut/card-mark.svg', alt: 'Clipster: the app’s ring and play mark in white on yellow', aspect: '3 / 2' },
+  },
   // Its download page's ground with the cream mark over the middle (the card's `overlay`). Ring in its blue and cream.
   '/work/reverie': { shape: '1 / 1', fit: 'cover', ring: ['#3e75f5', '#7fd8ff'] },
 }
@@ -478,10 +512,10 @@ function rectTuneFor(card: WorkCard): Tune {
 const GRID_RECT_SHAPE = '3 / 2'
 const GRID_RECT_TUNES: Record<string, Partial<Tune>> = {
   // Smaller than full height (Dec 10 2026, the user's ask; 67%, the card's height, before).
-  '/work/cinnabars': { fit: 'inset', bg: '#2f5bff', width: 46, anchor: 'center' },
-  '/work/noey-brand': { fit: 'inset', bg: '#a911e1', width: 46, anchor: 'center' },
+  '/work/cinnabars': { width: 46 },
+  '/work/noey-brand': { width: 46 },
   // The g's art at 70% of the card on its plum (Dec 10 2026, the user's ask: smaller; it covered the card).
-  '/work/cinnabar-sans': { fit: 'inset', bg: '#771345', width: 70, anchor: 'center' },
+  '/work/cinnabar-sans': { width: 70 },
 }
 
 function gridRectTuneFor(card: WorkCard): Tune {
@@ -971,7 +1005,8 @@ function ProjectCard({
               decoding="async"
               style={{ display: 'block', width: '100%', height: '100%', ...imgStyle }}
             />
-            {card.overlay && (
+            {/* A tune's own art already holds it. */}
+            {card.overlay && !tune.art && (
               <img
                 src={card.overlay.src}
                 alt=""

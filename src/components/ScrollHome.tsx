@@ -14,6 +14,7 @@ import {
   type WorkCard,
 } from '../data/workCards'
 import { SmallProjectGrid } from './HomeProjects'
+import { glow } from '../glow'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useInView } from '../hooks/useInView'
 import { useMediaQuery } from '../hooks/useMediaQuery'
@@ -193,7 +194,7 @@ const SECTIONS: Section[] = [
       </>
     ),
     media: (
-      <StudyMedia folder="/work/invisible/onboarding" size={[1620, 1040]} ground="#aa6aa4" shade="#3a1236" alt={ONBOARDING_CARD.art.alt} />
+      <StudyMedia folder="/work/invisible/onboarding" size={[1620, 1040]} ground={glow('#c48abe', '#aa6aa4', '#8d4e88')} shade="#3a1236" alt={ONBOARDING_CARD.art.alt} />
     ),
     href: ONBOARDING_CARD.href,
   },
@@ -264,7 +265,7 @@ const SECTIONS: Section[] = [
       </>
     ),
     media: (
-      <StudyMedia folder="/work/invisible/apply" size={[2446, 1570]} ground="#d3efff" shade="#0d3a5c" alt={APPLY_CARD.art.alt} />
+      <StudyMedia folder="/work/invisible/apply" size={[2446, 1570]} ground={glow('#e9f8ff', '#d3efff', '#aedcf8')} shade="#0d3a5c" alt={APPLY_CARD.art.alt} />
     ),
     href: APPLY_CARD.href,
   },
@@ -293,7 +294,7 @@ const SECTIONS: Section[] = [
         folder="/work/invisible/synapse"
         size={[2288, 1400]}
         // The card export's own plate, sampled off it.
-        ground="linear-gradient(to top right, #3f3148, #483356 35%, #57396b)"
+        ground={glow('#674680', '#4b3559', '#35283d')}
         shade="#120818"
         alt={SYNAPSE_CARD.art.alt}
         bar
@@ -819,7 +820,7 @@ function No3yMedia() {
  */
 function D2Media() {
   return (
-    <FloatCard ratio={CARD_RATIO} ground="radial-gradient(120% 100% at 25% 15%, #ffe68c, #fed65a 55%, #f0bb36)" shade="#6b4000">
+    <FloatCard ratio={CARD_RATIO} ground={glow('#ffe68c', '#fed65a', '#f0bb36')} shade="#6b4000">
       <MockWindow background="#20242b">
         <WindowBar height={36} of={1600} label="d2conflux.com" />
         <img
