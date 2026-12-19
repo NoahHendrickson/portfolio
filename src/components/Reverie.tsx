@@ -24,9 +24,8 @@ import { QUIET_PANEL, QUIET_RADIUS, QUIET_SOFT, QUIET_TUCK, quietCardText } from
   `bitrate-chrome` a Windows reference capture of the app's Settings cut to the Video rows so no
   device names show; `plate-a` / `plate-b` are bare chrome stills behind the placeholders. The
   stills come off the prototype's `chrome.js` at fixed times. The download page shot is the
-  shipped site. The chimes are the shipped marimba and two softer-chime candidates. The
-  save-state cards, the bloom chime, the rejected stepper and the draft comparison weren't
-  found, so they're labelled placeholders.
+  shipped site. The chimes are the app's own three (`assets/chimes/`). The rejected
+  stepper and the draft comparison weren't found, so they're labelled placeholders.
 */
 
 /** Reverie's blue, off its logo and download page; white ink reads on it (5.9:1). */
@@ -100,49 +99,21 @@ export default function Reverie() {
           </Prose>
         </QuietSection>
 
-        <QuietSection id="rule" title="The rule: stay outside the game">
+        <QuietSection id="sound" title="Knowing it worked without looking">
           <Lead
             max={940}
-            head="Reverie runs next to games with anti-cheat, so it stays outside the game."
-            text="It never injects code, changes a game, fakes input or asks for admin rights. It uses Windows’ own screen capture, and Alt+O opens an ordinary window."
+            head="I didn’t want Reverie to go over your gameplay or get flagged by anti-cheat for any malicious reason."
+            text="So it never touches the game, and nothing pops up over a fullscreen game to say your clip was saved. We had to use a sound instead."
           />
           <Prose>
-            <Note style={big} text="That’s my own rule, not a promise from any game’s developer. It shaped the design too: in a fullscreen game on one monitor, Reverie won’t draw anything over play. Sound is the only thing that tells you it worked." />
+            <Note style={big} text="The sound has to come right when you press the shortcut. At first it waited for the whole clip to finish saving, which took about five seconds. Now it plays right away, and if the save fails, you hear a falling tone. It’s an ordinary marimba that stays out of the way, and you can turn it down or mute it." />
           </Prose>
-        </QuietSection>
-
-        <QuietSection id="saving" title="“I heard you” is not “the file is safe”">
-          <Lead
-            max={940}
-            head="The save sound used to arrive about five seconds after I pressed the shortcut."
-            text="I noticed it during a test. The logs showed recent waits of 4, 1, 4, 11 and 7 seconds. The app waited for the whole clip to finish writing before it said anything."
-          />
-          <Prose>
-            <Note style={big} text="Playing the sound earlier broke something else. If a save was slow, a retry could grab a newer stretch of footage, so the clip could end up recording the chime that announced it. Now the end of the clip is locked to the moment you pressed. A retry can drop the oldest seconds or fail cleanly, but it never swaps in a later moment." />
-            <Note style={big} text="So the press gets one chime and a Saving clip card, usually about half a second later (I haven’t timed that properly). Then it turns into Clip saved or Clip not saved. Two saves at once read Saving 2 clips, a later success can’t wipe out an error, and a save that fails after the chime plays a falling tone." />
-          </Prose>
-          <Figure caption="A chime and Saving clip confirm the press right away. Then it turns into Clip saved or Clip not saved.">
-            <Placeholder aspect="3 / 1" plate="a" label="The Saving clip, Clip saved and Clip not saved cards" />
-          </Figure>
-        </QuietSection>
-
-        <QuietSection id="sound" title="Picking a sound the models couldn’t hear">
-          <Lead
-            max={940}
-            head="Once sound was the confirmation, the chime had to be pleasant mid-game."
-            text="While playing, I told the agents the chime was sharp and loud. The models can’t listen, so a builder made softer options and compared them on loudness and how fast they hit."
-          />
-          <Prose>
-            <Note style={big} text="I liked candidate A at first and asked for it a tad louder. Raised 3 dB, it was too loud and sounded cheap, so I asked for a volume slider instead. The next round had four kinds of sound, and the model recommended a bloom tone. I listened to all four and picked the marimba. It’s nothing special, just an ordinary sound that stays out of the way." />
-            <Note style={big} text="The marimba now plays three cues: rising for a clip, falling for a failed save, and a fuller rise when a recording finishes. I added a slider that starts at 67% and plays a preview when you let go, a mute button that remembers your volume, and a Test button that plays the sound without saving anything." />
-          </Prose>
-          <Figure caption="The original chime, candidate A, the model’s bloom pick and the marimba I chose, beside the volume row.">
+          <Figure caption="The three sounds Reverie makes, and the volume row in its settings.">
             <div style={{ ...panel(isMobile), display: 'flex', flexDirection: 'column', gap: isMobile ? space.xl : space['2xl'] }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.md }}>
-                <Chime src={`${DIR}/chime-original.wav`} label="Original" />
-                <Chime src={`${DIR}/chime-candidate-a.wav`} label="Candidate A" />
-                <ChimePlaceholder label="Bloom, the model’s pick" />
-                <Chime src={`${DIR}/chime-marimba.wav`} label="Marimba, shipped" />
+                <Chime src={`${DIR}/chime-clip-saved.wav`} label="Clip saved" />
+                <Chime src={`${DIR}/chime-clip-failed.wav`} label="Clip not saved" />
+                <Chime src={`${DIR}/chime-recording-saved.wav`} label="Recording saved" />
               </div>
               <Plate src="chime-chrome" aspect="2400 / 720" alt="The Chime volume row on blue liquid chrome: a speaker button, a slider at 67% and a Test button" />
             </div>
@@ -386,14 +357,6 @@ function Chime({ src, label }: { src: string; label: string }) {
       {label}
       <audio ref={audio} src={src} preload="none" />
     </button>
-  )
-}
-
-function ChimePlaceholder({ label }: { label: string }) {
-  return (
-    <span style={{ ...pill, background: 'transparent', border: `1px dashed ${QUIET_SOFT}`, color: QUIET_SOFT, cursor: 'default' }}>
-      {label} (placeholder, sound to come)
-    </span>
   )
 }
 
