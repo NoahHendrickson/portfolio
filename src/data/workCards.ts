@@ -262,7 +262,7 @@ const ditherStudio: WorkCard = {
 
 /**
  * Clipster (`QuickCut.tsx`, Dec 9 2026); no `projects` entry. The card is the logo's ring and play
- * mark in near-black, big and flat on the logo's own amber, like the other marks in the grid (Dec 19
+ * mark in white, big and flat on a deeper step of its amber so the white reads, like the other marks in the grid (Dec 19
  * 2026, the user's ask; the app's icon, small in its black tile on a blue, pink and orange gradient, before).
  */
 const quickCut: WorkCard = {
@@ -271,8 +271,8 @@ const quickCut: WorkCard = {
   title: QUICK_CUT_NAME,
   subtitle: 'A fast video player and editor for game clips',
   art: {
-    src: '/work/quick-cut/card-amber.svg',
-    alt: `${QUICK_CUT_NAME}: the app's ring and play mark in black on amber`,
+    src: '/work/quick-cut/card-orange.svg',
+    alt: `${QUICK_CUT_NAME}: the app's ring and play mark in white on orange`,
   },
 }
 
@@ -319,14 +319,15 @@ const howToPc: WorkCard = {
   overlay: { src: '/work/how-to-pc/thumbnail.webp', width: '76%' },
 }
 
+/** One piece, Speaker's Sight, at whole pixels (Dec 19 2026, the user's ask; all ten in two rows before, which the page's cover still uses). */
 const pixelArt: WorkCard = {
   href: '/work/pixel-art',
   tags: ['Pixel art', 'Illustration'],
   title: 'Pixel art',
   subtitle: 'Destiny 2 gear, one pixel at a time',
   art: {
-    src: '/work/bento/card-pixel-art.webp',
-    alt: 'All ten pixel art Destiny 2 inventory icons in two rows on charcoal',
+    src: '/work/bento/card-pixel-art-mask.webp',
+    alt: 'Speaker’s Sight in pixel art: a white and red mask against a dark hood, in a gold frame on charcoal',
   },
 }
 

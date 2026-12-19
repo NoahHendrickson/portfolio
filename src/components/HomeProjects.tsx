@@ -386,13 +386,13 @@ const SQUARE_TUNES: Record<string, Tune> = {
       aspect: '1080 / 1080',
     },
   },
-  // The middle three tiles of both rows, whole, with a gap's margin either side.
-  '/work/pixel-art': { shape: '1 / 1', fit: 'inset', bg: '#2a2a2e', width: 182, anchor: 'center' },
+  // One tile, centred; its charcoal carries on past the crop.
+  '/work/pixel-art': { shape: '1 / 1', fit: 'cover' },
   // The pattern carries on past the crop; LIME stays centred.
   '/work/nacho-box': { shape: '1 / 1', fit: 'cover' },
   // The title card across the teal.
   '/work/how-to-pc': { shape: '1 / 1', fit: 'inset', bg: '#00a2a2', width: 115, anchor: 'center' },
-  // The logo's mark in near-black on its amber. Ring in the icon's colors.
+  // The logo's mark in white on orange. Ring in the icon's colors.
   '/work/clipster': { shape: '1 / 1', fit: 'cover', ring: ['#f5b13d', '#e481f8', '#2a86ff'] },
   // Its download page's ground with the cream mark over the middle (the card's `overlay`). Ring in its blue and cream.
   '/work/reverie': { shape: '1 / 1', fit: 'cover', ring: ['#3e75f5', '#7fd8ff'] },
@@ -435,7 +435,7 @@ const RECT_TUNES: Record<string, Tune> = {
     width: fitHeight(1),
     anchor: 'center',
   },
-  // The whole gallery strip.
+  // One tile on its charcoal.
   '/work/pixel-art': { shape: RECT_SHAPE, fit: 'inset', bg: '#2a2a2e', width: EXPORT_FIT, anchor: 'center' },
   // The pattern carries on past the crop; LIME (about 32 to 68% down) stays in the middle third.
   '/work/nacho-box': { shape: RECT_SHAPE, fit: 'cover' },
@@ -482,8 +482,6 @@ const GRID_RECT_TUNES: Record<string, Partial<Tune>> = {
   '/work/noey-brand': { fit: 'inset', bg: '#a911e1', width: 46, anchor: 'center' },
   // The g's art at 70% of the card on its plum (Dec 10 2026, the user's ask: smaller; it covered the card).
   '/work/cinnabar-sans': { fit: 'inset', bg: '#771345', width: 70, anchor: 'center' },
-  // The whole gallery strip across the card: the square's crop cut tiles in half here.
-  '/work/pixel-art': { width: 100 },
 }
 
 function gridRectTuneFor(card: WorkCard): Tune {
