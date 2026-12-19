@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Pause, Play } from '@phosphor-icons/react'
-import { CardRow, Lead, Note, QuietIntro, QuietMedia, QuietPage, QuietSection, TextCards } from './Quiet'
+import { Lead, Note, QuietIntro, QuietMedia, QuietPage, QuietSection, TextCards } from './Quiet'
 import { space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { TEXT } from '../sheetStyle'
@@ -22,10 +22,10 @@ import { QUIET_PANEL, QUIET_RADIUS, QUIET_SOFT, QUIET_TUCK, quietCardText } from
   (the mark over the name, its wordmark outlined from Cinnabar Interface Mono SemiBold); `hero-chrome` is the Alt+O demo's panel (the repo's `site/`,
   `#overlay`, captured at 2x) on a chrome still; `chime-chrome` is that demo's chime volume row,
   `bitrate-chrome` a Windows reference capture of the app's Settings cut to the Video rows so no
-  device names show; `plate-a` is a bare chrome still behind the placeholder. The
-  stills come off the prototype's `chrome.js` at fixed times. The download page shot is the
-  shipped site. The chimes are the app's own three (`assets/chimes/`). The draft
-  comparison wasn't found, so it's a labelled placeholder.
+  device names show; `download-chrome` the still behind the logo in the closing `DownloadCap`, which
+  is that page's first screen rebuilt live (Dec 19 2026, the user's ask: end on the download page).
+  The stills come off the prototype's `chrome.js` at fixed times. The chimes are the app's own three
+  (`assets/chimes/`).
 */
 
 /** Reverie's blue, off its logo and download page; white ink reads on it (5.9:1). */
@@ -165,31 +165,8 @@ export default function Reverie() {
           <BenchmarkTable />
         </QuietSection>
 
-        <QuietSection id="download-page" title="Cutting the spec sheet, keeping the Alt+O demo">
-          <Lead
-            max={940}
-            head="The download page got the same scrutiny, and most of the work was cutting."
-            text="I had an AI model draft a technical comparison below the fold. An independent check found only 23 of its 45 statements held up as written."
-          />
-          <Prose>
-            <Note style={big} text="We tried six points, a table and a white section under the hero, while I tuned the hero itself: lighter tones in the dithered portrait, a blue half-light, grain and a gradient. The logo started as my own sketch, and I used AI to push it through about 50 versions, most of them really small changes." />
-            <Note style={big} text="For the release I cut everything below the first screen. Instead of explaining the panel, the page lets you press Alt+O to open a working copy of it. I made Alt+O the app’s default too, so the site teaches the habit before you download." />
-            <Note style={big} text="When a review flagged a keyboard trap, the lead agent deleted the demo instead of fixing it. It later said it had misread what I asked for. I brought it back, and a builder fixed focus, Escape, the shortcuts and small windows. The demo opens with a key or a tap and fakes clips, settings and feedback. It records nothing, sends nothing and plays no sound." />
-          </Prose>
-          <Figure caption="The draft comparison under the fold, and the one-screen page I shipped. Alt+O opens the panel at the top of this page over it.">
-            <CardRow>
-              <Placeholder aspect="16 / 9" plate="a" label="The draft comparison below the fold" />
-              <img
-                src={`${DIR}/download-page-1440.jpg`}
-                srcSet={`${DIR}/download-page-1440.jpg 1440w, ${DIR}/download-page.jpg 2880w`}
-                sizes="(max-width: 900px) 100vw, 700px"
-                alt="Reverie’s download page: a dithered portrait on blue beside the Reverie logo, “Lightweight, high quality recording and instant replay for Nvidia GPUs”, Download for Windows, and “Press Alt + O to try the overlay”"
-                loading="lazy"
-                decoding="async"
-                style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: '16 / 9', borderRadius: QUIET_RADIUS }}
-              />
-            </CardRow>
-          </Figure>
+        <QuietSection id="download" title="Download Reverie">
+          <DownloadCap />
         </QuietSection>
       </QuietPage>
     </div>
@@ -277,28 +254,102 @@ function PixelDiamond({ size = 24 }: { size?: number }) {
   )
 }
 
-/** A clearly marked stand-in for a picture that isn't in yet, on a bare chrome still. */
-function Placeholder({ aspect, label, plate }: { aspect: string; label: string; plate: 'a' }) {
+/** The version E page's four numbers, in its own words, off the same benchmark as the table. */
+const WINS = [
+  { head: 'About 85% less impact on 1% lows', text: 'A 1.6% drop while recording, compared to 10.6% with NVIDIA Instant Replay.' },
+  { head: '46% less picture error', text: 'Clips stay closer to what was on screen than Instant Replay’s, calm or busy.' },
+  { head: 'Zero late frames', text: 'No game frame ran late while recording, compared to 3 to 31 every 20 seconds with NVIDIA Instant Replay.' },
+  { head: 'About half the memory cost', text: 'Free memory dropped 188\u00a0MB while recording, compared to 401\u00a0MB with NVIDIA Instant Replay.' },
+]
+
+/**
+ * The page's close: the version E download page's first screen, drawn live so it reads at any
+ * width and its button works. Its colors are the page's own, so it stays white in dark mode.
+ * Left out: the Alt+O line, since the demo it opens isn't on this site.
+ */
+function DownloadCap() {
+  const isMobile = useIsMobile()
+  const ink = '#0b0b0f'
+  const soft = '#0b0b0fb3'
+  const small = '#0b0b0f99'
   return (
     <div
-      role="img"
-      aria-label={`Placeholder: ${label}`}
       style={{
-        aspectRatio: aspect,
-        background: `url(${DIR}/plate-${plate}.jpg) center / cover`,
+        display: 'grid',
+        gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 2fr) minmax(0, 3fr)',
+        minHeight: isMobile ? undefined : 'clamp(560px, 48vw, 720px)',
         borderRadius: QUIET_RADIUS,
-        boxSizing: 'border-box',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: space.xs,
-        padding: space.lg,
-        textAlign: 'center',
+        overflow: 'hidden',
+        background: '#ffffff',
+        color: ink,
       }}
     >
-      <span style={{ fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255, 255, 255, 0.7)' }}>Placeholder</span>
-      <span style={{ fontSize: 15, lineHeight: 1.4, color: '#ffffff', maxWidth: 360 }}>{label}</span>
+      <div style={{ position: 'relative', display: 'grid', placeItems: 'center', minHeight: isMobile ? 240 : undefined }}>
+        <img
+          src={`${DIR}/download-chrome-864.jpg`}
+          srcSet={`${DIR}/download-chrome-864.jpg 864w, ${DIR}/download-chrome.jpg 1728w`}
+          sizes="(max-width: 900px) 100vw, 560px"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+        <img
+          src={`${DIR}/logo.svg`}
+          alt="Reverie"
+          width={219}
+          height={177}
+          loading="lazy"
+          style={{ position: 'relative', display: 'block', width: isMobile ? 132 : 'clamp(150px, 13vw, 200px)', height: 'auto', filter: 'brightness(0) invert(1)' }}
+        />
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: isMobile ? '36px 24px' : '56px clamp(36px, 3.6vw, 72px)' }}>
+        <ul
+          style={{
+            margin: 0,
+            padding: 0,
+            listStyle: 'none',
+            display: 'grid',
+            gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))',
+            gap: isMobile ? 28 : '40px clamp(28px, 3vw, 56px)',
+          }}
+        >
+          {WINS.map((win) => (
+            <li key={win.head}>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 500, lineHeight: 1.35, textWrap: 'balance' }}>{win.head}</h3>
+              <p style={{ margin: '4px 0 0', fontSize: 15, lineHeight: 1.45, color: soft }}>{win.text}</p>
+            </li>
+          ))}
+        </ul>
+        <a
+          href={DOWNLOAD}
+          className="hit-40"
+          style={{
+            alignSelf: 'flex-start',
+            marginTop: isMobile ? 40 : 56,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            height: 36,
+            padding: '0 14px 0 12px',
+            borderRadius: 7,
+            background: ink,
+            color: '#ffffff',
+            fontSize: 14,
+            fontWeight: 500,
+            textDecoration: 'none',
+          }}
+        >
+          <svg aria-hidden viewBox="0 0 24 24" width={13} height={13}>
+            <path d="M2.5 2.5h9v9h-9zM12.5 2.5h9v9h-9zM2.5 12.5h9v9h-9zM12.5 12.5h9v9h-9z" fill="currentColor" />
+          </svg>
+          Download for Windows
+        </a>
+        <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: 1.45, color: small }}>Windows 10 and 11 · NVIDIA GPU</p>
+        <p style={{ margin: `${isMobile ? 32 : 40}px 0 0`, maxWidth: 470, fontSize: 13, lineHeight: 1.5, color: small }}>
+          Measured on one RTX 5090 PC in a synthetic 1440p scene, not a game. Late means over 1.5 times the usual frame time. Reverie used 9% more data.
+        </p>
+      </div>
     </div>
   )
 }
