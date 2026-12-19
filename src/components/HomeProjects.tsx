@@ -392,7 +392,7 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/nacho-box': { shape: '1 / 1', fit: 'cover' },
   // The title card across the teal.
   '/work/how-to-pc': { shape: '1 / 1', fit: 'inset', bg: '#00a2a2', width: 115, anchor: 'center' },
-  // The logo's mark in white on orange. Ring in the icon's colors.
+  // The logo's mark in white on yellow. Ring in the icon's colors.
   '/work/clipster': { shape: '1 / 1', fit: 'cover', ring: ['#f5b13d', '#e481f8', '#2a86ff'] },
   // Its download page's ground with the cream mark over the middle (the card's `overlay`). Ring in its blue and cream.
   '/work/reverie': { shape: '1 / 1', fit: 'cover', ring: ['#3e75f5', '#7fd8ff'] },

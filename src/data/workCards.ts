@@ -262,7 +262,7 @@ const ditherStudio: WorkCard = {
 
 /**
  * Clipster (`QuickCut.tsx`, Dec 9 2026); no `projects` entry. The card is the logo's ring and play
- * mark in white, big and flat on a deeper step of its amber so the white reads, like the other marks in the grid (Dec 19
+ * mark in white, flat on a golden yellow, sized like the other marks in the grid (Dec 19
  * 2026, the user's ask; the app's icon, small in its black tile on a blue, pink and orange gradient, before).
  */
 const quickCut: WorkCard = {
@@ -271,8 +271,8 @@ const quickCut: WorkCard = {
   title: QUICK_CUT_NAME,
   subtitle: 'A fast video player and editor for game clips',
   art: {
-    src: '/work/quick-cut/card-orange.svg',
-    alt: `${QUICK_CUT_NAME}: the app's ring and play mark in white on orange`,
+    src: '/work/quick-cut/card-yellow.svg',
+    alt: `${QUICK_CUT_NAME}: the app's ring and play mark in white on yellow`,
   },
 }
 
