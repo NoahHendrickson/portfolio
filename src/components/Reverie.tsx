@@ -18,7 +18,8 @@ import { QUIET_PANEL, QUIET_RADIUS, QUIET_SOFT, QUIET_TUCK, quietCardText } from
   blue, cyan and violet bands on the brand blue), markers are its pixel diamonds (four 8px
   squares in `#3e75f5`), and drawn figures use square pixel cells in the same blue.
 
-  Media (`public/work/reverie/`): `hero-chrome` is the Alt+O demo's panel (the repo's `site/`,
+  Media (`public/work/reverie/`): `logo` is the owner's stacked lockup from the version E Figma file
+  (the mark over the name, its wordmark outlined from Cinnabar Interface Mono SemiBold); `hero-chrome` is the Alt+O demo's panel (the repo's `site/`,
   `#overlay`, captured at 2x) on a chrome still; `chime-chrome` is that demo's chime volume row,
   `bitrate-chrome` a Windows reference capture of the app's Settings cut to the Video rows so no
   device names show; `plate-a` / `plate-b` are bare chrome stills behind the placeholders. The
@@ -61,7 +62,7 @@ export default function Reverie() {
       <QuietPage>
         <QuietIntro
           title="Reverie"
-          logo={<img src={`${DIR}/logo-mark.svg`} alt="" width={95} height={50} style={{ display: 'block', height: isMobile ? 32 : 40, width: 'auto' }} />}
+          logo={<img src={`${DIR}/logo.svg`} alt="" width={219} height={177} style={{ display: 'block', width: isMobile ? 104 : 128, height: 'auto' }} />}
           head="Reverie is how I record my games on Windows."
           text="It sits in the tray and keeps the last minute of gameplay, so one shortcut saves a clip without leaving the game. A second shortcut records a whole session, with one mixed track for quick clips plus separate game, system and mic tracks for editing. Alt+O opens a small panel over whatever is running."
           meta={['Side project', 'Windows', '2026']}
