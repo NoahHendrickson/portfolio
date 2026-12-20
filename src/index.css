@@ -842,7 +842,8 @@ html, body {
   aspect-ratio: 3 / 2;
   align-self: flex-start;
   margin-top: 11%;
-  border-radius: 8px 8px 0 0;
+  /* The windows draw at about a third of their size, so a real window's 10px corner is about 4 here. */
+  border-radius: 4px 4px 0 0;
 }
 .small-preview[data-kind='phones'] .small-preview-piece {
   width: 27%;
