@@ -608,6 +608,16 @@ function HiCopy({ tab, phone = false }: { tab: HiTab; phone?: boolean }) {
 /** The least room a Career or Thoughts panel keeps off the window's top and bottom edges (the mark's top). */
 const WIDE_EDGE = 40
 
+/** How far under the top of its box a one-line label's, or a paragraph's first, baseline sits. */
+function firstBaseline(el: Element) {
+  const style = getComputedStyle(el)
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx) return 0
+  ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = ctx.measureText('x')
+  return (parseFloat(style.lineHeight) + up - down) / 2
+}
+
 function HiWide({ tab }: { tab: HiTab }) {
   const refs = useRef<Partial<Record<HiTab, HTMLDivElement | null>>>({})
   // A panel takes the window's whole height (Dec 9 2026, the user's ask; it ran from the
@@ -619,7 +629,13 @@ function HiWide({ tab }: { tab: HiTab }) {
     if (!el) return
     const place = () => {
       const from = el.parentElement?.getBoundingClientRect().top ?? 0
-      const want = Math.max(WIDE_EDGE, (window.innerHeight - el.offsetHeight) / 2)
+      // Strengths' first line sits on its own tab's line instead (Dec 20 2026, the user's ask).
+      const label = tab === 'strengths' && document.querySelector(".hi-tab[aria-pressed='true']")
+      const line = label && el.querySelector('li')
+      const want =
+        label && line
+          ? label.getBoundingClientRect().top + firstBaseline(label) - firstBaseline(line)
+          : Math.max(WIDE_EDGE, (window.innerHeight - el.offsetHeight) / 2)
       el.style.top = `${Math.round(want - from)}px`
     }
     place()
