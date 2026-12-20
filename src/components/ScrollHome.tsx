@@ -21,7 +21,7 @@ import { CalmButton, ContactPills } from './ContactButtons'
 import FlipText from './FlipText'
 import { PICTURE, withoutPicture } from '../flipPicture'
 import { HeroParagraphs, NameTag } from './Hero'
-import { CareerPanel, ThoughtsPanel } from './HiPanels'
+import { CareerPanel, StrengthsPanel, ThoughtsPanel } from './HiPanels'
 import LeafMark from './LeafMark'
 import { ScrollArrow } from './ScrollHint'
 import ThemeToggle from './ThemeToggle'
@@ -512,17 +512,18 @@ function IntroTexture({ still }: { still: boolean }) {
 /** The last section's right side: Where I've been and How I design, as a list that pages. */
 /*
   Hi's tabs (Dec 9 2026, the user's idea, in place of the About me section at the
-  foot): a short column of labels left of the headline, About me, Career and
-  Thoughts, each swapping the copy under it. About me is Hi's own copy; Career is
+  foot): a short column of labels left of the headline, About me, Career,
+  Thoughts and Strengths (Dec 20 2026), each swapping the copy under it. About me is Hi's own copy; Career is
   the work history and Thoughts How I design (`data/experience.ts`, the tabbed
   home's), as the pager's rows that open their pages. On a phone the labels run
   in a row over the headline.
 */
-type HiTab = 'about' | 'career' | 'thoughts'
+type HiTab = 'about' | 'career' | 'thoughts' | 'strengths'
 const HI_TABS: { id: HiTab; label: string }[] = [
   { id: 'about', label: 'About me' },
   { id: 'career', label: 'Career' },
   { id: 'thoughts', label: 'Thoughts' },
+  { id: 'strengths', label: 'Strengths' },
 ]
 
 /**
@@ -591,7 +592,10 @@ function HiCopy({ tab, phone = false }: { tab: HiTab; phone?: boolean }) {
   if (!phone) return <AboutCopy />
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      {tab === 'about' ? <AboutCopy /> : tab === 'career' ? <CareerPanel phone /> : <ThoughtsPanel phone />}
+      {tab === 'about' && <AboutCopy />}
+      {tab === 'career' && <CareerPanel phone />}
+      {tab === 'thoughts' && <ThoughtsPanel phone />}
+      {tab === 'strengths' && <StrengthsPanel phone />}
     </div>
   )
 }
@@ -631,7 +635,7 @@ function HiWide({ tab }: { tab: HiTab }) {
   return (
     // Faded out as the column slides, so a picked panel never runs into the first project's card.
     <div className="hi-wide-layer" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-      {(['career', 'thoughts'] as const).map((id) => (
+      {(['career', 'thoughts', 'strengths'] as const).map((id) => (
         <div
           key={id}
           ref={(el) => {
@@ -643,7 +647,9 @@ function HiWide({ tab }: { tab: HiTab }) {
           inert={tab !== id}
           data-texture-avoid={tab === id ? 'text' : undefined}
         >
-          {id === 'career' ? <CareerPanel /> : <ThoughtsPanel />}
+          {id === 'career' && <CareerPanel />}
+          {id === 'thoughts' && <ThoughtsPanel />}
+          {id === 'strengths' && <StrengthsPanel />}
           <ContactRow />
         </div>
       ))}

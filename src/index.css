@@ -1739,7 +1739,8 @@ html, body {
 }
 .hi-tabs[data-row] .hi-tabs-nav {
   flex-direction: row;
-  gap: 20px;
+  /* Four labels on one line down to a 320 phone. */
+  gap: clamp(10px, calc((100vw - 290px) / 3), 20px);
 }
 .hi-tab {
   position: relative;
@@ -1806,24 +1807,24 @@ html, body {
 /* Coming in, the panel's parts rise into place one after another, top to bottom (the roles
    switch, then the role; each idea; the contact row last), on the page's spring. Going out
    they drop away together, quickly. */
-.hi-wide :is(.hi-career > *, .hi-thoughts > *),
+.hi-wide :is(.hi-career > *, .hi-thoughts > *, .hi-strengths > *),
 .hi-wide > :last-child {
   opacity: 0;
   transform: translateY(20px);
   transition: opacity 140ms ease, transform 140ms ease;
 }
-.hi-wide[data-shown] :is(.hi-career > *, .hi-thoughts > *),
+.hi-wide[data-shown] :is(.hi-career > *, .hi-thoughts > *, .hi-strengths > *),
 .hi-wide[data-shown] > :last-child {
   opacity: 1;
   transform: none;
   transition: opacity 360ms ease var(--d, 0ms), transform 640ms var(--spring) var(--d, 0ms);
 }
-.hi-wide :is(.hi-career, .hi-thoughts) > :nth-child(1) { --d: 120ms; }
-.hi-wide :is(.hi-career, .hi-thoughts) > :nth-child(2) { --d: 180ms; }
-.hi-wide .hi-thoughts > :nth-child(3) { --d: 240ms; }
-.hi-wide .hi-thoughts > :nth-child(4) { --d: 300ms; }
+.hi-wide :is(.hi-career, .hi-thoughts, .hi-strengths) > :nth-child(1) { --d: 120ms; }
+.hi-wide :is(.hi-career, .hi-thoughts, .hi-strengths) > :nth-child(2) { --d: 180ms; }
+.hi-wide :is(.hi-thoughts, .hi-strengths) > :nth-child(3) { --d: 240ms; }
+.hi-wide :is(.hi-thoughts, .hi-strengths) > :nth-child(4) { --d: 300ms; }
 .hi-wide > :last-child { --d: 300ms; }
-.hi-wide:has(.hi-thoughts) > :last-child { --d: 380ms; }
+.hi-wide:has(.hi-thoughts, .hi-strengths) > :last-child { --d: 380ms; }
 .scroll-home-held[data-slid] .hi-wide {
   visibility: hidden;
   opacity: 0;
@@ -1994,7 +1995,29 @@ html, body {
   text-wrap: pretty;
 }
 
-/* A phone stacks both in one column at set sizes. */
+/* Strengths: a bulleted list in one column at a reading width, a step larger than the other two
+   panels since there's less of it. */
+.hi-strengths {
+  --hi-strength: clamp(15px, 2.1vh, 20px);
+  max-width: 38em;
+  font-size: var(--hi-strength);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+.hi-strengths.hi-dots li { padding-left: 22px; }
+.hi-strengths.hi-dots li + li { margin-top: 1.1em; }
+.hi-strengths.hi-dots li::before {
+  top: calc(0.75em - 3px);
+  width: 6px;
+  height: 6px;
+}
+
+/* A phone stacks them all in one column at set sizes. */
+.hi-strengths[data-phone] {
+  --hi-strength: 16px;
+  text-wrap: wrap;
+}
 .hi-career[data-phone],
 .hi-thoughts[data-phone] {
   --hi-wide-body: 16px;
@@ -2012,7 +2035,7 @@ html, body {
   .hi-fade,
   .hi-wide,
   .hi-wide[data-shown],
-  .hi-wide :is(.hi-career > *, .hi-thoughts > *),
+  .hi-wide :is(.hi-career > *, .hi-thoughts > *, .hi-strengths > *),
   .hi-wide > :last-child,
   .hi-career-view,
   .hi-career-view[data-shown] { transition: none; transform: none; }

@@ -57,6 +57,29 @@ export const designNotes: DesignNote[] = [
   },
 ]
 
+/** A strength: its opening, shown in full ink, and the rest, softer, read as one run of text. */
+export type Strength = { lead: string; rest: string }
+
+// The user's own words (Dec 20 2026), only their typos fixed.
+export const strengths: Strength[] = [
+  {
+    lead: 'I’ve contributed to and built design systems and Figma kits around MUI, shadcn and fully custom kits.',
+    rest: 'Recently I have been making design systems optimized for coding agents to use, maintain and improve automatically.',
+  },
+  {
+    lead: 'AI is core to my process now.',
+    rest: 'Automating feedback and research loops with AI has allowed me to be more creative and strategic with UX solutions and improvements.',
+  },
+  {
+    lead: 'I’m a constant learner, trying to stay up to date with the industry and where it’s going.',
+    rest: 'Adjusting and changing my patterns and workflows as the AI landscape changes every month.',
+  },
+  {
+    lead: 'I drive design team culture toward honesty and care.',
+    rest: 'I can maintain a high level of humility through stressful deadlines or harsh critiques.',
+  },
+]
+
 export const entries: Entry[] = [
   {
     role: 'Product Designer @',
