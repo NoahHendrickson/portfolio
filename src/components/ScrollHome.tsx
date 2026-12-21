@@ -629,8 +629,9 @@ function HiWide({ tab }: { tab: HiTab }) {
     if (!el) return
     const place = () => {
       const from = el.parentElement?.getBoundingClientRect().top ?? 0
-      // Strengths' first line sits on its own tab's line instead (Dec 20 2026, the user's ask).
-      const label = tab === 'strengths' && document.querySelector(".hi-tab[aria-pressed='true']")
+      // Strengths' first line sits on the first tab's line instead, so the two columns share a
+      // top (Dec 20 2026, the user's ask; level with its own tab, the fourth, left a step above it).
+      const label = tab === 'strengths' && document.querySelector('.hi-tab')
       const line = label && el.querySelector('li')
       const want =
         label && line
