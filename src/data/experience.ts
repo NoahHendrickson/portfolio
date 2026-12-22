@@ -63,7 +63,7 @@ export const designNotes: DesignNote[] = [
   {
     title: 'Team culture',
     paragraphs: [
-      'I drive design team culture toward honesty and care. I can maintain a high level of humility through stressful deadlines or harsh critiques.',
+      'I push for a design team that’s honest and caring, even when deadlines get stressful. If a critique gets harsh, you won’t hurt my feelings, and I’m happy to admit when something isn’t working.',
     ],
   },
 ]
