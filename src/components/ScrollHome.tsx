@@ -7,12 +7,12 @@ import {
   APPLY_CARD,
   NO3Y_CARD,
   ONBOARDING_CARD,
+  REVERIE_CARD,
   STAT_BUILDER_CARD,
   SYNAPSE_CARD,
-  WORK_FILTERS,
-  type WorkCard,
 } from '../data/workCards'
-import { SmallProjectGrid } from './HomeProjects'
+import SmallProjects from './SmallProjects'
+import { glow } from '../glow'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useInView } from '../hooks/useInView'
 import { useMediaQuery } from '../hooks/useMediaQuery'
@@ -111,7 +111,7 @@ type Section = {
   media: ReactNode
   /** A phone's own version of it, laid out in the page rather than in a square panel; null shows none. */
   phoneMedia?: ReactNode
-  /** The right side is the grid of smaller projects (`SmallProjectGrid`) rather than one mockup. */
+  /** The right side is the grid of smaller projects (`SmallProjects`) rather than one mockup. */
   grid?: boolean
   /** Its project page, if it has one. */
   href?: string
@@ -192,7 +192,7 @@ const SECTIONS: Section[] = [
       </>
     ),
     media: (
-      <StudyMedia folder="/work/invisible/onboarding" size={[1620, 1040]} ground="#aa6aa4" shade="#3a1236" alt={ONBOARDING_CARD.art.alt} />
+      <StudyMedia folder="/work/invisible/onboarding" size={[1620, 1040]} ground={glow('#dd8a9c', '#aa6aa4', '#7650a0', '85% 5%')} shade="#3a1236" alt={ONBOARDING_CARD.art.alt} />
     ),
     href: ONBOARDING_CARD.href,
   },
@@ -220,6 +220,29 @@ const SECTIONS: Section[] = [
     href: STAT_BUILDER_CARD.href,
   },
   {
+    id: 'reverie',
+    label: 'Reverie',
+    thumb: { src: '/work/reverie/home-chrome-1200.jpg' },
+    headline: 'Reverie',
+    lines: [REVERIE_CARD.subtitle, 'Side project · 2026'],
+    body: (
+      <>
+        {/* The case study's intro (`Reverie.tsx`). */}
+        <p style={BODY}>
+          Reverie is a recording and replay software I built for Windows. I use it for when I play
+          video games and I want to either clip something that happened within the last minute or
+          two, or sometimes record whole gaming sessions.
+        </p>
+        <Tags items={REVERIE_CARD.tags ?? []} />
+        <Actions>
+          <PillLink href={REVERIE_CARD.href} label="View case study" variant="secondary" />
+        </Actions>
+      </>
+    ),
+    media: <ReverieMedia />,
+    href: REVERIE_CARD.href,
+  },
+  {
     id: 'meridial-apply',
     label: 'Explore & apply',
     thumb: { src: '/work/bento/card-invisible-apply-900.webp' },
@@ -240,7 +263,7 @@ const SECTIONS: Section[] = [
       </>
     ),
     media: (
-      <StudyMedia folder="/work/invisible/apply" size={[2446, 1570]} ground="#d3efff" shade="#0d3a5c" alt={APPLY_CARD.art.alt} />
+      <StudyMedia folder="/work/invisible/apply" size={[2446, 1570]} ground={glow('#e6e0ff', '#d3efff', '#a3e3ea', '10% 95%')} shade="#0d3a5c" alt={APPLY_CARD.art.alt} />
     ),
     href: APPLY_CARD.href,
   },
@@ -269,7 +292,7 @@ const SECTIONS: Section[] = [
         folder="/work/invisible/synapse"
         size={[2288, 1400]}
         // The card export's own plate, sampled off it.
-        ground="linear-gradient(to top right, #3f3148, #483356 35%, #57396b)"
+        ground={glow('#8a3f70', '#4b3559', '#2a2b4e', '85% 100%')}
         shade="#120818"
         alt={SYNAPSE_CARD.art.alt}
         bar
@@ -297,10 +320,6 @@ const SECTIONS: Section[] = [
     grid: true,
   },
 ]
-
-/** The projects the smaller projects' grid shows: everything that isn't one of the sections above. */
-const SECTION_HREFS = new Set(SECTIONS.map((s) => s.href).filter(Boolean))
-const SMALL_CARDS = WORK_FILTERS[0].cards.filter((card) => !SECTION_HREFS.has(card.href))
 
 /**
  * What a project pertains to, under its description: square-cornered tags
@@ -493,9 +512,10 @@ function IntroTexture({ still }: { still: boolean }) {
 /** The last section's right side: Where I've been and How I design, as a list that pages. */
 /*
   Hi's tabs (Dec 9 2026, the user's idea, in place of the About me section at the
-  foot): a short column of labels left of the headline, About me, Career and
-  Thoughts, each swapping the copy under it. About me is Hi's own copy; Career is
-  the work history and Thoughts How I design (`data/experience.ts`, the tabbed
+  foot): a short column of labels left of the headline, About me, Career
+  and How I work, each swapping the copy under it. About me is Hi's own copy; Career is
+  the work history and How I work (`thoughts` in the code; Thoughts and Strengths until
+  Dec 21 2026) how I design and what I'm good at (`data/experience.ts`, the tabbed
   home's), as the pager's rows that open their pages. On a phone the labels run
   in a row over the headline.
 */
@@ -503,7 +523,7 @@ type HiTab = 'about' | 'career' | 'thoughts'
 const HI_TABS: { id: HiTab; label: string }[] = [
   { id: 'about', label: 'About me' },
   { id: 'career', label: 'Career' },
-  { id: 'thoughts', label: 'Thoughts' },
+  { id: 'thoughts', label: 'How I work' },
 ]
 
 /**
@@ -572,7 +592,9 @@ function HiCopy({ tab, phone = false }: { tab: HiTab; phone?: boolean }) {
   if (!phone) return <AboutCopy />
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      {tab === 'about' ? <AboutCopy /> : tab === 'career' ? <CareerPanel phone /> : <ThoughtsPanel phone />}
+      {tab === 'about' && <AboutCopy />}
+      {tab === 'career' && <CareerPanel phone />}
+      {tab === 'thoughts' && <ThoughtsPanel phone />}
     </div>
   )
 }
@@ -585,6 +607,16 @@ function HiCopy({ tab, phone = false }: { tab: HiTab; phone?: boolean }) {
 /** The least room a Career or Thoughts panel keeps off the window's top and bottom edges (the mark's top). */
 const WIDE_EDGE = 40
 
+/** How far under the top of its box a one-line label's, or a paragraph's first, baseline sits. */
+function firstBaseline(el: Element) {
+  const style = getComputedStyle(el)
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx) return 0
+  ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = ctx.measureText('x')
+  return (parseFloat(style.lineHeight) + up - down) / 2
+}
+
 function HiWide({ tab }: { tab: HiTab }) {
   const refs = useRef<Partial<Record<HiTab, HTMLDivElement | null>>>({})
   // A panel takes the window's whole height (Dec 9 2026, the user's ask; it ran from the
@@ -596,7 +628,13 @@ function HiWide({ tab }: { tab: HiTab }) {
     if (!el) return
     const place = () => {
       const from = el.parentElement?.getBoundingClientRect().top ?? 0
-      const want = Math.max(WIDE_EDGE, (window.innerHeight - el.offsetHeight) / 2)
+      const centred = Math.max(WIDE_EDGE, (window.innerHeight - el.offsetHeight) / 2)
+      // How I work's first line sits on the first tab's line instead, so the two columns share a
+      // top (the user's ask), unless the window is too short for it to start that low.
+      const label = tab === 'thoughts' && document.querySelector('.hi-tab')
+      const line = label && el.querySelector('.hi-thought-title')
+      const level = label && line ? label.getBoundingClientRect().top + firstBaseline(label) - firstBaseline(line) : centred
+      const want = level + el.offsetHeight > window.innerHeight - WIDE_EDGE ? centred : level
       el.style.top = `${Math.round(want - from)}px`
     }
     place()
@@ -624,7 +662,8 @@ function HiWide({ tab }: { tab: HiTab }) {
           inert={tab !== id}
           data-texture-avoid={tab === id ? 'text' : undefined}
         >
-          {id === 'career' ? <CareerPanel /> : <ThoughtsPanel />}
+          {id === 'career' && <CareerPanel />}
+          {id === 'thoughts' && <ThoughtsPanel />}
           <ContactRow />
         </div>
       ))}
@@ -795,7 +834,7 @@ function No3yMedia() {
  */
 function D2Media() {
   return (
-    <FloatCard ratio={CARD_RATIO} ground="radial-gradient(120% 100% at 25% 15%, #ffe68c, #fed65a 55%, #f0bb36)" shade="#6b4000">
+    <FloatCard ratio={CARD_RATIO} ground={glow('#ffb873', '#fed65a', '#e6cf3c', '20% 0%')} shade="#6b4000">
       <MockWindow background="#20242b">
         <WindowBar height={36} of={1600} label="d2conflux.com" />
         <img
@@ -810,6 +849,60 @@ function D2Media() {
           style={{ display: 'block', width: '100%', height: 'auto' }}
         />
       </MockWindow>
+    </FloatCard>
+  )
+}
+
+/**
+ * Reverie (Dec 17 2026): its Alt+O panel (the download page's demo, Clips tab, 2x) on a still of
+ * the unreleased version E download page's liquid-chrome shader, like the case study's hero. The
+ * panel is squarer than the shared window box, so it takes the box's height rather than its width.
+ */
+const REVERIE_PANEL = { w: 1840, h: 1648, corner: 16 }
+/** The shared window's height as a share of the card's: 76% of the width at its 1940 / 1245. */
+const WINDOW_H_SHARE = 0.76 * (NO3Y_WINDOW.h / NO3Y_WINDOW.w) * CARD_RATIO
+function ReverieMedia() {
+  const { w, h, corner } = REVERIE_PANEL
+  const [ref, near] = useInView<HTMLDivElement>('1000px')
+  return (
+    <FloatCard ratio={CARD_RATIO} ground="#2f6bea" shade="#071a52">
+      <img
+        src="/work/reverie/home-chrome.jpg"
+        srcSet="/work/reverie/home-chrome-1200.jpg 1200w, /work/reverie/home-chrome.jpg 2000w"
+        sizes="(max-width: 900px) 90vw, 55vw"
+        alt=""
+        width={2000}
+        height={1293}
+        loading="lazy"
+        decoding="async"
+        style={COVER}
+      />
+      <div ref={ref} style={CENTRE}>
+        <div
+          className="mock-window"
+          style={{
+            position: 'relative',
+            height: `${WINDOW_H_SHARE * 100}%`,
+            aspectRatio: `${w} / ${h}`,
+            overflow: 'hidden',
+            borderRadius: `${(corner / w) * 100}% / ${(corner / h) * 100}%`,
+            background: '#2b2b2b',
+          }}
+        >
+          {near && (
+            <img
+              src="/work/reverie/home-panel.webp"
+              srcSet="/work/reverie/home-panel-920.webp 920w, /work/reverie/home-panel.webp 1840w"
+              sizes="(max-width: 900px) 50vw, 30vw"
+              alt="Reverie’s panel on blue liquid chrome: Save clip, Start recording and Pause replay over a grid of recent clips"
+              width={w}
+              height={h}
+              decoding="async"
+              style={{ display: 'block', width: '100%', height: '100%' }}
+            />
+          )}
+        </div>
+      </div>
     </FloatCard>
   )
 }
@@ -1083,6 +1176,7 @@ const SCROLLBAR_COLORS: Record<string, [string, string, string]> = {
   'no3y-code': ['#f5dc8c', '#3fdab9', '#199dee'],
   'meridial-onboarding': ['#cb52b9', '#aa6aa4', '#7cc8f6'],
   'd2-conflux': ['#fed65a', '#f6c84a', '#e2a92e'],
+  reverie: ['#7fd8ff', '#3e75f5', '#8a6cf0'],
   'meridial-apply': ['#7cc8f6', '#b9e3fd', '#cb52b9'],
   synapse: ['#c03fb4', '#9a5bc0', '#7a4f9e'],
   more: ['#f95b1c', '#fc82af', '#a174f3'],
@@ -1106,9 +1200,9 @@ function useSectionScrollbar(active: number) {
 }
 
 /** Everything the held headline and lines can show, so each `Reserve` holds the tallest. */
-const HEADLINES = [...SECTIONS.map((s) => withoutPicture(s.headline)), ...SMALL_CARDS.map((c) => c.title)]
-const FIRST_LINES = [...SECTIONS.map((s) => s.lines[0]), ...SMALL_CARDS.map((c) => c.subtitle)]
-const SECOND_LINES = [...SECTIONS.map((s) => s.lines[1]), ...SMALL_CARDS.map((c) => (c.tags ?? []).join(' · '))]
+const HEADLINES = SECTIONS.map((s) => withoutPicture(s.headline))
+const FIRST_LINES = SECTIONS.map((s) => s.lines[0])
+const SECOND_LINES = SECTIONS.map((s) => s.lines[1])
 
 /**
  * The smaller projects' grid: its inset from the section's sides, and its widest, which
@@ -1129,18 +1223,13 @@ function DesktopHome() {
   const short = useMediaQuery('(max-height: 820px)')
   const held = useIntroSlide(still)
   const section = SECTIONS[active]
-  // In the smaller projects' grid, the card under the pointer (or focus) takes the
-  // headline and lines over: its name, what it is, and its tags.
-  const [hovered, setHovered] = useState<WorkCard | null>(null)
   const [hiTab, setHiTab] = useState<HiTab>('about')
   // Career and Thoughts take Hi's headline's place for as long as Hi is up, a scroll
   // included: they fade as the column slides (`useIntroSlide`), and the tab is kept, so
   // back at the top the picked one is still there (Dec 9 2026, the user's ask; a scroll
   // turned the tab back to About me until then).
   const wide = active === 0 && hiTab !== 'about'
-  const shown = section.grid && hovered ? hovered : null
-  const headline = shown ? shown.title : section.headline
-  const lines: [string, string] = shown ? [shown.subtitle, (shown.tags ?? []).join(' · ')] : section.lines
+  const { headline, lines } = section
 
   const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > 8)
 
@@ -1271,11 +1360,11 @@ function DesktopHome() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  padding: `96px ${GRID_INSET}`,
+                  padding: `64px ${GRID_INSET}`,
                 }}
               >
                 <div style={{ width: '100%', maxWidth: GRID_MAX }}>
-                  <SmallProjectGrid columns={3} onHover={setHovered} rect />
+                  <SmallProjects columns={3} gap="28px 16px" />
                 </div>
               </div>
             ) : (
@@ -1385,7 +1474,7 @@ function PhoneSection({ section, first, showHeading, top, body }: {
       {first && <WorkHint />}
       {section.grid ? (
         <div style={{ padding: '0 20px' }}>
-          <SmallProjectGrid columns={2} gap="12px" />
+          <SmallProjects columns={2} gap="20px 12px" />
         </div>
       ) : (
         section.phoneMedia && <div style={{ padding: '0 20px' }}>{section.phoneMedia}</div>

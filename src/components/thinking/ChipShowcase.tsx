@@ -1,3 +1,4 @@
+import { glow } from '../../glow'
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { getTheme, subscribeToTheme } from '../../theme'
 import { chipById, type Chip } from '../../thinkingStates/chips'
@@ -53,7 +54,8 @@ const STAGGER = 24
  * user's ask; a fixed deep green, a fixed midnight ink `#15123d`, then the text
  * colour at 24% and 16% came first the same day).
  */
-const GROUND = 'var(--color-bg-inverse)'
+const INVERSE = 'var(--color-bg-inverse)'
+const GROUND = glow(`color-mix(in oklab, ${INVERSE} 78%, #14b8a6)`, INVERSE, `color-mix(in oklab, ${INVERSE} 88%, #8b5cf6)`, '100% 50%')
 
 export default function ChipShowcase({ wide = false }: { wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null)

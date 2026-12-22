@@ -28,31 +28,42 @@ export type DesignNote = {
 }
 
 export const designNotes: DesignNote[] = [
-  // Rewritten Dec 11 2026 by Gemini 4 Neon at the user's ask: shorter, no tool names, the
-  // multiple-agents note dropped as a repeat, and a new note on automated feedback; then
-  // revised the same day to bring back more of the user's own phrasing.
+  // Thoughts (four notes) and Strengths (four bullets) combined, Dec 21 2026, the user's ask: drafted
+  // by Gemini 4 Neon from the user's own words, then edited closer to them.
   {
-    title: 'Designing with AI tools',
+    title: 'Getting the foundation right',
     paragraphs: [
-      'Jumping between Figma and AI coding tools lets me iterate much faster. Instead of making assumptions, I can actually see and feel designs in the environment users experience them in. Figma continues to be a staple for me, from lo-fi designs that test interactions to high-fidelity mockups an agent can implement. Beautiful design requires Figma (and a human) most of the time.',
+      'Diving into the mind and motivations of users is a strength I’m passionate about. I strive to become an expert in the underlying concepts and reasons that shape the blueprint of the UI. I love sharing it and iterating on what I hear.',
+    ],
+  },
+  {
+    title: 'Figma and coding tools',
+    paragraphs: [
+      'AI is a force multiplier that handles a lot of tedious, repetitive tasks, so I get more time to be creative and strategic. I iterate faster with coding tools, but beautiful design still requires Figma (and a human) most of the time.',
+    ],
+  },
+  {
+    title: 'Design systems',
+    paragraphs: [
+      'I’ve contributed to and built design systems and Figma kits around MUI, shadcn and fully custom kits. Recently I’ve been making ones optimized for coding agents to use, maintain and improve automatically.',
     ],
   },
   {
     title: 'Automating feedback',
     paragraphs: [
-      'I’ve automated feedback with agentic tools so I don’t have to go and triage stuff myself. Instead of digging through everything and sorting it out by hand, I can just review PRs and review the UX as changes come in. That way my time goes into actually working on the product.',
+      'I’ve automated feedback and research loops with AI to speed up the time from a bug, idea or piece of feedback to actual designs and features. I don’t have to triage stuff myself, and changes show up ready for a UX review.',
     ],
   },
   {
-    title: 'Is this code slop?',
+    title: 'Keeping up with AI',
     paragraphs: [
-      'As a designer, I can’t actually judge the code these agents are writing. I’ve been watching YouTube videos and copying patterns from the labs and prominent AI devs to create loops that strengthen their outputs. At the end of the day, I have agents reviewing and verifying other agents, but it seems like for the most part, they know what they’re doing. :p',
+      'I’m a constant learner, and my workflows change as AI does every month. I can’t judge the code agents write, so I copy patterns from the labs and prominent AI devs to have agents review each other’s work.',
     ],
   },
   {
-    title: 'Start with the concept model',
+    title: 'Team culture',
     paragraphs: [
-      'A lot of my work at Invisible went into the model underneath: who can see what and who can do what. I start that work before Figma, mapping out users, roles, groups, and how they relate, then testing the model against the weird cases. Getting the UI right is a lot easier when the foundation is as clear and simple as it can be.',
+      'I drive design team culture toward honesty and care. I keep the energy steady on tight deadlines, respond to harsh critiques with humility, and believe the best work comes from ego-free teams.',
     ],
   },
 ]

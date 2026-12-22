@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { ArrowRight } from '@phosphor-icons/react'
 import AppLink from '../AppLink'
+import { glow } from '../glow'
 import { useInView } from '../hooks/useInView'
 import { NO3Y_CARD, WORK_FILTERS, type WorkCard } from '../data/workCards'
 import { VARIANTS } from '../design-system/buttonStyles'
@@ -350,7 +351,14 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/thinking-states': { shape: '1 / 1', fit: 'cover' },
   // The g alone, centred, smaller (Dec 10 2026, the user's ask): the whole 3 / 2 art across the
   // square on its own plum, so the g is 40% of the square's height (60% when it cropped to cover).
-  '/work/cinnabar-sans': { shape: '1 / 1', fit: 'inset', bg: '#771345', width: 100, anchor: 'center' },
+  '/work/cinnabar-sans': {
+    shape: '1 / 1',
+    fit: 'inset',
+    bg: glow('#b01b69', '#771345', '#6b103f', '85% 100%'),
+    width: 100,
+    anchor: 'center',
+    art: { src: '/work/cinnabar/card-g.svg', alt: 'Cinnabar Interface: a white lowercase g on plum', aspect: '3 / 2' },
+  },
   // The phone's top: the island, Today, the week and the trained pills.
   // The app's icon rather than the phone (Nov 30 2026): the paper four-leaf mark on the
   // electric blue (the app's `assets/icon-only.png` and favicon), drawn full bleed with
@@ -360,11 +368,12 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/cinnabars': {
     shape: '1 / 1',
     fit: 'inset',
-    bg: '#2f5bff',
+    // The user's own gradient from Figma: indigo into blue, straight down the diagonal.
+    bg: 'radial-gradient(circle at -67% -122%, #666dff 53%, #2f5bff 77%, #1a3fdb 97%)',
     width: 70,
     anchor: 'center',
     art: {
-      src: '/work/cinnabars/app-icon-square.svg',
+      src: '/work/cinnabars/card-mark.svg',
       alt: 'Cinnabars: the app icon, a four-leaf mark in cream on electric blue',
       aspect: '1 / 1',
     },
@@ -376,25 +385,52 @@ const SQUARE_TUNES: Record<string, Tune> = {
   '/work/noey-brand': {
     shape: '1 / 1',
     fit: 'inset',
-    bg: '#a911e1',
+    bg: glow('#c931e0', '#a911e1', '#8d12dc', '85% 5%'),
     width: 70,
     anchor: 'center',
     ring: ['#a911e1', '#ff4f95', '#3cb5fc', '#8dff29'],
     art: {
-      src: '/work/brand/post-03-stickers.webp',
+      src: '/work/brand/card-stickers.webp',
       alt: 'Noey brand: a four by four sheet of colored tiles, each with a glyph cut in, on purple',
       aspect: '1080 / 1080',
     },
   },
-  // The middle three tiles of both rows, whole, with a gap's margin either side.
-  '/work/pixel-art': { shape: '1 / 1', fit: 'inset', bg: '#2a2a2e', width: 182, anchor: 'center' },
+  // One tile, centred on charcoal.
+  '/work/pixel-art': {
+    shape: '1 / 1',
+    fit: 'inset',
+    bg: glow('#3f4c63', '#2d2d32', '#241a26', '10% 100%'),
+    width: 50,
+    anchor: 'center',
+    art: {
+      src: '/work/pixel-art/speaker-s-sight.webp',
+      alt: 'Speaker’s Sight in pixel art: a white and red mask against a dark hood, in a gold frame on charcoal',
+      aspect: '1 / 1',
+    },
+  },
   // The pattern carries on past the crop; LIME stays centred.
   '/work/nacho-box': { shape: '1 / 1', fit: 'cover' },
-  // The title card across the teal.
-  '/work/how-to-pc': { shape: '1 / 1', fit: 'inset', bg: '#00a2a2', width: 115, anchor: 'center' },
-  // The logo's gradient with the app's logo small over its middle (the card's `overlay`, Dec 10
-  // 2026, the user's ask; the player's controls, `card-square.webp`, before). Ring in the icon's colors.
-  '/work/clipster': { shape: '1 / 1', fit: 'cover', ring: ['#f5b13d', '#e481f8', '#2a86ff'] },
+  // The title art across the teal.
+  '/work/how-to-pc': {
+    shape: '1 / 1',
+    fit: 'inset',
+    bg: glow('#2ccb8f', '#00a2a2', '#006a9e', '50% -5%'),
+    width: 87.4,
+    anchor: 'center',
+    art: { src: '/work/how-to-pc/thumbnail.webp', alt: 'How to Build a PC: the title and graphics-card illustration on teal', aspect: '2 / 1' },
+  },
+  // The logo's mark in white on yellow. Ring in the icon's colors.
+  '/work/clipster': {
+    shape: '1 / 1',
+    fit: 'inset',
+    bg: glow('#ffdf3d', '#f2b200', '#f07f12', '15% 95%'),
+    width: 150,
+    anchor: 'center',
+    ring: ['#f5b13d', '#e481f8', '#2a86ff'],
+    art: { src: '/work/quick-cut/card-mark.svg', alt: 'Clipster: the app’s ring and play mark in white on yellow', aspect: '3 / 2' },
+  },
+  // Its download page's ground with the cream mark over the middle (the card's `overlay`). Ring in its blue and cream.
+  '/work/reverie': { shape: '1 / 1', fit: 'cover', ring: ['#3e75f5', '#7fd8ff'] },
 }
 
 /**
@@ -434,7 +470,7 @@ const RECT_TUNES: Record<string, Tune> = {
     width: fitHeight(1),
     anchor: 'center',
   },
-  // The whole gallery strip.
+  // One tile on its charcoal.
   '/work/pixel-art': { shape: RECT_SHAPE, fit: 'inset', bg: '#2a2a2e', width: EXPORT_FIT, anchor: 'center' },
   // The pattern carries on past the crop; LIME (about 32 to 68% down) stays in the middle third.
   '/work/nacho-box': { shape: RECT_SHAPE, fit: 'cover' },
@@ -465,32 +501,6 @@ function rectTuneFor(card: WorkCard): Tune {
   const bento = TUNES[card.href]
   const rect = RECT_TUNES[card.href] ?? { shape: RECT_SHAPE, fit: 'cover' }
   return { ...rect, art: rect.art ?? bento?.art, ring: rect.ring ?? bento?.ring }
-}
-
-/**
- * The scrolling home's smaller projects as 3 / 2 rectangles (Dec 9 2026, the user's ask:
- * rectangles, bigger on a big screen). Each keeps its square's look: art inset on its own
- * backdrop keeps the size it had against the card's height, with more backdrop either side;
- * a square picture (the Cinnabars icon, the stickers post) stands whole at the card's height
- * on its own color rather than being cropped top and bottom.
- */
-const GRID_RECT_SHAPE = '3 / 2'
-const GRID_RECT_TUNES: Record<string, Partial<Tune>> = {
-  // Smaller than full height (Dec 10 2026, the user's ask; 67%, the card's height, before).
-  '/work/cinnabars': { fit: 'inset', bg: '#2f5bff', width: 46, anchor: 'center' },
-  '/work/noey-brand': { fit: 'inset', bg: '#a911e1', width: 46, anchor: 'center' },
-  // The g's art at 70% of the card on its plum (Dec 10 2026, the user's ask: smaller; it covered the card).
-  '/work/cinnabar-sans': { fit: 'inset', bg: '#771345', width: 70, anchor: 'center' },
-  // The whole gallery strip across the card: the square's crop cut tiles in half here.
-  '/work/pixel-art': { width: 100 },
-}
-
-function gridRectTuneFor(card: WorkCard): Tune {
-  const square = squareTuneFor(card)
-  const own = GRID_RECT_TUNES[card.href]
-  const sized =
-    square.fit === 'inset' ? { ...square, width: Math.round((square.width / 1.5) * 10) / 10 } : square
-  return { ...sized, ...own, shape: GRID_RECT_SHAPE } as Tune
 }
 
 function squareTuneFor(card: WorkCard): Tune {
@@ -597,43 +607,6 @@ function FeaturedProjects() {
         ))}
       </div>
     </section>
-  )
-}
-
-/**
- * The scrolling home page's last section (Dec 4 2026): every project outside
- * the big five as a bare square (`squareTuneFor`, the phone grid's crops),
- * `columns` across. Pointing at or focusing one tells `onHover`, so the held
- * copy on the left can flip to its name; leaving the grid clears it.
- */
-export function SmallProjectGrid({
-  columns,
-  gap = SQUARE_GAP,
-  onHover,
-  rect = false,
-}: {
-  columns: number
-  gap?: string
-  onHover?: (card: WorkCard | null) => void
-  /** 3 / 2 rectangles rather than squares (`gridRectTuneFor`). */
-  rect?: boolean
-}) {
-  return (
-    <div
-      onMouseLeave={() => onHover?.(null)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onHover?.(null)
-      }}
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap, alignItems: 'start' }}
-    >
-      {MORE_CARDS.map((c, i) => (
-        <Reveal key={c.href} delay={(i % columns) * SQUARE_STAGGER} scale={CARD_GROW_FROM}>
-          <div onMouseEnter={() => onHover?.(c)} onFocus={() => onHover?.(c)}>
-            <ProjectCard card={c} tune={rect ? gridRectTuneFor(c) : squareTuneFor(c)} peek={false} small bare />
-          </div>
-        </Reveal>
-      ))}
-    </div>
   )
 }
 
@@ -826,13 +799,10 @@ function ProjectCard({
   peek,
   ruled = false,
   small = false,
-  bare = false,
 }: {
   card: WorkCard
   tune: Tune
   peek: boolean
-  /** Art alone, no caption under it or over it: something else names the card (the scrolling home's held headline). */
-  bare?: boolean
   /** Square, its ring too, which sits over the rules round it. */
   ruled?: boolean
   /**
@@ -845,7 +815,7 @@ function ProjectCard({
   // Touch puts the caption under the art — except on a phone, where the cards
   // stand as art alone (Nov 5 2026); the link's label still names them.
   const phone = useMediaQuery(MOBILE_WIDTH_QUERY)
-  const captionUnder = !peek && !phone && !bare
+  const captionUnder = !peek && !phone
   const corner = ruled ? '0px' : phone ? PHONE_CARD_RADIUS : CARD_RADIUS
 
   // How wide the art draws against the card, so `sizes` asks for enough pixels:
@@ -968,7 +938,8 @@ function ProjectCard({
               decoding="async"
               style={{ display: 'block', width: '100%', height: '100%', ...imgStyle }}
             />
-            {card.overlay && (
+            {/* A tune's own art already holds it. */}
+            {card.overlay && !tune.art && (
               <img
                 src={card.overlay.src}
                 alt=""
@@ -988,32 +959,7 @@ function ProjectCard({
           </div>
           )}
 
-          {/* The scrolling home's big cards' dark inner edge (`FloatCard`), over the art and under
-              the View label (Dec 10 2026, the user's ask). */}
-          {bare && (
-            <div
-              aria-hidden
-              style={{
-                position: 'absolute',
-                inset: 0,
-                borderRadius: 'inherit',
-                boxShadow: 'inset 0 0 0 2px rgb(0 0 0 / 0.16)',
-                pointerEvents: 'none',
-              }}
-            />
-          )}
-
-          {/* Bare, a small View label rises in the bottom-right corner on hover or focus, so the
-              art reads as something to open (the scrolling home's grid, Dec 4 2026). */}
-          {bare && (
-            <div
-              className="home-project-caption"
-              style={{ position: 'absolute', right: space.sm, bottom: space.sm, display: 'flex' }}
-            >
-              <ViewPill />
-            </div>
-          )}
-          {peek && !bare && (
+          {peek && (
             <div
               className="home-project-caption"
               style={{

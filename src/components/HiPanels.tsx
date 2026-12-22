@@ -2,15 +2,15 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { designNotes, entries, type Entry } from '../data/experience'
 
 /*
-  Hi's Career and Thoughts tabs on the scrolling home (Dec 9 2026, the user's ask:
+  Hi's Career and How I work tabs on the scrolling home (Dec 9 2026, the user's ask:
   show all of it on one screen, no scrolling, no list that opens pages). On a
   desktop each takes the place of Hi's headline and lines (`.hi-wide` in
   `ScrollHome`) and runs wider than Hi's copy, in two columns. Career is a role
   switch (company, then the role and dates on one line under it) over that
   role's story on the left and its results, then what it touched (Worked on, a plain list), on the right, all at one size;
-  Thoughts is the four ideas two by two, each its number and title in full ink
-  over its paragraphs, softer. A phone stacks it all in one column. The copy is
-  `data/experience.ts`; the look is `.hi-career-*` / `.hi-thoughts-*` in `index.css`.
+  How I work (Thoughts and Strengths until Dec 21 2026, combined at the user's ask) is six
+  short points two by two, each its number and title in full ink over its text, softer. A phone stacks it all in one column. The copy is
+  `data/experience.ts`; the look is `.hi-career-*` / `.hi-thoughts` in `index.css`.
 */
 
 function roleOf(entry: Entry) {

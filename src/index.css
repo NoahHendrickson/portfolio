@@ -753,6 +753,153 @@ html, body {
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   }
 }
+/* The scrolling home's smaller projects (`SmallProjects`): a tile washed in the project's own color
+   over the page's, deeper on hover, with its mark (an SVG used as a mask) in that color. */
+.small-project {
+  --on: var(--tile);
+  --wash: 13%;
+  display: block;
+  color: var(--color-text-primary);
+  font-size: 15px;
+  line-height: 1.35;
+  text-decoration: none;
+  outline: none;
+}
+[data-theme='dark'] .small-project {
+  --on: var(--tile-dark);
+  --wash: 20%;
+}
+.small-project:hover {
+  --wash: 22%;
+}
+[data-theme='dark'] .small-project:hover {
+  --wash: 30%;
+}
+.small-project-tile {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  margin-bottom: 12px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--on) var(--wash), var(--color-bg-primary));
+  transition: background 160ms ease;
+}
+.small-project:focus-visible .small-project-tile {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 3px;
+}
+.small-project-mark {
+  width: clamp(44px, 22%, 88px);
+  aspect-ratio: 1;
+  background: color-mix(in oklab, var(--on) 88%, var(--color-text-primary));
+  mask: var(--mark) center / contain no-repeat;
+}
+/* On hover or keyboard focus the mark gives way to a small mockup of the project
+   (`SmallPreview`), rising from the tile's foot. The pieces of a row follow each other in, and
+   everything leaves together, quicker than it came. Transitions, so a quick pass over the grid
+   turns round wherever it is. */
+.small-project-mark,
+.small-preview-piece {
+  transition:
+    opacity 140ms ease,
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.small-preview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  gap: 3.5%;
+  pointer-events: none;
+}
+.small-preview-piece {
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(18%);
+  box-shadow:
+    0 0 0 0.5px color-mix(in oklab, var(--tile) 40%, rgb(0 0 0 / 0.35)),
+    0 2px 6px color-mix(in oklab, var(--tile) 30%, rgb(0 0 0 / 0.18)),
+    0 10px 24px color-mix(in oklab, var(--tile) 30%, rgb(0 0 0 / 0.2));
+}
+/* A tint of the tile's color would glow on the dark page, so the drop is plain black there. */
+[data-theme='dark'] .small-preview-piece {
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 0.12),
+    0 2px 6px rgb(0 0 0 / 0.25),
+    0 10px 24px rgb(0 0 0 / 0.3);
+}
+.small-preview-piece img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.small-preview[data-kind='window'] .small-preview-piece {
+  width: 84%;
+  aspect-ratio: 3 / 2;
+  align-self: flex-start;
+  margin-top: 11%;
+  /* The windows draw at about a third of their size, so a real window's 10px corner is about 4 here. */
+  border-radius: 4px 4px 0 0;
+}
+.small-preview[data-kind='phones'] .small-preview-piece {
+  width: 27%;
+  aspect-ratio: 440 / 956;
+  align-self: flex-start;
+  margin-top: 15%;
+  border-radius: 13% / 6%;
+  outline: 2px solid #141414;
+}
+.small-preview[data-kind='phones'] .small-preview-piece:nth-child(2) {
+  margin-top: 9%;
+}
+.small-preview[data-kind='cards'] .small-preview-piece,
+.small-preview[data-kind='pixels'] .small-preview-piece {
+  width: 27%;
+  align-self: center;
+  border-radius: 6px;
+}
+.small-preview[data-kind='pixels'] img {
+  image-rendering: pixelated;
+}
+@media (hover: hover) and (pointer: fine) {
+  .small-project:is(:hover, :focus-visible) .small-project-mark {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  .small-project:is(:hover, :focus-visible) .small-preview-piece {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 160ms ease,
+      transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .small-project:is(:hover, :focus-visible) .small-preview-piece:nth-child(2) {
+    transition-delay: 35ms;
+  }
+  .small-project:is(:hover, :focus-visible) .small-preview-piece:nth-child(3) {
+    transition-delay: 70ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .small-project .small-project-mark,
+  .small-project .small-preview-piece {
+    transform: none !important;
+  }
+}
+.small-project-title,
+.small-project-line {
+  display: block;
+}
+.small-project-title {
+  font-weight: 500;
+}
+.small-project-line {
+  color: color-mix(in srgb, var(--color-text-primary) 62%, transparent);
+}
 /* The grid's bare-art cells (`PeekCardCell`, mouse only): the cell lifts and
    its caption panel rises over the art's foot on hover or keyboard focus. The
    pills only take the pointer while the panel shows. */
@@ -1675,8 +1822,10 @@ html, body {
 .hi-wide :is(.hi-career, .hi-thoughts) > :nth-child(2) { --d: 180ms; }
 .hi-wide .hi-thoughts > :nth-child(3) { --d: 240ms; }
 .hi-wide .hi-thoughts > :nth-child(4) { --d: 300ms; }
+.hi-wide .hi-thoughts > :nth-child(5) { --d: 350ms; }
+.hi-wide .hi-thoughts > :nth-child(6) { --d: 400ms; }
 .hi-wide > :last-child { --d: 300ms; }
-.hi-wide:has(.hi-thoughts) > :last-child { --d: 380ms; }
+.hi-wide:has(.hi-thoughts) > :last-child { --d: 460ms; }
 .scroll-home-held[data-slid] .hi-wide {
   visibility: hidden;
   opacity: 0;
@@ -1818,7 +1967,7 @@ html, body {
   color: var(--color-text-primary);
 }
 
-/* The four ideas two by two: the number, then the title in full ink and its paragraphs softer. */
+/* How I work's six points two by two: the number, then the title in full ink and its paragraphs softer. */
 .hi-thoughts {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1847,7 +1996,7 @@ html, body {
   text-wrap: pretty;
 }
 
-/* A phone stacks both in one column at set sizes. */
+/* A phone stacks them all in one column at set sizes. */
 .hi-career[data-phone],
 .hi-thoughts[data-phone] {
   --hi-wide-body: 16px;
@@ -2200,3 +2349,17 @@ html.copied-cursor-on * {
   .before-after-timer { display: none; }
 }
 
+
+/* Reverie's chime buttons (`Reverie.tsx`): a step off the page on hover, the site's focus ring on keys. */
+.reverie-chime {
+  transition: background-color 0.15s ease;
+}
+@media (hover: hover) {
+  .reverie-chime:hover {
+    background: var(--color-bg-tint) !important;
+  }
+}
+.reverie-chime:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
+}

@@ -1,0 +1,521 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Pause, Play } from '@phosphor-icons/react'
+import { Lead, Note, QuietIntro, QuietMedia, QuietPage, QuietSection, TextCards } from './Quiet'
+import { space } from '../design-system/tokens'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { TEXT } from '../sheetStyle'
+import { QUIET_PANEL, QUIET_RADIUS, QUIET_SOFT, QUIET_TUCK, quietCardText } from '../quietStyle'
+
+/*
+  `/work/reverie` (Dec 16 2026): the case study for Reverie, the user's Windows game recorder
+  (called Glean until 0.5.0; code at ~/Developer/reverie). Written from the user's own findings
+  and approved by them (the sprint library's `context/reverie-case-study.md`). Hand-built on the
+  quiet layout with no `projects` entry: each section opens on a two-tone line, then short
+  paragraphs, then its figure.
+
+  Visual language (Dec 17 2026, the user's ask): the figures follow the unreleased "version E"
+  download page in the Reverie sprint. UI stands on stills of its liquid-chrome shader (Glacier:
+  blue, cyan and violet bands on the brand blue), markers are its pixel diamonds (four 8px
+  squares in `#3e75f5`), and drawn figures use square pixel cells in the same blue.
+
+  Media (`public/work/reverie/`): `logo` is the owner's stacked lockup from the version E Figma file
+  (the mark over the name, its wordmark outlined from Cinnabar Interface Mono SemiBold); `hero-chrome` is the Alt+O demo's panel (the repo's `site/`,
+  `#overlay`, captured at 2x) on a chrome still; `chime-chrome` is that demo's chime volume row,
+  `bitrate-chrome` a Windows reference capture of the app's Settings cut to the Video rows so no
+  device names show; `download-chrome` the still behind the logo in the closing `DownloadCap`, which
+  is that page's first screen rebuilt live (Dec 19 2026, the user's ask: end on the download page).
+  The stills come off the prototype's `chrome.js` at fixed times. The chimes are the app's own three
+  (`assets/chimes/`).
+*/
+
+/** Reverie's blue, off its logo and download page; white ink reads on it (5.9:1). */
+const THEME = {
+  '--color-orange': '#195ec5',
+  '--color-orange-hover': '#164fa8',
+  '--color-on-accent': '#ffffff',
+} as CSSProperties
+
+/** The version E page's pixel blue: its diamonds, cells and accents. */
+const BLUE = '#3e75f5'
+const DIR = '/work/reverie'
+const DOWNLOAD = 'https://github.com/NoahHendrickson/reverie/releases/latest/download/reverie.exe'
+const REPO = 'https://github.com/NoahHendrickson/reverie'
+const SIZES = '(max-width: 900px) 100vw, min(72vw, 1400px)'
+const PROSE_MAX = 760
+/** The hero's panel and a band of chrome round it, as shares of the 3:2 composite. */
+const HERO_CROP = { x: 0.17, y: 0.065, w: 0.66, h: 0.87, aspect: `${0.66 * 3} / ${0.87 * 2}` }
+const HERO_PHONE: CSSProperties = {
+  position: 'absolute',
+  maxWidth: 'none',
+  width: `${100 / HERO_CROP.w}%`,
+  height: 'auto',
+  left: `${(-HERO_CROP.x / HERO_CROP.w) * 100}%`,
+  top: `${(-HERO_CROP.y / HERO_CROP.h) * 100}%`,
+}
+
+export default function Reverie() {
+  const isMobile = useIsMobile()
+  const big = quietCardText(isMobile)
+  return (
+    <div style={THEME}>
+      <QuietPage>
+        <QuietIntro
+          title="Reverie"
+          logo={<img src={`${DIR}/logo.svg`} alt="" width={219} height={177} style={{ display: 'block', width: isMobile ? 104 : 128, height: 'auto' }} />}
+          head="Reverie is a recording and replay software I built for Windows."
+          text="I use it for when I play video games and I want to either clip something that happened within the last minute or two, or sometimes record whole gaming sessions."
+          meta={['Side project', 'Windows', '2026']}
+          links={[
+            { label: 'Download for Windows', href: DOWNLOAD },
+            { label: 'GitHub', href: REPO },
+          ]}
+        />
+        <QuietMedia>
+          {/* On a phone, the panel on a band of its chrome, so its UI isn't drawn at a few pixels. */}
+          <div style={isMobile ? { aspectRatio: HERO_CROP.aspect, overflow: 'hidden', position: 'relative' } : undefined}>
+          <img
+            src={`${DIR}/hero-chrome.jpg`}
+            srcSet={`${DIR}/hero-chrome-1440.jpg 1440w, ${DIR}/hero-chrome.jpg 2880w`}
+            sizes={SIZES}
+            alt="Reverie's panel on blue liquid chrome: Save clip, Start recording and Pause replay buttons over a grid of recent clips from Destiny 2, Counter-Strike 2 and the desktop"
+            width={2880}
+            height={1920}
+            fetchPriority="high"
+            decoding="async"
+            style={isMobile ? HERO_PHONE : { display: 'block', width: '100%', height: 'auto', borderRadius: QUIET_RADIUS }}
+          />
+          </div>
+        </QuietMedia>
+
+        <QuietSection id="why" title="Why I built it">
+          <Lead
+            max={940}
+            head="I built it because NVIDIA’s Instant Replay software had a few quirks that made using it a poor experience."
+            text="It would randomly turn off if it thought a browser tab might have some protected content on it, even if that wasn’t being recorded or on screen."
+          />
+          <Prose>
+            <Note style={big} text="It could also stop when I alt-tabbed. The only way around both was to turn off desktop recording. And its split audio tracks didn’t work, which I really wanted. So Reverie records the whole monitor, and it keeps going when you switch windows or have protected video open somewhere." />
+            <Note style={big} text="These were the problems that I knew I needed to solve with Reverie so that using it felt way better with the same outputs as NVIDIA’s Instant Replay." />
+          </Prose>
+        </QuietSection>
+
+        <QuietSection id="sound" title="Knowing it worked without looking">
+          <Lead
+            max={940}
+            head="I didn’t want Reverie to go over your gameplay or get flagged by anti-cheat."
+            text="Because of this, we still needed a way to show that a clip had been recorded. If we can’t do it with a visual, I decided to do it with a sound."
+          />
+          <Prose>
+            <Note style={big} text="The sound has to come right when you press the shortcut. At first it waited for the whole clip to finish saving, which took about five seconds. Now it plays right away, and if the save fails, you hear a falling tone. It’s an ordinary marimba that stays out of the way, and you can turn it down or mute it." />
+          </Prose>
+          <Figure caption="The three sounds Reverie makes, and the volume row in its settings.">
+            <div style={{ ...panel(isMobile), display: 'flex', flexDirection: 'column', gap: isMobile ? space.xl : space['2xl'] }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.md }}>
+                <Chime src={`${DIR}/chime-clip-saved.wav`} label="Clip saved" />
+                <Chime src={`${DIR}/chime-clip-failed.wav`} label="Clip not saved" />
+                <Chime src={`${DIR}/chime-recording-saved.wav`} label="Recording saved" />
+              </div>
+              <Plate src="chime-chrome" aspect="2400 / 720" alt="The Chime volume row on blue liquid chrome: a speaker button, a slider at 67% and a Test button" />
+            </div>
+          </Figure>
+        </QuietSection>
+
+        <QuietSection id="quality" title="Matching NVIDIA’s video quality">
+          <Lead
+            max={940}
+            head="I built Reverie using coding agents, and it was really important for the video quality to match or be better than NVIDIA’s Instant Replay."
+            text="The quality is a mixture of a few things like the FPS, the bitrate, and the resolution."
+          />
+          <Prose>
+            <Note style={big} text="I kept every test at 1440p and 120 fps so I could compare flat and variable bitrates. Bitrate is how much data a video uses each second (Mbps). A flat bitrate holds about the same rate the whole time, while a variable one uses more in busy moments and less when it’s quiet, up to a limit. No two Destiny 2 matches play the same, so I ran two copies of the recorder at once to A/B test the same fight." />
+            <Note style={big} text="My first test compared a flat 150 Mbps against variable up to 300 Mbps at the finest setting. The 90-second clips came out at 1.7 GB flat and 3.2 GB variable. I watched the hardest 15 seconds of both and couldn’t really tell a difference, so the default became a lighter variable setting called High, which uses about 180 to 192 Mbps in fights." />
+            <Note style={big} text="I kept the finest setting as an option called Ultra and later A/B tested it against High. Before version 0.5.1, I recorded the same fights in both at once and thought Ultra looked better, though High stayed the default. I wanted clear names instead of encoder numbers, plus file size guidance and an info button." />
+          </Prose>
+          <Figure caption="Reverie’s video settings: the frame rate, High or Ultra, and the bitrate limit.">
+            <Plate
+              src="bitrate-chrome"
+              aspect="2400 / 1400"
+              alt="Reverie’s Video settings on blue liquid chrome: 120 fps, High, and a Max dropdown open on Auto (300 Mbps), with 100 to 400 Mbps under it"
+            />
+          </Figure>
+        </QuietSection>
+
+        <QuietSection id="testing" title="Testing the app, and testing the tests">
+          <Lead
+            max={940}
+            head="Recording one fight twice showed how things looked, but not what recording costs."
+            text="Two recorders fight over the same GPU. So we built a repeatable benchmark on my PC."
+          />
+          <Prose>
+            <Note style={big} text="Each recorder runs alone against a 16-second test scene: 8 calm seconds, then 8 seconds of fine detail and noise to stress the compression. Every frame stamps its number and the time, and a click plays once a second. The scorer checks what you’d notice: extra GPU load, repeated frames, how evenly motion moves, and how close the picture and sound stay to the original. It waits for an idle PC, won’t run during a recording and throws out runs that lose focus." />
+            <Note style={big} text="Real games still didn’t match the lab. One fix makes the recorder wait a moment when a frame is late. The benchmark never triggered it, but in my first Destiny 2 fight it caught a new frame 126 of 141 times. About 80 minutes of Marathon still logged 19,480 repeated frames, around 4% of the moving footage." />
+            <Note style={big} text="Four tests changed what shipped, or showed a flaw in the test itself." />
+          </Prose>
+          <TextCards>
+            {TESTS.map((test) => (
+              <div key={test.head} style={{ display: 'flex', flexDirection: 'column', gap: space.md }}>
+                <PixelDiamond />
+                <Note head={test.head} text={test.text} style={big} />
+              </div>
+            ))}
+          </TextCards>
+          <Figure caption="Both rows have zero repeated frames. The top one moves evenly. The bottom one lurches.">
+            <FrameTimeline />
+          </Figure>
+          <BenchmarkTable />
+        </QuietSection>
+
+        <QuietSection id="download" title="Download Reverie">
+          <DownloadCap />
+        </QuietSection>
+      </QuietPage>
+    </div>
+  )
+}
+
+const TESTS = [
+  {
+    head: 'The test that blacked out both monitors.',
+    text: 'An early test pushed the GPU past 500 watts, and two seconds later both screens went black. The agent logged it as handled until I spoke up and restarted the PC. We deleted that test, held the load at about 36% GPU and 246 W, and added a 320 W cutoff. The cost is that the benchmark can’t tell us about a game that maxes out the GPU.',
+  },
+  {
+    head: 'Zero repeats isn’t the whole story.',
+    text: 'One branch moved when frames were read, to save GPU. It looked great in simulation and passed all 35 of its tests before review broke it. In two interrupted runs, it scored 79.5% and 91.1% on evenness against 96.3% in one normal run. That doesn’t prove much, but with the review it was enough to undo it. The rest shipped that night as 0.5.1.',
+  },
+  {
+    head: 'Two faults in our NVIDIA scores.',
+    text: 'All six NVIDIA files we checked stored color one way and told players to read it another, which dropped its calm score from about 46.0 to 34.7 dB. NVIDIA’s own “Press Alt+P” notice also showed up in Reverie’s clips for about 2.5 seconds, which hid Reverie’s lead in the hard half. We scored each file by its real colors and left the notice out.',
+  },
+  {
+    head: 'A rewrite dropped in six minutes.',
+    text: 'Before rebuilding the app around a different Windows capture method, we measured capture alone over four rounds. The new one added 4.8 points of GPU use, against 2.3 to 4.0 for Reverie’s own, and found a new frame only half the times it checked. We dropped it without touching the app.',
+  },
+]
+
+/**
+ * Reverie 0.5.2 against Instant Replay, Dec 16 2026: six runs each, alternated (the Reverie
+ * sprint's `context/benchmarks/2026-12-16-reverie-0.5.2-vs-nvidia.md`). Means, except the 1% low
+ * drop (a median: one NVIDIA run was far out) and late frames (the range).
+ */
+const BENCHMARK: [string, string, string][] = [
+  ['Drop in the 1% low frame rate while recording', '1.6%', '10.6%'],
+  ['Late frames in 20 seconds of recording', '0', '3 to 31'],
+  ['Added GPU use', '+5.7 points', '+4.8 points'],
+  ['Added GPU power', '+18.7 W', '+16.2 W'],
+  ['Picture score, calm half', '48.9 dB', '46.0 dB'],
+  ['Picture score, hard half', '39.5 dB', '36.8 dB'],
+  ['Video data, calm half', '104 Mbps', '105 Mbps'],
+  ['Video data, hard half', '224 Mbps', '202 Mbps'],
+  ['File size per minute', '1,288 MB', '1,180 MB'],
+]
+
+const panel = (isMobile: boolean): CSSProperties => ({ background: QUIET_PANEL, borderRadius: QUIET_RADIUS, padding: isMobile ? 20 : 32 })
+
+/** A section's paragraphs under its lead, on a reading measure. */
+function Prose({ children }: { children: ReactNode }) {
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: space.lg, maxWidth: PROSE_MAX }}>{children}</div>
+}
+
+/** A figure with its caption under it, small and soft. */
+function Figure({ caption, children }: { caption: string; children: ReactNode }) {
+  const isMobile = useIsMobile()
+  return (
+    <figure style={{ margin: 0, paddingTop: isMobile ? space.md : space.lg, display: 'flex', flexDirection: 'column', gap: space.md }}>
+      {children}
+      <figcaption style={{ fontSize: 14, lineHeight: 1.5, color: QUIET_SOFT, maxWidth: PROSE_MAX }}>{caption}</figcaption>
+    </figure>
+  )
+}
+
+/** A chrome still with a UI capture on it, cut at 1200 and 2400 wide. */
+function Plate({ src, aspect, alt }: { src: string; aspect: string; alt: string }) {
+  return (
+    <img
+      src={`${DIR}/${src}-1200.jpg`}
+      srcSet={`${DIR}/${src}-1200.jpg 1200w, ${DIR}/${src}.jpg 2400w`}
+      sizes={SIZES}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: aspect, borderRadius: QUIET_RADIUS }}
+    />
+  )
+}
+
+/** The version E page's bullet: four 8px squares in its blue, set as a diamond in a 24px box. */
+function PixelDiamond({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden style={{ display: 'block', flexShrink: 0 }} shapeRendering="crispEdges">
+      <rect x="8" y="0" width="8" height="8" fill={BLUE} />
+      <rect x="0" y="8" width="8" height="8" fill={BLUE} />
+      <rect x="16" y="8" width="8" height="8" fill={BLUE} />
+      <rect x="8" y="16" width="8" height="8" fill={BLUE} />
+    </svg>
+  )
+}
+
+/** The version E page's four numbers, in its own words, off the same benchmark as the table. */
+const WINS = [
+  { head: 'About 85% less impact on 1% lows', text: 'A 1.6% drop while recording, compared to 10.6% with NVIDIA Instant Replay.' },
+  { head: '46% less picture error', text: 'Clips stay closer to what was on screen than Instant Replay’s, calm or busy.' },
+  { head: 'Zero late frames', text: 'No game frame ran late while recording, compared to 3 to 31 every 20 seconds with NVIDIA Instant Replay.' },
+  { head: 'About half the memory cost', text: 'Free memory dropped 188\u00a0MB while recording, compared to 401\u00a0MB with NVIDIA Instant Replay.' },
+]
+
+/**
+ * The page's close: the version E download page's first screen, drawn live so it reads at any
+ * width and its button works. Its colors are the page's own, so it stays white in dark mode.
+ * Left out: the Alt+O line, since the demo it opens isn't on this site.
+ */
+function DownloadCap() {
+  const isMobile = useIsMobile()
+  const ink = '#0b0b0f'
+  const soft = '#0b0b0fb3'
+  const small = '#0b0b0f99'
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 2fr) minmax(0, 3fr)',
+        minHeight: isMobile ? undefined : 'clamp(560px, 48vw, 720px)',
+        borderRadius: QUIET_RADIUS,
+        overflow: 'hidden',
+        background: '#ffffff',
+        color: ink,
+      }}
+    >
+      <div style={{ position: 'relative', display: 'grid', placeItems: 'center', minHeight: isMobile ? 240 : undefined }}>
+        <img
+          src={`${DIR}/download-chrome-864.jpg`}
+          srcSet={`${DIR}/download-chrome-864.jpg 864w, ${DIR}/download-chrome.jpg 1728w`}
+          sizes="(max-width: 900px) 100vw, 560px"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+        <img
+          src={`${DIR}/logo.svg`}
+          alt="Reverie"
+          width={219}
+          height={177}
+          loading="lazy"
+          style={{ position: 'relative', display: 'block', width: isMobile ? 132 : 'clamp(150px, 13vw, 200px)', height: 'auto', filter: 'brightness(0) invert(1)' }}
+        />
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: isMobile ? '36px 24px' : '56px clamp(36px, 3.6vw, 72px)' }}>
+        <ul
+          style={{
+            margin: 0,
+            padding: 0,
+            listStyle: 'none',
+            display: 'grid',
+            gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))',
+            gap: isMobile ? 28 : '40px clamp(28px, 3vw, 56px)',
+          }}
+        >
+          {WINS.map((win) => (
+            <li key={win.head}>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 500, lineHeight: 1.35, textWrap: 'balance' }}>{win.head}</h3>
+              <p style={{ margin: '4px 0 0', fontSize: 15, lineHeight: 1.45, color: soft }}>{win.text}</p>
+            </li>
+          ))}
+        </ul>
+        <a
+          href={DOWNLOAD}
+          className="hit-40"
+          style={{
+            alignSelf: 'flex-start',
+            marginTop: isMobile ? 40 : 56,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            height: 36,
+            padding: '0 14px 0 12px',
+            borderRadius: 7,
+            background: ink,
+            color: '#ffffff',
+            fontSize: 14,
+            fontWeight: 500,
+            textDecoration: 'none',
+          }}
+        >
+          <svg aria-hidden viewBox="0 0 24 24" width={13} height={13}>
+            <path d="M2.5 2.5h9v9h-9zM12.5 2.5h9v9h-9zM2.5 12.5h9v9h-9zM12.5 12.5h9v9h-9z" fill="currentColor" />
+          </svg>
+          Download for Windows
+        </a>
+        <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: 1.45, color: small }}>Windows 10 and 11 · NVIDIA GPU</p>
+        <p style={{ margin: `${isMobile ? 32 : 40}px 0 0`, maxWidth: 470, fontSize: 13, lineHeight: 1.5, color: small }}>
+          Measured on one RTX 5090 PC in a synthetic 1440p scene, not a game. Late means over 1.5 times the usual frame time. Reverie used 9% more data.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** Only one chime plays at a time. */
+let playing: HTMLAudioElement | null = null
+
+/** A chime to listen to: a pill that plays it, and shows Pause while it does. */
+function Chime({ src, label }: { src: string; label: string }) {
+  const audio = useRef<HTMLAudioElement>(null)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const el = audio.current
+    if (!el) return
+    const stop = () => setOn(false)
+    const start = () => setOn(true)
+    el.addEventListener('ended', stop)
+    el.addEventListener('pause', stop)
+    el.addEventListener('play', start)
+    return () => {
+      el.removeEventListener('ended', stop)
+      el.removeEventListener('pause', stop)
+      el.removeEventListener('play', start)
+    }
+  }, [])
+  const toggle = () => {
+    const el = audio.current
+    if (!el) return
+    if (on) {
+      el.pause()
+      return
+    }
+    if (playing && playing !== el) playing.pause()
+    playing = el
+    el.currentTime = 0
+    void el.play().catch(() => setOn(false))
+  }
+  const Icon = on ? Pause : Play
+  return (
+    <button type="button" onClick={toggle} aria-pressed={on} className="reverie-chime" style={pill}>
+      <Icon size={16} weight="fill" color={BLUE} aria-hidden />
+      {label}
+      <audio ref={audio} src={src} preload="none" />
+    </button>
+  )
+}
+
+const pill: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: space.sm,
+  height: 'var(--control-lg)',
+  padding: '0 16px',
+  borderRadius: 'var(--radius-full)',
+  border: '1px solid var(--color-border-default)',
+  background: 'var(--color-bg-primary)',
+  color: TEXT,
+  font: 'inherit',
+  fontSize: 15,
+  cursor: 'pointer',
+}
+
+/**
+ * Figure 4: a 240 Hz screen's frames 0 to 4, and which of them a 120 fps recording keeps.
+ * Even picks (0, 2, 4) step the same distance each time; 0, 1, 4 has no repeats but jumps.
+ */
+function FrameTimeline() {
+  const isMobile = useIsMobile()
+  const rows = [
+    { label: 'Even', picks: [0, 2, 4], note: 'Each recorded frame is two screen frames on.' },
+    { label: 'Lurches', picks: [0, 1, 4], note: 'One frame on, then three. No repeats, but the motion jumps.' },
+  ]
+  const cell = isMobile ? 44 : 64
+  return (
+    <div style={{ ...panel(isMobile), display: 'flex', flexDirection: 'column', gap: isMobile ? space.xl : space['2xl'] }}>
+      <p style={{ margin: 0, fontSize: 14, color: QUIET_SOFT }}>Screen frames at 240 Hz. The filled ones are what a 120 fps recording keeps.</p>
+      {rows.map((row) => (
+        <div key={row.label} style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : '120px auto minmax(0, 1fr)', alignItems: 'center', gap: isMobile ? space.sm : space.xl }}>
+          <span style={{ fontSize: 16, fontWeight: 500, color: TEXT }}>{row.label}</span>
+          <ol aria-label={`${row.label}: recorded frames ${row.picks.join(', ')}`} style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', gap: isMobile ? 6 : 8 }}>
+            {[0, 1, 2, 3, 4].map((frame) => {
+              const kept = row.picks.includes(frame)
+              return (
+                <li
+                  key={frame}
+                  aria-label={`Frame ${frame}${kept ? ', recorded' : ''}`}
+                  style={{
+                    width: cell,
+                    height: cell,
+                    borderRadius: 2,
+                    display: 'grid',
+                    placeItems: 'center',
+                    fontSize: isMobile ? 16 : 18,
+                    fontVariantNumeric: 'tabular-nums',
+                    background: kept ? BLUE : 'transparent',
+                    color: kept ? '#ffffff' : QUIET_SOFT,
+                    border: kept ? `1px solid ${BLUE}` : '1px solid var(--color-border-default)',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  {frame}
+                </li>
+              )
+            })}
+          </ol>
+          <span style={{ fontSize: 15, lineHeight: 1.45, color: QUIET_SOFT }}>{row.note}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** The benchmark's numbers, with what they do and don't show under them. */
+function BenchmarkTable() {
+  const isMobile = useIsMobile()
+  const cellY = isMobile ? 10 : 14
+  const cellX = isMobile ? 8 : 16
+  const rule = '1px solid var(--color-border-default)'
+  return (
+    <div style={{ ...panel(isMobile), display: 'flex', flexDirection: 'column', gap: space.xl, marginTop: isMobile ? space.md : space.lg }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: isMobile ? 14 : 16, lineHeight: 1.4, fontVariantNumeric: 'tabular-nums' }}>
+        <caption style={{ textAlign: 'left', paddingBottom: space.md, fontSize: isMobile ? 16 : 18, color: TEXT }}>
+          Benchmark: Reverie 0.5.2, 6 runs each, one PC, a made-up 1440p scene at 120 fps
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" style={{ textAlign: 'left', paddingBlock: cellY, paddingInline: `0 ${cellX}px`, borderBottom: rule, color: QUIET_SOFT, fontWeight: 400 }}>
+              <span className="sr-only">Check</span>
+            </th>
+            <th scope="col" style={{ textAlign: 'right', paddingBlock: cellY, paddingInline: cellX, borderBottom: rule, color: TEXT, fontWeight: 500 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <PixelDiamond size={12} />
+                Reverie
+              </span>
+            </th>
+            <th scope="col" style={{ textAlign: 'right', paddingBlock: cellY, paddingInline: `${cellX}px 0`, borderBottom: rule, color: TEXT, fontWeight: 500 }}>
+              NVIDIA Instant Replay
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {BENCHMARK.map(([check, ours, theirs], i) => {
+            const border = i < BENCHMARK.length - 1 ? rule : undefined
+            return (
+              <tr key={check}>
+                <th scope="row" style={{ textAlign: 'left', paddingBlock: cellY, paddingInline: `0 ${cellX}px`, borderBottom: border, color: QUIET_SOFT, fontWeight: 400 }}>
+                  {check}
+                </th>
+                <td style={{ textAlign: 'right', paddingBlock: cellY, paddingInline: cellX, borderBottom: border, color: TEXT, whiteSpace: 'nowrap' }}>{ours}</td>
+                <td style={{ textAlign: 'right', paddingBlock: cellY, paddingInline: `${cellX}px 0`, borderBottom: border, color: TEXT, whiteSpace: 'nowrap' }}>{theirs}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: QUIET_TUCK, maxWidth: PROSE_MAX }}>
+        <Note
+          style={{ fontSize: 15 }}
+          text="Measured on one Windows 11 PC with an RTX 5090, a 2560×1440 240 Hz screen recorded at 120 fps. Reverie used its defaults (AV1 on High with a 300 Mbps cap) and Instant Replay its 150 Mbps setting. Numbers are averages after the fixes above, except the 1% low drop, a median. Higher dB means closer to the original frame. The 1% low is the frame rate during the slowest 1% of frames, where stutter shows up. A late frame took over 1.5 times as long as usual."
+        />
+        <Note
+          style={{ fontSize: 15 }}
+          text="Reverie held the 1% lows, had no late frames in any run and scored higher on picture in both halves, with about the same data in the calm half. NVIDIA added less GPU load and power, and its files were about 9% smaller. One test scene on one PC doesn’t prove you’d see a difference in a game, and I haven’t checked NVIDIA’s color problem in a real video player."
+        />
+      </div>
+    </div>
+  )
+}
+

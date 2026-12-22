@@ -39,9 +39,6 @@ function role(entry: Entry, pages: Page[]): Item {
 
 const [invisible, amazon] = entries
 
-/** The ideas' short names for the list, in `designNotes` order; each page opens on its note's full title. */
-const NOTE_NAMES = ['Designing with AI tools', 'Automating feedback', 'Is this code slop?', 'Start with the concept model']
-
 type Group = { key: 'career' | 'thoughts'; label: string; numbered?: boolean; items: Item[] }
 
 const GROUPS: Group[] = [
@@ -63,7 +60,7 @@ const GROUPS: Group[] = [
     numbered: true,
     items: designNotes.map((note, i) => ({
       aside: String(i + 1).padStart(2, '0'),
-      title: NOTE_NAMES[i],
+      title: note.title,
       heading: note.title,
       pages: [{ paragraphs: note.paragraphs }],
     })),

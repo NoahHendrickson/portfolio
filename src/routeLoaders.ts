@@ -15,6 +15,7 @@ export const CinnabarSans = preloadable(() => import('./components/CinnabarSans'
 export const Cinnabars = preloadable(() => import('./components/Cinnabars'))
 export const DitherStudio = preloadable(() => import('./components/DitherStudio'))
 export const QuickCut = preloadable(() => import('./components/QuickCut'))
+export const Reverie = preloadable(() => import('./components/Reverie'))
 export const ProjectRoute = preloadable(() => import('./components/ProjectRoute'))
 export const ProjectStory = preloadable(() => import('./components/ProjectStory'))
 export const ProjectLanding = preloadable(() => import('./components/ProjectLanding'))
@@ -36,6 +37,7 @@ const ROUTES: Record<string, Chunk> = {
   '/work/cinnabars': Cinnabars,
   '/work/dither-studio': DitherStudio,
   '/work/clipster': QuickCut,
+  '/work/reverie': Reverie,
 }
 
 type Chunk = { preload: () => Promise<unknown>; isLoaded: () => boolean }

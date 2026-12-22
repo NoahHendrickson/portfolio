@@ -261,9 +261,9 @@ const ditherStudio: WorkCard = {
 }
 
 /**
- * Quick Cut (`QuickCut.tsx`, Dec 9 2026); no `projects` entry. The card is the page's dither ground
- * with the app's logo small over it (Dec 10 2026; the player in Watch mode on it, `card.webp`, and its
- * square `card-square.webp` before, now unreferenced).
+ * Clipster (`QuickCut.tsx`, Dec 9 2026); no `projects` entry. The card is the logo's ring and play
+ * mark in white, flat on a golden yellow, sized like the other marks in the grid (Dec 19
+ * 2026, the user's ask; the app's icon, small in its black tile on a blue, pink and orange gradient, before).
  */
 const quickCut: WorkCard = {
   href: '/work/clipster',
@@ -271,14 +271,26 @@ const quickCut: WorkCard = {
   title: QUICK_CUT_NAME,
   subtitle: 'A fast video player and editor for game clips',
   art: {
-    // The logo's own gradient (blue, pink, orange, its stops and direction, corner to corner) with the
-    // logo over it (Dec 10 2026, the user's ask: no dither; the player on the dither ground, `card.webp`,
-    // before, and the bare dither ground, `card-ground.webp`, for an hour).
-    src: '/work/quick-cut/card-gradient-smooth.svg',
-    alt: `${QUICK_CUT_NAME}: the app's logo on a blue, pink and orange gradient`,
+    src: '/work/quick-cut/card-yellow.svg',
+    alt: `${QUICK_CUT_NAME}: the app's ring and play mark in white on yellow`,
   },
-  // The app's icon (its `src-tauri/icons/icon.svg`), small over the middle like Dither Studio's mark.
-  overlay: { src: '/work/quick-cut/logo.svg', width: '14%' },
+}
+
+/**
+ * Reverie (`Reverie.tsx`, Dec 16 2026), the Windows game recorder's case study; no `projects` entry.
+ * The card is the left half of its new download page (version E, unreleased): a still of the
+ * liquid-chrome shader in blue, cyan and violet, with the white mark small over the middle.
+ */
+const reverie: WorkCard = {
+  href: '/work/reverie',
+  tags: ['Windows app', 'Tool building'],
+  title: 'Reverie',
+  subtitle: 'A game recorder for Windows',
+  art: {
+    src: '/work/reverie/card-chrome.jpg',
+    alt: "Reverie: the app's white mark on blue liquid chrome",
+  },
+  overlay: { src: '/work/reverie/mark-white.svg', width: '22%' },
 }
 
 const nachoBox: WorkCard = {
@@ -307,14 +319,15 @@ const howToPc: WorkCard = {
   overlay: { src: '/work/how-to-pc/thumbnail.webp', width: '76%' },
 }
 
+/** One piece, Speaker's Sight, at whole pixels (Dec 19 2026, the user's ask; all ten in two rows before, which the page's cover still uses). */
 const pixelArt: WorkCard = {
   href: '/work/pixel-art',
   tags: ['Pixel art', 'Illustration'],
   title: 'Pixel art',
   subtitle: 'Destiny 2 gear, one pixel at a time',
   art: {
-    src: '/work/bento/card-pixel-art.webp',
-    alt: 'All ten pixel art Destiny 2 inventory icons in two rows on charcoal',
+    src: '/work/bento/card-pixel-art-mask.webp',
+    alt: 'Speaker’s Sight in pixel art: a white and red mask against a dark hood, in a gold frame on charcoal',
   },
 }
 
@@ -328,7 +341,7 @@ export type WorkFilter = 'all' | 'fun' | 'career' | 'graphic'
 
 const SECTIONS: { id: Exclude<WorkFilter, 'all'>; label: string; cards: WorkCard[] }[] = [
   { id: 'career', label: 'Case studies', cards: [onboarding, synapse, apply] },
-  { id: 'fun', label: 'Personal projects', cards: [no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio, quickCut] },
+  { id: 'fun', label: 'Personal projects', cards: [no3y, statBuilder, thinkingStates, cinnabar, cinnabars, ditherStudio, quickCut, reverie] },
   { id: 'graphic', label: 'Graphic design', cards: [brand, pixelArt, nachoBox, howToPc] },
 ]
 
@@ -352,6 +365,8 @@ export const APPLY_CARD: WorkCard = apply
 
 /** The Synapse launch study, a section of the scrolling home page. */
 export const SYNAPSE_CARD: WorkCard = synapse
+/** Reverie, one of the scrolling home's full sections (Dec 17 2026). */
+export const REVERIE_CARD: WorkCard = reverie
 
 /** All's opening run: the featured pair, then D2 Conflux heading the grid. */
 const ALL_LEAD: WorkCard[] = [...FEATURED, statBuilder]
