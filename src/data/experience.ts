@@ -31,9 +31,9 @@ export const designNotes: DesignNote[] = [
   // Thoughts (four notes) and Strengths (four bullets) combined, Dec 21 2026, the user's ask: drafted
   // by Gemini 4 Neon from the user's own words, then edited closer to them.
   {
-    title: 'Understanding the problem',
+    title: 'Understanding the user',
     paragraphs: [
-      'Before Figma, I make sure I understand the user and the problem or need. Then I map out roles, groups and how they relate, and test that against the weird cases. Getting the UI right is a lot easier when the foundation is clear and simple.',
+      'I start by empathizing with the user and their problem or need. Before Figma, I map out roles, groups and how they relate, then test the weird cases. From there, I enjoy the iterative feedback loops that get the design right.',
     ],
   },
   {
