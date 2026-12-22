@@ -39,7 +39,7 @@ export const designNotes: DesignNote[] = [
   {
     title: 'Figma and coding tools',
     paragraphs: [
-      'I get to be more creative and strategic by jumping between Figma and AI coding tools. I can iterate faster and actually feel designs the way users experience them. Beautiful design still requires Figma (and a human) most of the time.',
+      'AI is a force multiplier that handles a lot of tedious, repetitive tasks, so I get more time to be creative and strategic. I iterate faster with coding tools, but beautiful design still requires Figma (and a human) most of the time.',
     ],
   },
   {
