@@ -33,7 +33,7 @@ export const designNotes: DesignNote[] = [
   {
     title: 'Getting the foundation right',
     paragraphs: [
-      'Diving into the mind and motivations of users is a strength I’m passionate about. I strive to become an expert in the underlying concepts and reasons that shape the blueprint of the UI. From there, I enjoy the back and forth of feedback.',
+      'Diving into the mind and motivations of users is a strength I’m passionate about. I strive to become an expert in the underlying concepts and reasons that shape the blueprint of the UI. I love sharing it and iterating on what I hear.',
     ],
   },
   {
