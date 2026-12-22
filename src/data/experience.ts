@@ -51,7 +51,7 @@ export const designNotes: DesignNote[] = [
   {
     title: 'Automating feedback',
     paragraphs: [
-      'I’ve automated feedback and research loops with AI so I don’t have to triage stuff myself. Changes show up ready for a UX review. That lets me spend my time actually working on the product.',
+      'I’ve automated feedback and research loops with AI so I don’t have to triage stuff myself. Changes show up ready for a UX review, and the product keeps getting better while I focus on the bigger problems.',
     ],
   },
   {
