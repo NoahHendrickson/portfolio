@@ -33,7 +33,7 @@ export const designNotes: DesignNote[] = [
   {
     title: 'Getting the foundation right',
     paragraphs: [
-      'It’s easier to get the UI right when the concept model underneath is clear and simple. Before Figma, I build that foundation by understanding the user and their problem. From there, I really enjoy the back and forth of feedback.',
+      'Diving into the mind and motivations of users is a strength I’m passionate about. I strive to become an expert in the underlying concepts and reasons that shape the blueprint of the UI. From there, I enjoy the back and forth of feedback.',
     ],
   },
   {
