@@ -21,7 +21,7 @@ import { CalmButton, ContactPills } from './ContactButtons'
 import FlipText from './FlipText'
 import { PICTURE, withoutPicture } from '../flipPicture'
 import { HeroParagraphs, NameTag } from './Hero'
-import { CareerPanel, StrengthsPanel, ThoughtsPanel } from './HiPanels'
+import { CareerPanel, ThoughtsPanel } from './HiPanels'
 import LeafMark from './LeafMark'
 import { ScrollArrow } from './ScrollHint'
 import ThemeToggle from './ThemeToggle'
@@ -512,18 +512,18 @@ function IntroTexture({ still }: { still: boolean }) {
 /** The last section's right side: Where I've been and How I design, as a list that pages. */
 /*
   Hi's tabs (Dec 9 2026, the user's idea, in place of the About me section at the
-  foot): a short column of labels left of the headline, About me, Career,
-  Thoughts and Strengths (Dec 20 2026), each swapping the copy under it. About me is Hi's own copy; Career is
-  the work history and Thoughts How I design (`data/experience.ts`, the tabbed
+  foot): a short column of labels left of the headline, About me, Career
+  and How I work, each swapping the copy under it. About me is Hi's own copy; Career is
+  the work history and How I work (`thoughts` in the code; Thoughts and Strengths until
+  Dec 21 2026) how I design and what I'm good at (`data/experience.ts`, the tabbed
   home's), as the pager's rows that open their pages. On a phone the labels run
   in a row over the headline.
 */
-type HiTab = 'about' | 'career' | 'thoughts' | 'strengths'
+type HiTab = 'about' | 'career' | 'thoughts'
 const HI_TABS: { id: HiTab; label: string }[] = [
   { id: 'about', label: 'About me' },
   { id: 'career', label: 'Career' },
-  { id: 'thoughts', label: 'Thoughts' },
-  { id: 'strengths', label: 'Strengths' },
+  { id: 'thoughts', label: 'How I work' },
 ]
 
 /**
@@ -595,7 +595,6 @@ function HiCopy({ tab, phone = false }: { tab: HiTab; phone?: boolean }) {
       {tab === 'about' && <AboutCopy />}
       {tab === 'career' && <CareerPanel phone />}
       {tab === 'thoughts' && <ThoughtsPanel phone />}
-      {tab === 'strengths' && <StrengthsPanel phone />}
     </div>
   )
 }
@@ -629,14 +628,13 @@ function HiWide({ tab }: { tab: HiTab }) {
     if (!el) return
     const place = () => {
       const from = el.parentElement?.getBoundingClientRect().top ?? 0
-      // Strengths' first line sits on the first tab's line instead, so the two columns share a
-      // top (Dec 20 2026, the user's ask; level with its own tab, the fourth, left a step above it).
-      const label = tab === 'strengths' && document.querySelector('.hi-tab')
-      const line = label && el.querySelector('li')
-      const want =
-        label && line
-          ? label.getBoundingClientRect().top + firstBaseline(label) - firstBaseline(line)
-          : Math.max(WIDE_EDGE, (window.innerHeight - el.offsetHeight) / 2)
+      const centred = Math.max(WIDE_EDGE, (window.innerHeight - el.offsetHeight) / 2)
+      // How I work's first line sits on the first tab's line instead, so the two columns share a
+      // top (the user's ask), unless the window is too short for it to start that low.
+      const label = tab === 'thoughts' && document.querySelector('.hi-tab')
+      const line = label && el.querySelector('.hi-thought-title')
+      const level = label && line ? label.getBoundingClientRect().top + firstBaseline(label) - firstBaseline(line) : centred
+      const want = level + el.offsetHeight > window.innerHeight - WIDE_EDGE ? centred : level
       el.style.top = `${Math.round(want - from)}px`
     }
     place()
@@ -652,7 +650,7 @@ function HiWide({ tab }: { tab: HiTab }) {
   return (
     // Faded out as the column slides, so a picked panel never runs into the first project's card.
     <div className="hi-wide-layer" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-      {(['career', 'thoughts', 'strengths'] as const).map((id) => (
+      {(['career', 'thoughts'] as const).map((id) => (
         <div
           key={id}
           ref={(el) => {
@@ -666,7 +664,6 @@ function HiWide({ tab }: { tab: HiTab }) {
         >
           {id === 'career' && <CareerPanel />}
           {id === 'thoughts' && <ThoughtsPanel />}
-          {id === 'strengths' && <StrengthsPanel />}
           <ContactRow />
         </div>
       ))}
