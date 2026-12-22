@@ -51,7 +51,7 @@ export const designNotes: DesignNote[] = [
   {
     title: 'Automating feedback',
     paragraphs: [
-      'I’ve automated feedback and research loops with AI so I don’t have to triage stuff myself. I can review PRs and the UX as changes come in, so my time goes into actually working on the product.',
+      'I’ve automated feedback and research loops with AI so I don’t have to triage stuff myself. Changes show up ready for a UX review. That lets me spend my time actually working on the product.',
     ],
   },
   {
@@ -63,7 +63,7 @@ export const designNotes: DesignNote[] = [
   {
     title: 'Team culture',
     paragraphs: [
-      'I push for a design team that’s honest and caring, even when deadlines get stressful. If a critique gets harsh, you won’t hurt my feelings, and I’m happy to admit when something isn’t working.',
+      'I drive design team culture toward honesty and care. I keep the energy steady on tight deadlines, respond to harsh critiques with humility, and believe the best work comes from ego-free teams.',
     ],
   },
 ]
