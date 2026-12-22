@@ -31,9 +31,9 @@ export const designNotes: DesignNote[] = [
   // Thoughts (four notes) and Strengths (four bullets) combined, Dec 21 2026, the user's ask: drafted
   // by Gemini 4 Neon from the user's own words, then edited closer to them.
   {
-    title: 'Start with the concept model',
+    title: 'Understanding the problem',
     paragraphs: [
-      'Before Figma, I map out users, roles, groups and how they relate, then test the model against the weird cases. Getting the UI right is a lot easier when the foundation is clear and simple.',
+      'Before Figma, I make sure I understand the user and the problem or need. Then I map out roles, groups and how they relate, and test that against the weird cases. Getting the UI right is a lot easier when the foundation is clear and simple.',
     ],
   },
   {
