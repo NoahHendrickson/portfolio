@@ -33,7 +33,7 @@ export const designNotes: DesignNote[] = [
   {
     title: 'Understanding the user',
     paragraphs: [
-      'I start by empathizing with the user and their problem or need. Before Figma, I map out roles, groups and how they relate, then test the weird cases. From there, I enjoy the iterative feedback loops that get the design right.',
+      'I start by empathizing with the user and their problem or need. Before Figma, I set the foundation with a concept model that’s as clear and simple as it can be. From there, I enjoy the iterative feedback loops that get the design right.',
     ],
   },
   {
