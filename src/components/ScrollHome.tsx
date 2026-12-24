@@ -1434,6 +1434,13 @@ const PHONE_PANEL = {
   '--sh-float-max-h': '100cqh',
 } as CSSProperties
 
+/**
+ * Hi's gaps on a phone (Dec 23 2026, the user's ask: more room round the intro): the tabs to
+ * the headline, the headline to its two lines, and the lines to the copy. The tabs' own 8px
+ * bottom margin (`.hi-tabs[data-row]`) counts toward the first.
+ */
+const HI_PHONE_GAPS = { tabs: 40, lines: 24, body: 40 }
+
 /** `top` sits over the headline (Hi's tabs), and `body` stands in for the section's own (Hi's copy). */
 function PhoneSection({ section, first, showHeading, top, body }: {
   section: Section
@@ -1449,8 +1456,8 @@ function PhoneSection({ section, first, showHeading, top, body }: {
   const mockup = !section.grid && section.phoneMedia === undefined
   return (
     <section ref={ref} id={section.id} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '0 20px' }}>
-        {top}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: first ? 0 : '16px', padding: '0 20px' }}>
+        {top && <div style={{ marginBottom: HI_PHONE_GAPS.tabs - 8 }}>{top}</div>}
         {showHeading && (
           <>
             <Reserve texts={[withoutPicture(section.headline)]} style={{ ...HEADLINE, fontSize: '24px' }}>
@@ -1462,7 +1469,7 @@ function PhoneSection({ section, first, showHeading, top, body }: {
                 style={{ ...HEADLINE, fontSize: '24px' }}
               />
             </Reserve>
-            <div>
+            <div style={first ? { marginTop: HI_PHONE_GAPS.lines, marginBottom: HI_PHONE_GAPS.body } : undefined}>
               <p style={{ ...LINE, color: color.text.primary }}>{section.lines[0]}</p>
               <p style={{ ...LINE, color: color.text.muted }}>{section.lines[1]}</p>
             </div>
