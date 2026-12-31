@@ -61,13 +61,6 @@ const SLATE = 'linear-gradient(241.87deg, #374358 2.15%, #2f3841 93.13%)'
 /** The home page's ground for D2 Conflux's window. */
 const YELLOW = 'radial-gradient(120% 100% at 25% 15%, #ffe68c, #fed65a 55%, #f0bb36)'
 
-/** What it does, on one card under the hero. Written by Gemini from the three paragraphs before it, in the user's voice (Dec 7 2026). */
-const OVERVIEW = {
-  head: 'D2 Conflux is a web app I built to manage Destiny 2 gear while playing.',
-  text: 'The main feature is the build optimizer. Hitting specific armor stat tiers takes math you can’t do in your head, so it runs the combinations and tells you what to equip.',
-  rest: 'You can also filter duplicates and clear junk rolls from your vault, search every weapon and its perks to figure out what to farm, and save loadouts to swap on the fly. There’s an items view too for seeing your characters and vault and moving gear around in real time.',
-}
-
 /** Tools are what the work was made with, not the code stack (`project.stack`, cut from here Nov 5 2026). */
 const FACTS = [
   { head: 'Tools.', text: 'Figma, Cursor, shadcn/ui' },
@@ -88,7 +81,7 @@ export default function D2Conflux() {
             <LeadWithLinks
               style={{ paddingTop: isMobile ? space['2xl'] : space['3xl'] }}
               head="D2 Conflux."
-              text="Hardcore Destiny 2 players rely heavily on third-party tools and websites while playing. Finding armor, finding weapons and build-crafting aren’t supported well in-game."
+              text={copy.intro}
               links={[
                 { label: 'Website', href: STAT_BUILDER_SITE },
                 { label: 'Repo', href: GITHUB },
@@ -100,9 +93,9 @@ export default function D2Conflux() {
           </QuietMedia>
           <TextCards columns={1}>
             <div style={{ maxWidth: 860, display: 'flex', flexDirection: 'column', gap: space.lg }}>
-              <Note head={OVERVIEW.head} text={OVERVIEW.text} style={cardText} />
+              <Note head="Start with the vault." text="Pick the stats you care about. The optimizer checks combinations of armor you own and tells you which pieces to equip." style={cardText} />
               {/* All in the second tone, so the two paragraphs read as one piece. */}
-              <p style={{ ...cardText, margin: 0, color: QUIET_SOFT }}>{OVERVIEW.rest}</p>
+              <p style={{ ...cardText, margin: 0, color: QUIET_SOFT }}>I wanted to go from planning a build to using it without leaving the app. I can save the setup as a loadout, pull the pieces from my vault, and equip them between activities.</p>
             </div>
           </TextCards>
           <TextCards>
@@ -122,8 +115,8 @@ export default function D2Conflux() {
         <QuietSection id="dream-build" title="Dream build">
           <Lead
             max={940}
-            head="The optimizer shows you what armor pieces to equip"
-            text="and what armor pieces you still need to get to achieve the target stats you select."
+            head={copy.dreamTitle}
+            text={copy.dream}
           />
           <QuietMedia>
             <Stage>
@@ -161,7 +154,7 @@ export default function D2Conflux() {
             text={
               <Lead
                 head="Built for one very picky player, then shared."
-                text="I made it for myself and posted it to a Destiny community. These are some of the messages that came back."
+                text={copy.feedback}
                 style={{ paddingBottom: 0 }}
               />
             }
@@ -552,7 +545,6 @@ function Collage() {
   )
 }
 
-
 /**
  * The collage drawn like a picture of the app (Nov 5 2026): laid out at the app's own
  * card widths — popularity 384, the build card 649, the search list's 560 — and scaled
@@ -722,4 +714,11 @@ function Clip({ src, hevc, poster, alt, phoneCrop }: { src: string; hevc: string
       <source src={src} type="video/mp4" />
     </ScrubbableClip>
   )
+}
+
+const copy = {
+  intro: "I built a tool that answers a question I kept asking before a raid. With the armor I already own, how close can I get to the stats I want?",
+  dreamTitle: "What if the perfect build is out of reach?",
+  dream: "Dream Build shows which pieces you already have and what you’d need to find to hit your targets. That gives you something specific to look for on your next run.",
+  feedback: "I shared Conflux with a Destiny community. One player picked out a detail I care about, too. When you’re getting ready to play, you want to see what works with the armor you have right now.",
 }

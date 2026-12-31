@@ -62,8 +62,8 @@ export default function Reverie() {
         <QuietIntro
           title="Reverie"
           logo={<img src={`${DIR}/logo.svg`} alt="" width={219} height={177} style={{ display: 'block', width: isMobile ? 104 : 128, height: 'auto' }} />}
-          head="Reverie is a recording and replay software I built for Windows."
-          text="I use it for when I play video games and I want to either clip something that happened within the last minute or two, or sometimes record whole gaming sessions."
+          head={copy.title}
+          text={copy.intro}
           meta={['Side project', 'Windows', '2026']}
           links={[
             { label: 'Download for Windows', href: DOWNLOAD },
@@ -90,20 +90,20 @@ export default function Reverie() {
         <QuietSection id="why" title="Why I built it">
           <Lead
             max={940}
-            head="I built it because NVIDIA’s Instant Replay software had a few quirks that made using it a poor experience."
-            text="It would randomly turn off if it thought a browser tab might have some protected content on it, even if that wasn’t being recorded or on screen."
+            head={copy.why}
+            text={copy.behavior}
           />
           <Prose>
-            <Note style={big} text="It could also stop when I alt-tabbed. The only way around both was to turn off desktop recording. And its split audio tracks didn’t work, which I really wanted. So Reverie records the whole monitor, and it keeps going when you switch windows or have protected video open somewhere." />
-            <Note style={big} text="These were the problems that I knew I needed to solve with Reverie so that using it felt way better with the same outputs as NVIDIA’s Instant Replay." />
+            <Note style={big} text={copy.workaround} />
+            <Note style={big} text={copy.criteria} />
           </Prose>
         </QuietSection>
 
         <QuietSection id="sound" title="Knowing it worked without looking">
           <Lead
             max={940}
-            head="I didn’t want Reverie to go over your gameplay or get flagged by anti-cheat."
-            text="Because of this, we still needed a way to show that a clip had been recorded. If we can’t do it with a visual, I decided to do it with a sound."
+            head={copy.sound}
+            text={copy.decision}
           />
           <Prose>
             <Note style={big} text="The sound has to come right when you press the shortcut. At first it waited for the whole clip to finish saving, which took about five seconds. Now it plays right away, and if the save fails, you hear a falling tone. It’s an ordinary marimba that stays out of the way, and you can turn it down or mute it." />
@@ -123,8 +123,8 @@ export default function Reverie() {
         <QuietSection id="quality" title="Matching NVIDIA’s video quality">
           <Lead
             max={940}
-            head="I built Reverie using coding agents, and it was really important for the video quality to match or be better than NVIDIA’s Instant Replay."
-            text="The quality is a mixture of a few things like the FPS, the bitrate, and the resolution."
+            head={copy.quality}
+            text={copy.qualityDetail}
           />
           <Prose>
             <Note style={big} text="I kept every test at 1440p and 120 fps so I could compare flat and variable bitrates. Bitrate is how much data a video uses each second (Mbps). A flat bitrate holds about the same rate the whole time, while a variable one uses more in busy moments and less when it’s quiet, up to a limit. No two Destiny 2 matches play the same, so I ran two copies of the recorder at once to A/B test the same fight." />
@@ -519,3 +519,15 @@ function BenchmarkTable() {
   )
 }
 
+const copy = {
+  title: "By the time I want to record a play, it’s usually over.",
+  intro: "I designed and built Reverie for Windows so I could save the last few minutes with a shortcut. The trick was letting me know it worked without covering the game or interrupting it.",
+  why: "I’d hit the shortcut and discover the recorder had stopped.",
+  behavior: "NVIDIA Instant Replay could turn itself off because of a browser tab, even if the tab was in the background.",
+  workaround: "Switching windows could interrupt recording, too. I wanted to capture the whole monitor, move between apps, and keep audio tracks separate.",
+  criteria: "That gave me three things to test. Could I trust the shortcut? Would I notice a difference in the footage? What would recording cost me in game performance?",
+  sound: "I needed a confirmation I could hear.",
+  decision: "An overlay could obscure the action or trigger anti-cheat software. I chose a short sound instead.",
+  quality: "I used coding agents to build the recorder. I picked the default quality setting by comparing footage of the same fight.",
+  qualityDetail: "A larger recording only earns its space on disk if I can see a difference when the action gets busy.",
+}

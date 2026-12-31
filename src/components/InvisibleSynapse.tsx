@@ -73,7 +73,7 @@ export default function InvisibleSynapse() {
   const isMobile = useIsMobile()
   const [unlocked, setUnlocked] = useState(isUnlocked)
 
-  if (!unlocked) return <WorkGate onUnlock={() => setUnlocked(true)} />
+  if (!unlocked) return <WorkGate project="synapse" onUnlock={() => setUnlocked(true)} />
 
   const big = quietCardText(isMobile)
   return (
@@ -83,8 +83,8 @@ export default function InvisibleSynapse() {
           title="Launching New AI Training Interfaces"
           meta={['Invisible Technologies']}
           max={1080}
-          head="Launching New AI Training Interfaces."
-          text="I led design for the launch of Synapse, Invisible’s annotation platform. I created reusable components for AI training tasks and directed the experience through high-fidelity mockups tailored to specific client requirements."
+          head={copy.title}
+          text={copy.intro}
         />
         <QuietMedia>
           <PhoneSwipe
@@ -131,20 +131,20 @@ export default function InvisibleSynapse() {
           </PhoneSwipe>
         </QuietMedia>
         <TextCards>
-          <Note text="The small team included me, three to four engineers, and a product manager." style={big} />
-          <Note text="The project did not follow a traditional product roadmap or launch process: the foundation was built before I joined to define and direct the UX." style={big} />
+          <Note text={copy.team} style={big} />
+          <Note text={copy.foundation} style={big} />
         </TextCards>
 
         <QuietSection id="process" title="The process">
           <Lead
             max={940}
-            text="Our legacy platform was not designed for AI training tasks, so it was too rigid to support the range of client use cases we needed. We couldn’t quickly show clients we were capable of the work, building interfaces was extremely complicated, spinning up an interface and its data schema took weeks, and the UX for our experts was very poor."
+            text={copy.problem}
           />
           <InsetSurface
             text={
               <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
-                <Note text="I met with the team that built the foundation of our “next-gen” annotation platform to ask questions, offer suggestions, and understand what they needed from design, and I interviewed subject-matter experts, users, and operations managers to learn what an AI training interface needed to support." style={{ ...big, fontSize: 18 }} />
-                <Note text="From there, I started with an RLHF interface to establish the product’s foundation. One clear UX improvement was adding in-context instructions to guide users through each task: the right panel housed those instructions, while tooltips pointed to the elements that required input." style={{ ...big, fontSize: 18 }} />
+                <Note text={copy.research} style={{ ...big, fontSize: 18 }} />
+                <Note text={copy.decision} style={{ ...big, fontSize: 18 }} />
               </div>
             }
             stage={<SecondTask />}
@@ -152,7 +152,7 @@ export default function InvisibleSynapse() {
         </QuietSection>
 
         <QuietSection id="reusable" title="Make it reusable">
-          <Lead head="Make it reusable." text="I created reusable Figma components so designing interfaces for new use cases and clients was faster and more consistent." />
+          <Lead head={copy.libraryTitle} text={copy.library} />
           <QuietMedia>
             <PhoneCrop crop={LIBRARY_PHONE_CROP} aspect={(2554 - 2 * LIBRARY_INSET) / (1682 - 2 * LIBRARY_INSET)}>
               <InsetImg src={media.library} alt={LIBRARY_ALT} width={2554} height={1682} inset={LIBRARY_INSET} />
@@ -222,4 +222,16 @@ function InsetImg({
       />
     </div>
   )
+}
+
+const copy = {
+  title: "One platform for very different AI training tasks.",
+  intro: "I led UX and visual design for the launch of Synapse at Invisible. An expert comparing two answers and an engineer reviewing code need different tools. My job was to figure out which parts of the experience they could share.",
+  team: "I was the designer on a team with one PM and three to four engineers.",
+  foundation: "Engineering had already built the foundation when I joined. I took ownership of how experts would understand and complete each task.",
+  problem: "A new client request could take weeks to turn into a working interface and data schema. That made it hard to demonstrate what we could do. I started with one common task and looked for patterns we could reuse across clients.",
+  research: "I sat down with the engineers to understand what the platform could support. Then I interviewed experts, users, and operations managers about what people needed to see as they worked.",
+  decision: "Take a task where an expert compares two AI responses. They need the instructions in reach, but they also need to know which part to act on. I kept the instructions in a side panel and used tooltips to point to the exact input.",
+  libraryTitle: "What could carry over to the next task?",
+  library: "I turned the recurring parts of that first interface into Figma components. That gave me a common starting point for client mockups while leaving room to change what the expert was reviewing and how they responded.",
 }

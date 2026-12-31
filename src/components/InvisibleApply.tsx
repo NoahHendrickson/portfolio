@@ -85,29 +85,27 @@ const JOBS = [
   'The hiring team can focus on external talent and spend less time manually reviewing and deduplicating applicants.',
 ]
 
-const EXPLORE_COPY = [
-  'The Explore page lets users search, filter, and sort projects, then apply to them. By default, projects are sorted by “Best match” based on the user’s profile and each project’s requirements.',
-  'I kept the page clean and the controls minimal. I chose the “Language” and “Expertise” filters based on data from the job board on our marketing site, where most users relied on them to search for projects.',
+const EXPLORE = [
+  'I sorted projects by best match using the expert’s profile and the requirements for each project.',
+  'Language and expertise were the filters people used most on our public job board. I kept those two front and center in Meridial.',
 ]
-
-const CONFIRM_COPY = 'After a user submits their application, they’ll get a confirmation modal and a quick explainer of what to do next.'
 
 export default function InvisibleApply() {
   const isMobile = useIsMobile()
   const [unlocked, setUnlocked] = useState(isUnlocked)
 
-  if (!unlocked) return <WorkGate onUnlock={() => setUnlocked(true)} />
+  if (!unlocked) return <WorkGate project="apply" onUnlock={() => setUnlocked(true)} />
 
   const big = quietCardText(isMobile)
   return (
     <div style={MERIDIAL_THEME}>
       <QuietPage>
         <QuietIntro
-          title="Users can apply to projects on Meridial"
+          title={copy.title}
           logo={<MeridialLogo />}
           max={1080}
-          head="Users can apply to projects on Meridial."
-          text="Experts on Meridial had no way to find more work on the platform, so staffing every AI training project ran through Greenhouse and external job boards. I designed how experts explore and apply to projects inside Meridial."
+          head={copy.title}
+          text={copy.intro}
         />
         <QuietMedia>
           <Showcase />
@@ -116,13 +114,13 @@ export default function InvisibleApply() {
         <QuietSection id="problem" title="The problem">
           <Lead
             max={940}
-            text="At Invisible, we used Greenhouse and external job boards to recruit people for AI training projects. This became a prominent bottleneck for our hiring team and a bad experience for our existing users because they could not find new or more work on the platform."
+            text={copy.problem}
           />
           <InsetSurface
             text={
               <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
-                <Note text="The hiring team had to do a lot of manual work to ensure there weren’t duplicate users applying through Greenhouse who already had accounts." style={big} />
-                <Note text="We needed a simple and efficient way for our current users to find and apply to new projects so that we could meet the demand of our clients." style={big} />
+                <Note text={copy.cost} style={big} />
+                <Note text={copy.goal} style={big} />
               </div>
             }
             stage={
@@ -142,7 +140,7 @@ export default function InvisibleApply() {
         </QuietSection>
 
         <QuietSection id="users" title="Users and the jobs to be done">
-          <Lead text="This feature significantly affected three user groups." />
+          <Lead text={copy.users} />
           <div>
             <TextCards columns={3}>
               {USERS.map((text) => (
@@ -167,7 +165,7 @@ export default function InvisibleApply() {
         <QuietSection id="focus" title="My focus">
           <Lead
             max={940}
-            text="My primary focus for the UX and UI was the expert persona. This was a brand-new pattern and object on the platform, so I needed to be involved in the foundation and the conceptual model: what it means to apply to a project, and what a project is. I worked closely with engineering and product to define these new objects and put forth a simple, clear mental model so experts could find and apply to new projects easily."
+            text={copy.focus}
           />
           <div>
             <MediaPanel
@@ -178,7 +176,7 @@ export default function InvisibleApply() {
             />
             <TextCards columns={1}>
               <Note
-                text="On the homepage, we wanted to guide new users toward two actions: applying to projects and referring people to them, so even if a user did not find a project they thought they were a good fit for, they could still get value out of the platform."
+                text={copy.home}
                 style={big}
               />
             </TextCards>
@@ -188,11 +186,11 @@ export default function InvisibleApply() {
         <QuietSection id="explore" title="Explore">
           {isMobile ? (
             <>
-              <Lead text={EXPLORE_COPY[0]} />
+              <Lead text={EXPLORE[0]} />
               <div>
                 <MediaPanel phoneCrop={EXPLORE_PHONE_CROP} src={media.explore} alt={EXPLORE_ALT} aspect={MEDIA_ASPECT.explore} />
                 <TextCards>
-                  <Note text={EXPLORE_COPY[1]} style={big} />
+                  <Note text={EXPLORE[1]} style={big} />
                 </TextCards>
               </div>
             </>
@@ -200,7 +198,7 @@ export default function InvisibleApply() {
             <InsetSurface
               text={
                 <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
-                  {EXPLORE_COPY.map((text) => (
+                  {EXPLORE.map((text) => (
                     <Note key={text} text={text} style={big} />
                   ))}
                 </div>
@@ -218,16 +216,16 @@ export default function InvisibleApply() {
         </QuietSection>
 
         <QuietSection id="split-view" title="The split view">
-          <Lead max={940} text="Selecting a project turns the Explore page into a split view, with the project list on the left and project details on the right." />
+          <Lead max={940} text={copy.split} />
           <div>
             <MediaPanel phoneCrop={{ x: 0.468, y: 0.1, w: 0.527, h: 0.62 }} src={media.detail} alt={DETAIL_ALT} aspect={MEDIA_ASPECT.detail} />
             <TextCards>
               <Note
-                text="I ordered the panel by what we wanted users to do and what they’d want to know: the actions they can take on the project first, then their application progress, then the project description."
+                text={copy.order}
                 style={big}
               />
               <Note
-                text="Progress sits above the description because the assessments and some application steps are shared between projects. A user can be close to finishing an application for a project they’ve never opened, so I wanted them to see that first."
+                text={copy.reason}
                 style={big}
               />
             </TextCards>
@@ -235,7 +233,7 @@ export default function InvisibleApply() {
         </QuietSection>
 
         <QuietSection id="confirmation" title="After applying">
-          <Lead text={CONFIRM_COPY} />
+          <Lead text="After submission, a confirmation explains what happens next and gives the expert a way to apply to more projects." />
           <MediaPanel phoneCrop={{ x: 0.2, y: 0.18, w: 0.6, h: 0.66 }} src={media.apply} alt={CONFIRM_ALT} aspect={MEDIA_ASPECT.apply} />
         </QuietSection>
       </QuietPage>
@@ -404,3 +402,17 @@ const PHONE_SWIPE_PAD = 8
 
 /** Explore on a phone, in the hero and its own card: the title, search, sort and two columns of projects. */
 const EXPLORE_PHONE_CROP: PhoneCropRect = { x: 0.075, y: 0.1, w: 0.6, h: 0.62 }
+
+const copy = {
+  title: "Finding the next project without starting over.",
+  intro: "When a project ended, experts had to leave Meridial to find more work with us. I designed the search and application experience so they could see which projects fit and how much of each application they’d already completed.",
+  problem: "We treated returning experts like new applicants. Both groups came in through the same external job boards and Greenhouse, even when someone already had a profile with us.",
+  cost: "That left the hiring team checking applications by hand to see which people already had accounts.",
+  goal: "I wanted to give returning experts a direct path to the next project and let recruiting focus on finding new people.",
+  users: "A single application had to work for three groups.",
+  focus: "What counts as progress on a project you’ve never opened? I worked with product and engineering to define what belonged to a project and which steps an expert could carry from one application to another.",
+  home: "The homepage gives experts two ways to act on a project. They can apply themselves or refer someone who would be a better fit.",
+  split: "I kept the results list visible when someone opened a project. That way they could compare opportunities without losing their place in the search.",
+  order: "I put the available actions first, then progress, then the project description.",
+  reason: "An expert who had already passed a shared assessment could be close to finishing a new application. I wanted them to see that before reading a long description and deciding whether it was worth the effort.",
+}

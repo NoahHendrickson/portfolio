@@ -1766,14 +1766,10 @@ html, body {
 }
 .hi-tabs { pointer-events: auto; }
 
-/* Career and Thoughts (`HiPanels.tsx`, Dec 9 2026): laid over Hi's headline, lines and
-   copy, which fade out under them, from the headline's top and wider than Hi's copy, so
-   all of it fits the window. Sizes follow the window's height so a short one still fits. */
+/* How I work sits over the intro and scales to fit shorter windows. */
 .scroll-home-held {
   --hi-wide-w: min(1000px, calc((100vw + var(--sh-hi-w)) / 2 - 72px));
   --hi-wide-body: clamp(13px, 1.8vh, 18px);
-  --hi-wide-small: clamp(12px, 1.6vh, 15px);
-  --hi-wide-head: clamp(16px, 2.3vh, 24px);
 }
 .hi-fade {
   transition: opacity 360ms ease 120ms, transform 560ms var(--spring) 120ms, visibility 0s;
@@ -1803,168 +1799,29 @@ html, body {
   pointer-events: auto;
   transition: opacity 200ms ease 60ms, visibility 0s;
 }
-/* Coming in, the panel's parts rise into place one after another, top to bottom (the roles
-   switch, then the role; each idea; the contact row last), on the page's spring. Going out
-   they drop away together, quickly. */
-.hi-wide :is(.hi-career > *, .hi-thoughts > *),
+/* Stagger the six ideas, then the contact row. */
+.hi-wide .hi-thoughts > *,
 .hi-wide > :last-child {
   opacity: 0;
   transform: translateY(20px);
   transition: opacity 140ms ease, transform 140ms ease;
 }
-.hi-wide[data-shown] :is(.hi-career > *, .hi-thoughts > *),
+.hi-wide[data-shown] .hi-thoughts > *,
 .hi-wide[data-shown] > :last-child {
   opacity: 1;
   transform: none;
   transition: opacity 360ms ease var(--d, 0ms), transform 640ms var(--spring) var(--d, 0ms);
 }
-.hi-wide :is(.hi-career, .hi-thoughts) > :nth-child(1) { --d: 120ms; }
-.hi-wide :is(.hi-career, .hi-thoughts) > :nth-child(2) { --d: 180ms; }
+.hi-wide .hi-thoughts > :nth-child(1) { --d: 120ms; }
+.hi-wide .hi-thoughts > :nth-child(2) { --d: 180ms; }
 .hi-wide .hi-thoughts > :nth-child(3) { --d: 240ms; }
 .hi-wide .hi-thoughts > :nth-child(4) { --d: 300ms; }
 .hi-wide .hi-thoughts > :nth-child(5) { --d: 350ms; }
 .hi-wide .hi-thoughts > :nth-child(6) { --d: 400ms; }
-.hi-wide > :last-child { --d: 300ms; }
-.hi-wide:has(.hi-thoughts) > :last-child { --d: 460ms; }
+.hi-wide > :last-child { --d: 460ms; }
 .scroll-home-held[data-slid] .hi-wide {
   visibility: hidden;
   opacity: 0;
-}
-
-.hi-small-label {
-  margin: 0 0 8px;
-  font-size: var(--hi-wide-small);
-  font-weight: 400;
-  line-height: 1.4;
-  color: var(--color-text-muted);
-}
-.hi-ink { color: var(--color-text-primary); }
-/* Each line leads with a small orange square, a pixel like the texture's. */
-.hi-dots {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hi-dots li {
-  position: relative;
-  padding-left: 14px;
-}
-.hi-dots li + li { margin-top: 4px; }
-.hi-dots li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: calc(0.75em - 2px);
-  width: 4px;
-  height: 4px;
-  background: var(--color-orange);
-}
-
-.hi-career {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(20px, 3.4vh, 36px);
-}
-/* The roles as a switch: the company over its role and dates on one line, the picked one
-   at full strength, the other stepped back (no rule under it since Dec 9 2026, the user's ask). */
-.hi-career-roles {
-  display: flex;
-  gap: clamp(32px, 4vw, 56px);
-}
-.hi-career-role {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  opacity: 0.45;
-  transition: opacity 160ms ease;
-}
-.hi-career-role[aria-selected='true'] { opacity: 1; }
-@media (hover: hover) {
-  .hi-career-role:hover { opacity: 1; }
-}
-.hi-career-role:focus-visible {
-  outline: 2px solid var(--color-orange);
-  outline-offset: 4px;
-  border-radius: 4px;
-}
-.hi-career-company {
-  /* A step under the panel's headings (Dec 9 2026, the user's ask). */
-  font-size: clamp(14px, 1.9vh, 20px);
-  font-weight: 500;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  color: var(--color-text-primary);
-}
-.hi-career-meta {
-  font-size: var(--hi-wide-small);
-  line-height: 1.4;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-.hi-career-dates {
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
-}
-.hi-career-views { display: grid; }
-.hi-career-view {
-  grid-area: 1 / 1;
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  align-items: start;
-  gap: clamp(32px, 3.6vw, 56px);
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 140ms ease, transform 140ms ease, visibility 0s 140ms;
-}
-.hi-career-view[data-shown] {
-  visibility: inherit;
-  opacity: 1;
-  transform: none;
-  transition: opacity 320ms ease 60ms, transform 480ms var(--spring) 60ms, visibility 0s;
-}
-.hi-career-story {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9em;
-  font-size: var(--hi-wide-body);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-.hi-career-story p { margin: 0; }
-.hi-career-side {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(18px, 2.6vh, 28px);
-  font-size: var(--hi-wide-small);
-  line-height: 1.45;
-  color: var(--color-text-muted);
-}
-.hi-career-side h4 { margin: 0 0 8px; }
-.hi-career-results {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hi-career-results li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.hi-career-result {
-  /* The same size as the rest of the column (Dec 9 2026, the user's ask), set apart by weight in full ink (orange until Dec 10 2026). */
-  font-weight: 500;
-  color: var(--color-text-primary);
 }
 
 /* How I work's six points two by two: the number, then the title in full ink and its paragraphs softer. */
@@ -1997,27 +1854,19 @@ html, body {
 }
 
 /* A phone stacks them all in one column at set sizes. */
-.hi-career[data-phone],
 .hi-thoughts[data-phone] {
   --hi-wide-body: 16px;
-  --hi-wide-small: 14px;
-  --hi-wide-head: 18px;
+  grid-template-columns: 1fr;
+  gap: 32px;
 }
-.hi-career[data-phone] .hi-career-roles { gap: 24px; }
-.hi-career[data-phone] .hi-career-company { font-size: 16px; }
-.hi-career[data-phone] .hi-career-meta { white-space: normal; }
-.hi-career[data-phone] .hi-career-view { grid-template-columns: 1fr; gap: 28px; }
-.hi-thoughts[data-phone] { grid-template-columns: 1fr; gap: 32px; }
 
 @media (prefers-reduced-motion: reduce) {
   .hi-tabs,
   .hi-fade,
   .hi-wide,
   .hi-wide[data-shown],
-  .hi-wide :is(.hi-career > *, .hi-thoughts > *),
-  .hi-wide > :last-child,
-  .hi-career-view,
-  .hi-career-view[data-shown] { transition: none; transform: none; }
+  .hi-wide .hi-thoughts > *,
+  .hi-wide > :last-child { transition: none; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .intro-layer,

@@ -1,10 +1,10 @@
+import { codeStory } from '../data/storyCode'
 import type { ReactNode } from 'react'
 import { Lead, Note, QuietMedia, QuietPage, TextCards } from './Quiet'
 import { SheetLinks } from './Sheet'
 import { space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { quietCardText } from '../quietStyle'
-import { toParagraphs } from '../sheetStyle'
 import type { Project } from '../data/projects'
 
 /** no3y Code's page in the quiet layout: "What I wanted" as the intro, the hero with the rest of it on cards tucked under, then `children`, its sections. */
@@ -12,7 +12,7 @@ export default function No3yQuietPage({ project, hero, children }: { project: Pr
   const isMobile = useIsMobile()
   const landing = project.landing!
   const lockup = landing.sheet?.lockup
-  const [wanted, ...more] = toParagraphs(landing.showcase?.copy?.body ?? []).filter((p): p is string => typeof p === 'string')
+  const [wanted, ...more] = codeStory.intro
   const cardText = quietCardText(isMobile)
   // The lockup's letter blocks are 5 / 36 of its height: 15 device px on a laptop's 2x, 20 on a phone's 3x.
   const height = isMobile ? 48 : 54
@@ -45,7 +45,7 @@ export default function No3yQuietPage({ project, hero, children }: { project: Pr
             <Lead
               max={940}
               text={wanted}
-              link={{ text: 'an open-source project', href: 'https://github.com/pingdotgg/t3code' }}
+              link={{ text: 'T3 Code', href: 'https://github.com/pingdotgg/t3code' }}
               style={{ paddingBottom: 0 }}
             />
             {!!landing.hero.links?.length && (
@@ -60,7 +60,7 @@ export default function No3yQuietPage({ project, hero, children }: { project: Pr
           {more.map((text) => (
             <Note key={text} text={text} style={cardText} />
           ))}
-          {(landing.sheet?.facts ?? []).map((fact) => (
+          {codeStory.facts.map((fact) => (
             <Note key={fact.heading} head={`${fact.heading}.`} text={fact.items.join(', ')} style={cardText} />
           ))}
         </TextCards>

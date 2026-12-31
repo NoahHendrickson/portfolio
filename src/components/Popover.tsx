@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { color, radius, radiusPx } from '../design-system/tokens'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import AppLink from '../AppLink'
 import { visibleBox } from '../visibleBox'
 
 const FILL = color.bg.cream
 const INK = color.ink.default
-/** How far the tab's fill reaches past the trigger, so opening never moves the text. */
-const PAD_X = 8
-const PAD_Y = 4
 /**
  * The concave join where the tab meets the panel. Tighter than the rail's 24,
  * so the joins read crisper against a small tab.
@@ -35,8 +33,6 @@ export type PopoverRoom = { left: number; right: number; tab: number }
  * up into it: the fillet, then the panel's own top corner.
  */
 const SHOULDER = FILLET + PANEL_RADIUS
-/** The panel's least width: the tab, and a shoulder past it each side. */
-const PANEL_MIN = `calc(100% + ${PAD_X * 2 + SHOULDER * 2}px)`
 /**
  * How far a `bare` popover's fillets run below the tab's foot. The pieces
  * there leave the foot at a slight angle (a tipped card), so their top edge
@@ -92,10 +88,13 @@ export default function Popover({
   content,
   gap = 8,
   iconAlign = 'center',
+  linkHref,
   bare = false,
   onOpen,
 }: {
   children: ReactNode
+  /** A standalone link keeps its normal click and tap behavior while previewing on hover or focus. */
+  linkHref?: string
   /** Pass a render function `(opened) => ReactNode` to defer heavy images inside the panel until first open. */
   content: ReactNode | ((opened: boolean) => ReactNode)
   /** Between an icon or avatar and the words in the trigger. */
@@ -121,6 +120,10 @@ export default function Popover({
    */
   onOpen?: (room: PopoverRoom) => void
 }) {
+  // Standalone project tabs have more room than links in running text.
+  const PAD_X = linkHref ? 12 : 8
+  const PAD_Y = linkHref ? 8 : 4
+  const PANEL_MIN = `calc(100% + ${PAD_X * 2 + SHOULDER * 2}px)`
   const [open, setOpen] = useState(false)
   const [opened, setOpened] = useState(false)
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -244,12 +247,13 @@ export default function Popover({
     setOpen(true)
   }
 
+  const label = linkHref ? { ...LABEL, textDecoration: 'none' } : LABEL
   const r = `${PANEL_RADIUS}px`
   const up = place.up && !bare
 
   return (
     <span
-      tabIndex={0}
+      tabIndex={linkHref ? undefined : 0}
       onMouseEnter={show}
       onMouseLeave={() => setOpen(false)}
       onFocus={show}
@@ -260,7 +264,7 @@ export default function Popover({
         if (!panelRef.current?.contains(e.target as Node)) wasOpen.current = open
       }}
       onClick={(e) => {
-        if (panelRef.current?.contains(e.target as Node)) return
+        if (linkHref || panelRef.current?.contains(e.target as Node)) return
         if (wasOpen.current) setOpen(false)
         else show()
       }}
@@ -284,8 +288,36 @@ export default function Popover({
       }}
     >
       {/* The regular copy, which holds the line's layout. */}
-      <span ref={labelRef} style={{ ...LABEL, gap, alignItems: iconAlign, opacity: open ? 0 : 1, transition: FADE }}>
-        {children}
+      <span
+        ref={labelRef}
+        style={{
+          ...label,
+          gap,
+          alignItems: iconAlign,
+          opacity: open ? 0 : 1,
+          transition: FADE,
+          // Keep the real anchor clickable above the tab when the hover face takes over.
+          zIndex: linkHref ? 3 : undefined,
+        }}
+      >
+        {linkHref ? (
+          <AppLink
+            className="hit-40"
+            href={linkHref}
+            style={{
+              display: 'inline-flex',
+              alignItems: iconAlign,
+              gap,
+              color: 'inherit',
+              textDecoration: 'none',
+              // Make the open tab clickable right to its edges without moving the label.
+              padding: open ? `${PAD_Y}px ${PAD_X}px` : undefined,
+              margin: open ? `-${PAD_Y}px -${PAD_X}px` : undefined,
+            }}
+          >
+            {children}
+          </AppLink>
+        ) : children}
       </span>
 
       <span
@@ -327,7 +359,7 @@ export default function Popover({
         <span
           aria-hidden
           style={{
-            ...LABEL,
+            ...label,
             zIndex: 2,
             gap,
             alignItems: iconAlign,
