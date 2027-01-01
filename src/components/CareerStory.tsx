@@ -22,23 +22,27 @@ export default function CareerStory() {
           <span>Aug 2022 – Jul 2026</span>
         </header>
         <p>
-          In my four years at Invisible, I grew into the lead designer for Meridial, our talent
-          marketplace. I also led design for the launch of Synapse, our AI training platform.
+          At Invisible, I designed a wide range of products for people with very different
+          needs. On Meridial, our talent marketplace, I designed how experts find and
+          apply for AI training projects. I also worked on our workflow builder and the
+          tools our operations team used to manage people and client work.
         </p>
         <p>
-          I was the connective tissue between five teams working on different parts of the
-          platform. I made sure those pieces fit together so that signing up, finding a project,
-          and applying all felt like part of the same experience.
+          Meridial was one of our core products. As a lead designer for Meridial,
+          I was the connective tissue between the 4+ teams
+          building different parts of the platform. I worked with them to make sure those
+          features fit together and felt consistent. I also led cross-functional projects
+          with Legal, Compliance, Hiring &amp; Recruiting, and Operations.
         </p>
         <p>
-          Things moved fast, so I learned to adapt my handoffs to what the team needed. When we
-          were short on time, I built a working prototype and handed off front-end code the
-          engineers could use.
+          I led UX and visual design for the launch of Synapse, our AI training platform,
+          and built a library of reusable components. On Meridial, I maintained
+          our design system in Figma and contributed to Storybook.
         </p>
         <p>
-          On the design ops side, I maintained Meridial’s Figma library and contributed to
-          Storybook. When we started experimenting with AI, I volunteered to walk the other
-          designers through my workflow.
+          I brought rough drafts to critique and tried to give teammates the same honest,
+          actionable feedback I valued from them. As I learned to prototype with AI,
+          I walked the team through what worked and where I got stuck.
         </p>
         <div className="career-highlights">
           <figure className="career-results">
@@ -46,7 +50,6 @@ export default function CareerStory() {
             <OnboardingResults />
           </figure>
           <nav className="career-projects" aria-label="Work at Invisible">
-            <span>Work at Invisible</span>
             <ProjectPreviewLink project="onboarding">Onboarding</ProjectPreviewLink>
             <ProjectPreviewLink project="apply">Explore &amp; Apply</ProjectPreviewLink>
             <ProjectPreviewLink project="synapse">Synapse</ProjectPreviewLink>

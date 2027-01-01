@@ -2,9 +2,9 @@ import { ArrowUp } from '@phosphor-icons/react'
 import { color, space } from '../design-system/tokens'
 
 const results = [
-  '2× overall onboarding conversion',
+  '2x overall onboarding conversion',
   '50% higher mobile profile completion',
-  '4× conversion past the biggest drop-off',
+  '4x conversion past the biggest drop-off',
 ]
 
 export default function OnboardingResults() {

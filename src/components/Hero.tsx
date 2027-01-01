@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Copy, LinkedinLogo } from '@phosphor-icons/react'
+import { ArrowUpRight, Check, Copy, LinkedinLogo } from '@phosphor-icons/react'
 import { color, control, radius, space, type } from '../design-system/tokens'
 import AppLink from '../AppLink'
 import {
@@ -505,6 +505,7 @@ export function ProjectPreviewLink({ project, children }: { project: keyof typeo
     <CardTag card={card} crop={crop} gap={6} directLink>
       <PixelIcon art={icon} />
       {children}
+      <ArrowUpRight size={14} aria-hidden="true" />
     </CardTag>
   )
 }

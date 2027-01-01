@@ -35,7 +35,6 @@
   font-weight: 550;
 }
 .career-story header :is(p, span),
-.career-projects,
 .career-results figcaption {
   font-size: var(--sh-label);
   color: color-mix(in srgb, var(--color-text-primary) 68%, transparent);
@@ -70,17 +69,16 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-xs) var(--space-2xl);
-}
-.career-projects > span:not(:first-child) {
   color: var(--color-text-primary);
+  font-size: var(--sh-label);
   font-weight: 500;
 }
 @container (width < 32.5em) {
-  .career-story h2, .career-projects > span:first-child { flex-basis: 100%; }
-  .career-projects { font-size: clamp(13px, 4cqi, 14px); gap: var(--space-md) var(--space-lg); }
+  .career-story h2 { flex-basis: 100%; }
+  .career-projects { font-size: 14px; gap: var(--space-xl); }
 }
-@container (width < 320px) {
-  .career-projects { flex-direction: column; align-items: flex-start; gap: var(--space-xl); }
+@container (width < 420px) {
+  .career-projects { flex-direction: column; align-items: flex-start; }
 }
 .career-story section + section {
   margin-top: var(--space-2xl);
