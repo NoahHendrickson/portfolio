@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Copy, LinkedinLogo } from '@phosphor-icons/react'
+import { ArrowUpRight, Check, Copy, LinkedinLogo } from '@phosphor-icons/react'
 import { color, control, radius, space, type } from '../design-system/tokens'
 import AppLink from '../AppLink'
 import {
+  APPLY_CARD,
   NO3Y_CARD,
   ONBOARDING_CARD,
   STAT_BUILDER_CARD,
@@ -10,7 +11,8 @@ import {
   type WorkCard,
 } from '../data/workCards'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { HEART_ROWS } from '../pixelFaces'
+import { capCentre, COMPONENT_ICON, HEART_ICON, PIXEL_SQUARE, SEARCH_ICON, SPARKLE_ICON } from '../pixelIcons'
+import PixelIcon from './PixelIcon'
 import Popover from './Popover'
 
 const EMAIL = 'noahjames017@gmail.com'
@@ -59,71 +61,11 @@ const STAT_BUILDER_CROP: Crop = { size: [1392, 769], x: 0, y: 0, w: 1392, h: 769
 const GEAR_ICON = 20
 
 /**
- * For an icon leading a trigger set with `iconAlign="baseline"`: sat on the
- * baseline, an icon taller than the capitals towers over them, so this drops
- * it by half its overhang to centre it on the cap height (Geist's ~0.7em).
- * In `em`, so it holds if the body size changes.
- */
-function capCentre(size: number) {
-  return `translateY(calc((${size}px - 0.7em) / 2))`
-}
-
-/**
  * A little more room before an icon-led trigger than a plain space, so the
  * icon reads with the words after it rather than the one before — and the
  * open tab, which reaches 8 past the icon, clears that word.
  */
 const LEAD_ROOM = '4px'
-
-/**
- * The pixel icons ahead of the About me previews (Dec 10 2026, the user's ask:
- * all in the heart's pixel style): 7 rows tall, 2px a square like the rail's
- * glyphs, `#` the colour and `+` a lighter shine at the upper left.
- */
-type PixelIconArt = { rows: string[]; ink: Record<string, string> }
-const PIXEL_SQUARE = 2
-
-/** "Onboarding flows": the heart, in Meridial's magenta (the onboarding page's accent). */
-const HEART_ICON: PixelIconArt = { rows: HEART_ROWS, ink: { '#': '#cb52b9', '+': '#e5a8dc' } }
-
-/** "AI training interfaces": a sparkle, in a violet off Synapse's card. */
-const SPARKLE_ICON: PixelIconArt = {
-  rows: ['...#...', '...#...', '..+##..', '#+#####', '..###..', '...#...', '...#...'],
-  ink: { '#': '#8b5cf6', '+': '#c4b5fd' },
-}
-
-/** "Design systems": a component mark (four diamonds), in no3y Code's green. */
-const COMPONENT_ICON: PixelIconArt = {
-  rows: ['...#...', '..+##..', '.#.#.#.', '+##.###', '.#.#.#.', '..###..', '...#...'],
-  ink: { '#': '#26b846', '+': '#8be39e' },
-}
-
-/** One path per colour so no seams show between squares. */
-function PixelIcon({ art }: { art: PixelIconArt }) {
-  const w = art.rows[0].length
-  const h = art.rows.length
-  const paths = new Map<string, string>()
-  art.rows.forEach((row, y) =>
-    [...row].forEach((ch, x) => {
-      const ink = art.ink[ch]
-      if (ink) paths.set(ink, `${paths.get(ink) ?? ''}M${x} ${y}h1v1h-1z`)
-    }),
-  )
-  return (
-    <svg
-      aria-hidden
-      width={w * PIXEL_SQUARE}
-      height={h * PIXEL_SQUARE}
-      viewBox={`0 0 ${w} ${h}`}
-      shapeRendering="crispEdges"
-      style={{ display: 'block', flexShrink: 0, transform: capCentre(h * PIXEL_SQUARE) }}
-    >
-      {[...paths].map(([ink, d]) => (
-        <path key={ink} d={d} fill={ink} />
-      ))}
-    </svg>
-  )
-}
 
 const CONTACT_ROW: React.CSSProperties = {
   display: 'flex',
@@ -326,11 +268,13 @@ function CardTag({
   crop,
   gap,
   iconAlign,
+  directLink = false,
   thumb = THUMB,
   children,
 }: {
   card: WorkCard
   crop: Crop
+  directLink?: boolean
   gap?: number
   iconAlign?: 'center' | 'baseline'
   /**
@@ -343,6 +287,7 @@ function CardTag({
 }) {
   return (
     <Popover
+      linkHref={directLink ? card.href : undefined}
       content={(opened) => (
         <span
           style={{
@@ -481,8 +426,8 @@ export function HeroParagraphs({
         <p style={{ ...body, color: ink }}>
           I&rsquo;m a fast learner who is eager to explore and grow alongside our
           industry&rsquo;s chaotic AI era. Letting agentic tools handle the repetitive work
-          frees me up to spend more time on UX and UI. I use data, research, and user feedback
-          to decide what to build.
+          frees me up to spend more time on UX and UI.{' '}
+          I adapt quickly when priorities shift, using data, research, and user feedback to decide what to build.
         </p>
       )}
       {show(1) && (
@@ -490,14 +435,14 @@ export function HeroParagraphs({
           On the consumer side, I&rsquo;ve designed{' '}
           <span style={{ marginLeft: LEAD_ROOM }}>
             <CardTag card={SYNAPSE_CARD} crop={SYNAPSE_CROP} gap={4} iconAlign="baseline">
-              <PixelIcon art={SPARKLE_ICON} />
+              <PixelIcon inline art={SPARKLE_ICON} />
               AI training interfaces
             </CardTag>
           </span>
           ,{' '}
           <span style={{ marginLeft: LEAD_ROOM }}>
             <CardTag card={ONBOARDING_CARD} crop={ONBOARDING_CROP} gap={4} iconAlign="baseline">
-              <PixelIcon art={HEART_ICON} />
+              <PixelIcon inline art={HEART_ICON} />
               onboarding flows
             </CardTag>
           </span>
@@ -505,7 +450,7 @@ export function HeroParagraphs({
           builders, permissions, and dashboards. I&rsquo;ve also built and managed{' '}
           <span style={{ marginLeft: LEAD_ROOM }}>
             <CardTag card={NO3Y_CARD} crop={NO3Y_CROP} gap={4} iconAlign="baseline">
-              <PixelIcon art={COMPONENT_ICON} />
+              <PixelIcon inline art={COMPONENT_ICON} />
               design systems
             </CardTag>
           </span>{' '}
@@ -542,5 +487,25 @@ export function HeroParagraphs({
         </p>
       )}
     </>
+  )
+}
+
+const APPLY_CROP: Crop = { size: [1810, 1000], x: 0, y: 0, w: 1810, h: 1000 }
+
+const inlineProjects = {
+  apply: { card: APPLY_CARD, crop: APPLY_CROP, icon: SEARCH_ICON },
+  onboarding: { card: ONBOARDING_CARD, crop: ONBOARDING_CROP, icon: HEART_ICON },
+  synapse: { card: SYNAPSE_CARD, crop: SYNAPSE_CROP, icon: SPARKLE_ICON },
+  code: { card: NO3Y_CARD, crop: NO3Y_CROP, icon: COMPONENT_ICON },
+}
+
+export function ProjectPreviewLink({ project, children }: { project: keyof typeof inlineProjects; children: ReactNode }) {
+  const { card, crop, icon } = inlineProjects[project]
+  return (
+    <CardTag card={card} crop={crop} gap={6} directLink>
+      <PixelIcon art={icon} />
+      {children}
+      <ArrowUpRight size={14} aria-hidden="true" />
+    </CardTag>
   )
 }

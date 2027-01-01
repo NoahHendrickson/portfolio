@@ -25,7 +25,14 @@ const HEADER = 80
  * Password form shown in place of a locked Invisible case study, in the middle of the page (Dec 8 2026)
  * under one of the brand's bots, which watches the pointer and shuts its eyes while you type.
  */
-export default function WorkGate({ onUnlock }: { onUnlock: () => void }) {
+const summaries = {
+  onboarding: ['Meridial onboarding.', 'I led the redesign that doubled onboarding conversion at Invisible Technologies.'],
+  synapse: ['Synapse.', 'I led design for the launch of Invisible’s platform for experts who review AI responses.'],
+  apply: ['Explore and apply.', 'I designed a way for returning experts to find their next project inside Meridial.'],
+} as const
+
+export default function WorkGate({ onUnlock, project }: { onUnlock: () => void; project?: keyof typeof summaries }) {
+  const [heading, summary] = project ? summaries[project] : ['Need the password?', '']
   const isMobile = useIsMobile()
   const [input, setInput] = useState('')
   const [error, setError] = useState(false)
@@ -57,16 +64,17 @@ export default function WorkGate({ onUnlock }: { onUnlock: () => void }) {
           textAlign: 'center',
         }}
       >
-        <h1 className="sr-only">Need the password?</h1>
+        <h1 className="sr-only">{heading}</h1>
         {/* The bots are drawn for cream: their outline is black. In light mode the tile is the page's color. */}
         <div aria-hidden style={{ padding: 4, borderRadius: QUIET_RADIUS, background: SHINE }}>
           <PetalBot index={BOT} square={isMobile ? 5 : 6} shut={input !== '' && !error} />
         </div>
         <Lead
-          head="Need the password?"
+          head={heading}
           max={isMobile ? 350 : 440}
           style={{ paddingTop: space.xl, paddingBottom: space['2xl'], textWrap: 'balance' }}
         >
+          {summary && summary + ' '}
           <a className="quiet-inline-link" href={`mailto:${EMAIL}`}>
             Email me
           </a>{' '}
@@ -74,7 +82,7 @@ export default function WorkGate({ onUnlock }: { onUnlock: () => void }) {
           <a className="quiet-inline-link" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
             LinkedIn
           </a>
-          .
+          {summary ? ' for the password.' : '.'}
         </Lead>
         <label htmlFor="work-password" className="sr-only">
           Password

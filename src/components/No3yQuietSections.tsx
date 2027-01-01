@@ -1,3 +1,4 @@
+import { codeStory } from '../data/storyCode'
 import type { ComponentProps } from 'react'
 import PhoneCrop, { PhoneBleed } from './PhoneCrop'
 import { NO3Y_HERO_CROP, NO3Y_WINDOW_CROP, ratioOf, type PhoneCropRect } from '../phoneCrop'
@@ -10,16 +11,13 @@ import { WorkflowCarousel, type WorkflowFeature } from './No3yStoryExtras'
 import { SheetClip } from './Sheet'
 import { space } from '../design-system/tokens'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { TEXT, toParagraphs } from '../sheetStyle'
+import { TEXT } from '../sheetStyle'
 import { QUIET_GAP, QUIET_INNER_RADIUS, QUIET_PANEL, QUIET_RADIUS, QUIET_SOFT, quietCardText } from '../quietStyle'
-import { COMPOSER_COPY, NO3Y_COMPOSER } from '../data/no3yComposer'
-import { LINT_GROUPS, LINT_SHOWN, STORY_GOAL, STORY_INTRO, STORY_STEPS } from '../data/no3yDesignStory'
+import { NO3Y_COMPOSER } from '../data/no3yComposer'
+import { LINT_GROUPS, LINT_SHOWN, STORY_STEPS } from '../data/no3yDesignStory'
 import type { LandingVideo, StorySection } from '../data/projects'
 
 type Feature = Extract<StorySection, { kind: 'feature' }>
-
-/** The section's paragraphs as plain strings (no3y Code's carry no runs). */
-const paragraphs = (section: Feature) => toParagraphs(section.body ?? []).filter((p): p is string => typeof p === 'string')
 
 function Clip({ video, crop }: { video: LandingVideo; crop?: PhoneCropRect }) {
   return (
@@ -90,19 +88,18 @@ export default function No3yQuietSections({ sections, compare }: { sections: Sto
   const scheduled = byHeading('Scheduled tasks')
   const designMode = byHeading('Design mode')
 
-  const [jobs, surfaced, ways] = projects ? paragraphs(projects) : []
-  const [layouts, original, ...newer] = sidebar ? paragraphs(sidebar).join(' ').split(/(?<=\.) /) : []
-  const [why, ...hands] = designMode ? paragraphs(designMode) : []
-  const [maintenance, ...parts] = STORY_STEPS
+  const [jobs, surfaced, ways] = codeStory.projects
+  const [why, ...hands] = codeStory.design
+  const parts = STORY_STEPS.slice(1)
   const cardText = quietCardText(isMobile)
   const leadStack = { display: 'flex', flexDirection: 'column', gap: isMobile ? space['2xl'] : space['3xl'] } as const
 
   // One switcher (Dec 7 2026, the user's ask), its text above the clip changing with it.
   const workflow: WorkflowFeature[] = []
-  for (const [label, section, head] of [
-    ['Focus mode', focus, undefined],
-    ['Split agent', split, split?.heading],
-    ['Scheduled tasks', scheduled, scheduled?.heading],
+  for (const [label, section] of [
+    ['Focus mode', focus],
+    ['Split agent', split],
+    ['Scheduled tasks', scheduled],
   ] as const) {
     if (!section?.video) continue
     workflow.push({
@@ -111,7 +108,7 @@ export default function No3yQuietSections({ sections, compare }: { sections: Sto
       heading: section.heading,
       body: section.body ?? '',
       media: <SheetClip video={section.video} />,
-      caption: <Lead max={940} head={head && `${head}.`} text={paragraphs(section)[0]} />,
+      caption: <Lead max={940} head={`${label}.`} text={codeStory.workflow[label]} />,
     })
   }
 
@@ -143,8 +140,8 @@ export default function No3yQuietSections({ sections, compare }: { sections: Sto
         </QuietSection>
       )}
 
-      <QuietSection id="design-system" title="Building my agentic design system">
-        <Lead max={940} head="Building my agentic design system." text={STORY_GOAL} />
+      <QuietSection id="design-system" title={codeStory.systemTitle}>
+        <Lead max={940} head={codeStory.systemTitle + '.'} text={codeStory.system[0]} />
         {compare && (
           <PhoneBleed>
             <CompareSlider {...compare} phoneCrop={NO3Y_HERO_CROP} radius={isMobile ? undefined : `${QUIET_RADIUS}px`} />
@@ -152,7 +149,7 @@ export default function No3yQuietSections({ sections, compare }: { sections: Sto
         )}
         {/* At the leads' size like the kit's parts (Dec 7 2026, the user's ask); the themes paragraph is left out here. */}
         <div style={{ ...leadStack, padding: isMobile ? `${space.lg} 0` : `${space['4xl']} 0` }}>
-          {[STORY_INTRO[1], maintenance.body].map((text) => (
+          {codeStory.system.slice(1).map((text) => (
             <Lead key={text} max={940} text={text} style={{ paddingBottom: 0 }} />
           ))}
         </div>
@@ -173,10 +170,10 @@ export default function No3yQuietSections({ sections, compare }: { sections: Sto
 
       {sidebar?.sidebarPlayground && (
         <QuietSection id="sidebar" title={sidebar.heading}>
-          <Lead text={`${layouts} ${original}`} />
+          <Lead text={codeStory.sidebar[0]} />
           <SidebarPlayground
             options={sidebar.sidebarPlayground}
-            copy={<Note text={newer.join(' ')} />}
+            copy={<Note text={codeStory.sidebar[1]} />}
             radius={`${QUIET_INNER_RADIUS}px`}
             surface={QUIET_PANEL}
             isMobile={isMobile}
@@ -193,7 +190,7 @@ export default function No3yQuietSections({ sections, compare }: { sections: Sto
       {/* Not on a phone, at the user's ask (Nov 30 2026). */}
       {!isMobile && (
         <QuietSection id="composer" title="Inside the composer">
-          <Lead max={940} text={COMPOSER_COPY} />
+          <Lead max={940} text={codeStory.composer} />
           <CardRow still>
             {COMPOSER_COLUMNS.map((column, c) => (
               <div key={column[0][0]} style={{ display: 'flex', flexDirection: 'column', gap: QUIET_GAP, minWidth: 0 }}>

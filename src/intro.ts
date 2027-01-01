@@ -5,14 +5,15 @@ import { DEFAULT_INTRO, INTRO_VARIANTS, isIntroVariant, type IntroConfig } from 
  * localStorage rather than the session the home tab lives in. `?intro` on the
  * URL plays it regardless, for checking it without clearing storage, and
  * `?intro=<variant>` plays one of `INTRO_VARIANTS` over the real page. In dev
- * it plays on every load, so a refresh is a replay.
+ * it plays only when requested with the URL parameter.
  */
 const INTRO_KEY = 'intro-seen'
 
 const introParam = () => new URLSearchParams(window.location.search).get('intro')
 
 export function shouldPlayIntro(): boolean {
-  if (import.meta.env.DEV || introParam() !== null) return true
+  if (import.meta.env.DEV) return introParam() !== null
+  if (introParam() !== null) return true
   return localStorage.getItem(INTRO_KEY) === null
 }
 

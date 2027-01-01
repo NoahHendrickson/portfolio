@@ -50,16 +50,13 @@ const PROTOTYPE_ASPECT = '1620 / 1089'
 /** Who worked on it, and what with: the two cards under the hero's results. */
 const FACTS = [
   [
-    { head: 'Role.', text: 'Design Lead' },
-    { head: 'Team.', text: '1.5 designers, 1 PM, 5 engineers' },
-    { head: 'Partners.', text: 'Legal, Compliance, Hiring, Operations' },
+    { head: 'My role.', text: 'Design lead for research, UX, and the working prototype.' },
+    { head: 'Team.', text: 'A marketing designer joined me for research. I worked with one PM and five engineers.' },
+    { head: 'Partners.', text: 'Hiring, operations, legal, and compliance.' },
   ],
   [
-    { head: 'Tools.', text: 'Figma, Cursor, Claude Code, Mixpanel, Microsoft Clarity' },
-    {
-      head: 'Skills.',
-      text: 'A/B testing, user research, user testing, journey mapping, wireframes, data interpretation, competitor analysis, cross-functional facilitation',
-    },
+    { head: 'Research.', text: 'We compared signup paths and checked our assumptions against drop-off data.' },
+    { head: 'Delivery.', text: 'I maintained the Figma library, contributed to Storybook, and built the prototype with AI coding tools.' },
   ],
 ]
 
@@ -67,7 +64,7 @@ export default function InvisibleOnboarding() {
   const isMobile = useIsMobile()
   const [unlocked, setUnlocked] = useState(isUnlocked)
 
-  if (!unlocked) return <WorkGate onUnlock={() => setUnlocked(true)} />
+  if (!unlocked) return <WorkGate project="onboarding" onUnlock={() => setUnlocked(true)} />
 
   const big = quietCardText(isMobile)
   const panel: CSSProperties = { background: QUIET_PANEL, borderRadius: QUIET_RADIUS, padding: isMobile ? 20 : 32 }
@@ -76,12 +73,12 @@ export default function InvisibleOnboarding() {
       <QuietPage>
         <div id="overview">
           <header style={{ paddingTop: isMobile ? space.xl : space['3xl'], paddingBottom: isMobile ? space['2xl'] : space['4xl'] }}>
-            <h1 className="sr-only">Revitalizing Meridial’s onboarding flow</h1>
+            <h1 className="sr-only">{copy.title}</h1>
             <MeridialLogo />
             <Lead
               max={1080}
-              head="Revitalizing Meridial’s onboarding flow."
-              text="Meridial is Invisible’s talent marketplace for AI training projects. It’s where users sign up and onboard and actually complete tasks. I led the research and redesign of this platform to improve our onboarding metrics as they were straining business and operational needs."
+              head={copy.title}
+              text={copy.intro}
               style={{ paddingTop: isMobile ? space['2xl'] : space['3xl'], paddingBottom: 0 }}
             />
           </header>
@@ -110,8 +107,8 @@ export default function InvisibleOnboarding() {
         <QuietSection id="problem" title="The problem">
           <Lead
             max={940}
-            head="The problem."
-            text="A large portion of Invisible’s business relied on Meridial to onboard users and get them ready to work on AI training projects for various clients. As we began scaling up our AI training business, we saw large bottlenecks and user drop-off at various points during the onboarding process that were inhibiting our ability to scale and to staff projects for clients adequately. We needed to create a trustworthy, secure, and quick onboarding process for users to meet the needs of our clients’ AI training projects."
+            head={copy.problemTitle}
+            text={copy.problem}
           />
           <Funnel />
         </QuietSection>
@@ -119,15 +116,15 @@ export default function InvisibleOnboarding() {
         <QuietSection id="competitors" title="Starting with competitors">
           <Lead
             max={940}
-            head="Starting with competitors."
-            text="We needed to move fast to identify where users were getting stuck. To figure out where the biggest opportunities were, one of our marketing designers and I kicked things off by studying how our competitors handled their own onboarding."
+            head={copy.competitorsTitle}
+            text={copy.competitors}
           />
           <InsetSurface
             text={
               // The board's own text (Dec 7 2026): loose under the board, it read as belonging to nothing.
               <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
-                <Note text="I immediately started to collaborate with the marketing team as our marketing site served as one of the main introductions to our product and our company. We documented and dissected competitor flows inside a shared FigJam board that quickly became the foundation for the entire initiative." style={{ ...big, fontSize: 18 }} />
-                <Note text="We wanted to understand what made each experience work well or feel painful. We looked at the exact information they asked for upfront, how they ordered and paced the steps, how long it realistically took to finish, and how strict they were with requirements and form validation." style={{ ...big, fontSize: 18 }} />
+                <Note text={copy.figjam} style={{ ...big, fontSize: 18 }} />
+                <Note text={copy.questions} style={{ ...big, fontSize: 18 }} />
               </div>
             }
             stage={
@@ -149,17 +146,17 @@ export default function InvisibleOnboarding() {
         <QuietSection id="journey" title="Then our own journey">
           <Lead
             max={940}
-            head="Then our own journey."
-            text="With that baseline in place, it was time to turn the mirror on ourselves and map out what our own process actually looked like, from finding Meridial to setting up an account."
+            head={copy.journeyTitle}
+            text={copy.journey}
           />
           <FlowMap src={`${DIR}/journey-map.webp`} width={2436} height={718} alt="The onboarding journey as it stood, from discovery to account setup, mapped in FigJam" />
           <CardRow>
             <BoardCard
-              text="As we walked through the journey, we annotated friction points, open questions, and early ideas. Then we layered those risks over our drop-off data so we could spend our design energy where it would move the needle most."
+              text={copy.risks}
               picture={{ src: `${DIR}/journey-risks.webp`, alt: 'Sticky notes of high-risk areas, questions and ideas from the journey map', width: 750, height: 342 }}
             />
             <BoardCard
-              text="I also diagrammed the important actions people take and what each one requires. Just because five steps are needed to get verified for work doesn’t mean they should all happen in the same place in the flow."
+              text={copy.steps}
               picture={{ src: `${DIR}/journey-entry.webp`, alt: 'A diagram of the ways into the product, and what each one asks for', width: 1300, height: 894 }}
             />
           </CardRow>
@@ -168,8 +165,8 @@ export default function InvisibleOnboarding() {
         <QuietSection id="findings" title="What we found">
           <Lead
             max={940}
-            head="What we found."
-            text="Four things stood out, and they gave us two fronts to work on: zooming out to clean up the overall flow and sequence, and zooming in to strip away friction on the specific steps where we were losing the most people."
+            head={copy.findingsTitle}
+            text={copy.findings}
           />
           <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: QUIET_TUCK }}>
             {FINDINGS.map((finding, i) => (
@@ -184,8 +181,8 @@ export default function InvisibleOnboarding() {
         <QuietSection id="flow" title="Zooming out: one path for everyone">
           <Lead
             max={940}
-            head="Zooming out: one path for everyone."
-            text="People were landing in different places depending on how they came in, then dropped on the homepage with a list of “optional” setup steps. I replaced that with a directive, sequential flow: a standard onboarding wizard that takes everyone through the same steps in the same order."
+            head={copy.flowTitle}
+            text={copy.flow}
           />
           <OnboardingFlows />
           {/* Zooming in follows the board in the same section, a short step under it rather than a section
@@ -193,16 +190,16 @@ export default function InvisibleOnboarding() {
           <div style={{ paddingTop: isMobile ? space.lg : space['4xl'] }}>
           <Lead
             max={940}
-            head="Zooming in: removing the step that lost the most people."
-            text="The largest impact didn’t require me to make designs. My design manager and I took the initial assessment that we require every user to take during onboarding. We came away realizing that this test was incredibly rigorous and quite time-consuming. So we asked the question: do we need this? The answer we got from the relevant stakeholders and parties was that they were not using the results or information from that assessment. This is a great example of how product design is so much more than just making something look better. We were able to cut across multiple departments and working silos to figure out we had a low-value step that was drastically hurting our numbers."
+            head={copy.assessmentTitle}
+            text={copy.assessment}
           />
           </div>
           <Step
             step="profile"
             before
             notes={[
-              { head: 'Only what we use.', text: 'I cut profile details back to what our sourcing tools actually read: a resume, skills, and languages. Everything else came out of the flow.' },
-              { head: 'Better on a phone.', text: 'Roughly 35% of our users were onboarding on mobile, so I took a close look at our mobile screens and redesigned them.' },
+              { head: 'Only what we use.', text: 'I kept the résumé, skills, and languages. Those were the only fields our tools used to match experts with projects.' },
+              { head: 'Better on a phone.', text: 'About 35% of people signed up on a phone. I redesigned the mobile profile around the shorter set of questions.' },
             ]}
           />
           <div style={{ paddingTop: isMobile ? space['2xl'] : space['4xl'] }}>
@@ -221,8 +218,8 @@ export default function InvisibleOnboarding() {
         <QuietSection id="build" title="Building it">
           <Lead
             max={940}
-            head="Building it."
-            text="Given the short timeline, and the direction the industry was moving, I suggested we use a vibe-coded prototype as the design source of truth. We could iterate quickly, then hand engineers working frontend code to accelerate the build."
+            head={copy.buildTitle}
+            text={copy.build}
           />
           {/* The two shorter ones stacked beside the taxonomy, which runs about as tall as both. */}
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: QUIET_TUCK }}>
@@ -237,8 +234,8 @@ export default function InvisibleOnboarding() {
         <QuietSection id="outcomes" title="The experiment">
           <Lead
             max={940}
-            head="The experiment."
-            text="We placed the new flow behind a feature flag and ran a 50/50 experiment against the existing onboarding experience, tracking results with Mixpanel and Microsoft Clarity. After three weeks, the results supported our original hypotheses about the high-risk areas we targeted."
+            head={copy.experimentTitle}
+            text={copy.experiment}
           />
           <InsetSurface
             flip
@@ -259,8 +256,8 @@ export default function InvisibleOnboarding() {
         <QuietSection id="next" title="What’s next">
           <Lead
             max={940}
-            head="What’s next."
-            text="I wanted to carry the experiment’s momentum into the next onboarding improvements. I went through both variants step by step and documented why I thought one outperformed the other. The flow still contained legacy requirements we could not address in this release, so I returned to research to identify the next risks that needed design attention."
+            head={copy.nextTitle}
+            text={copy.next}
           />
           <FlowMap src={`${DIR}/next-variants.webp`} width={2610} height={530} alt="Every screen of both variants laid out in FigJam: the new flow, 1.1, over the old one, 1.0" />
         </QuietSection>
@@ -307,62 +304,29 @@ function BoardCard({ text, picture }: { text: string; picture: { src: string; al
 }
 
 const HEADLINES = [
-  { figure: '2×', label: 'overall funnel conversion' },
-  { figure: '4×', label: 'from removing the highest-friction step' },
-  { figure: '+50%', label: 'profile completion on mobile' },
+  { figure: '2×', label: 'overall onboarding conversion' },
+  { figure: '4×', label: 'conversion past the former assessment stage' },
+  { figure: '+50%', label: 'mobile profile completion' },
 ]
 
 const RESULTS = [
-  {
-    figure: '2×',
-    title: 'Overall funnel conversion',
-    body: 'The new design increased the number of users completing the flow by 100%.',
-  },
-  {
-    figure: '4×',
-    title: 'Conversion at our highest-friction step',
-    body: 'This came from removing the initial assessment.',
-  },
-  {
-    figure: '+50%',
-    title: 'Profile completion for mobile users',
-    body: 'This came from redesigning our mobile screens.',
-  },
+  { figure: '2×', title: 'Onboarding completion', body: 'People who started the new flow were twice as likely to finish as those who started the original.' },
+  { figure: '4×', title: 'Progress past the biggest drop-off', body: 'This comparison covers the part of signup where the assessment used to be. We removed the test, so the steps in the two versions differ.' },
+  { figure: '+50%', title: 'Profile completion on mobile', body: 'More people finished their profiles on phones in the version with the shorter form and redesigned mobile screens.' },
 ]
 
 const CRAFT = [
-  {
-    head: 'Owning the design system.',
-    text: 'We used shadcn for our component library. I created and managed Meridial’s design system and component library in Figma and contributed to the Storybook as well. I worked with marketing on the brand, and carried that design language into the product.',
-  },
-  {
-    head: 'Writing the product copy.',
-    text: 'I worked with product marketing on the copy across the flow. Some of the old copy set the wrong expectations, especially around verification, so we went through it screen by screen. We needed to get rid of internal jargon that had crept its way into the product.',
-  },
-  {
-    head: 'Taxonomy.',
-    text: 'I worked closely with leadership, engineering and PMs to make sure our taxonomy was as simple and familiar as it could be. This was particularly challenging due to some constraints to remain legal and compliant. We worked with independent contractors during the huge boom of AI training projects. To people, this felt like applying for a job (whether they were working with us or our competitors), but we could not compliantly use those words. So it was a real challenge choosing the correct taxonomy to not confuse or deter people.',
-  },
+  { head: 'A shared library.', text: 'I maintained the shadcn components in Figma, contributed to Storybook, and worked with marketing to carry the brand into the product.' },
+  { head: 'A little warning.', text: 'I worked with product marketing to explain why we were asking for documents and what to have ready before verification.' },
+  { head: 'What do we call the work?', text: 'To an expert, this felt like applying for a job. Our legal constraints around independent contracting ruled out some of the most familiar language. I worked with leadership, product, and engineering to find terms people would recognize and use them consistently throughout signup.' },
 ]
 
 /** The four findings. What changed for each follows in this order. */
 const FINDINGS = [
-  {
-    title: 'Our entry points were fragmented',
-    body: 'Instead of a single, coherent path, users coming from different campaigns or pages were dropped into completely different experiences.',
-  },
-  {
-    title: 'The assessment lost the most people',
-    body: 'The initial assessment had the biggest drop-off in the flow, and teams barely used the results.',
-  },
-  {
-    title: 'We asked for data no one used',
-    body: 'The profile asked for far more than our internal teams needed, and almost none of it fed into how we sourced people for projects.',
-  },
-  {
-    title: 'Verification came out of nowhere',
-    body: "Verification was very tedious and a little ominous. We weren’t setting users up for success before the process started by letting them know the documents they might need and general tips for success. We also didn’t explain why this step was important: it protects their privacy and security, and our clients’.",
-  },
+  { title: 'Different starting points', body: 'The link someone followed determined where they landed and which instructions they saw.' },
+  { title: 'An expensive requirement', body: 'The initial assessment had the highest drop-off. The teams placing people on projects barely used the scores.' },
+  { title: 'Too many questions', body: 'Most profile fields played no part in matching an expert to work.' },
+  { title: 'A surprise request for documents', body: 'People reached verification without knowing what they needed or why we were asking.' },
 ]
 
 /** The page's entrance: the windows rise into place. */
@@ -720,7 +684,7 @@ function Experiment() {
         overflow: 'hidden',
       }}
     >
-      <ChartHead title="Funnel conversion, after three weeks" unit="50/50 experiment" color={MERIDIAL.ink} soft="rgb(20 20 20 / 0.62)" />
+      <ChartHead title="Funnel conversion, after three weeks" unit="50/50 test · Illustrative bars" color={MERIDIAL.ink} soft="rgb(20 20 20 / 0.62)" />
       <div
         role="img"
         aria-label="New onboarding conversion substantially outperforming the old flow"
@@ -749,4 +713,31 @@ function Experiment() {
       </div>
     </figure>
   )
+}
+
+const copy = {
+  title: "Doubling onboarding conversion at Meridial.",
+  intro: "We were losing more applicants at the initial assessment than anywhere else. My manager and I took the test ourselves, then asked who used the scores. We cut the test as part of a redesign I led for Invisible’s AI training marketplace.",
+  problemTitle: "Invisible needed to staff more AI training projects.",
+  problem: "Experts were leaving Meridial halfway through signing up. My job was to figure out which steps protected our clients and experts, which could wait, and which we could cut.",
+  competitorsTitle: "What did other marketplaces ask for up front?",
+  competitors: "A marketing designer and I studied signup on competing platforms. We compared when each asked for personal information, what it explained, and how much work it took to get through.",
+  figjam: "Many people met Invisible on our marketing site. We put the signup flows side by side in FigJam to see how the expectations each site set carried into the product.",
+  questions: "We tracked where each service required an answer, how strict its validation was, and what people could skip and come back to.",
+  journeyTitle: "We mapped our own signup from the first click.",
+  journey: "Someone coming from a campaign could land in a different place than someone coming from our site. We traced each route through account setup.",
+  risks: "We marked where we thought people might get stuck, then checked those guesses against the drop-off data. The assessment stood out.",
+  steps: "I mapped which steps each action depended on. A check that’s necessary before someone starts work might be premature when they’re just looking for a project.",
+  findingsTitle: "Four places to intervene.",
+  findings: "Two questions guided the redesign. Could someone tell what to do next? And did we need to ask them to do it at all?",
+  flowTitle: "One path into the product.",
+  flow: "We used to drop people on the homepage with a checklist that made required steps look optional. I replaced it with a guided flow. Everyone could see the next step regardless of where they started.",
+  assessmentTitle: "We took the assessment ourselves.",
+  assessment: "My design manager and I worked through the same long test every applicant had to take. Before redesigning it, we asked the teams involved in staffing how they used the scores. They didn’t rely on them to place experts, so we removed the test from signup.",
+  buildTitle: "I proposed handing off a working prototype.",
+  build: "We had a short timeline. I used AI coding tools to work through the sequence in the browser and give engineering frontend code they could build on.",
+  experimentTitle: "We ran both versions for three weeks.",
+  experiment: "We split traffic evenly between the original and redesigned flows and tracked completion in Mixpanel and Microsoft Clarity. We tested the changes together, so the experiment tells us how the whole experience performed.",
+  nextTitle: "Which changes mattered most?",
+  next: "The test gave us a clear result for the full redesign. To decide what to test next, I compared both versions step by step and documented which remaining requirements might still be costing us applicants.",
 }

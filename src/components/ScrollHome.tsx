@@ -1,5 +1,6 @@
+import { storySummaries } from '../data/story'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
-import { ArrowRight, ArrowUp, ArrowUpRight } from '@phosphor-icons/react'
+import { ArrowRight, ArrowUpRight } from '@phosphor-icons/react'
 import AppLink from '../AppLink'
 import { resolveOpacity, resolvePalette, type ButtonVariant } from '../design-system/buttonStyles'
 import { color, control, radius, space, type } from '../design-system/tokens'
@@ -21,7 +22,9 @@ import { CalmButton, ContactPills } from './ContactButtons'
 import FlipText from './FlipText'
 import { PICTURE, withoutPicture } from '../flipPicture'
 import { HeroParagraphs, NameTag } from './Hero'
-import { CareerPanel, ThoughtsPanel } from './HiPanels'
+import { ThoughtsPanel } from './HiPanels'
+import OnboardingResults from './OnboardingResults'
+import CareerStory from './CareerStory'
 import LeafMark from './LeafMark'
 import { ScrollArrow } from './ScrollHint'
 import ThemeToggle from './ThemeToggle'
@@ -148,17 +151,10 @@ const SECTIONS: Section[] = [
     label: 'Noey Code',
     thumb: { src: '/work/no3y-code/hero-fluted-1280.webp' },
     headline: 'Noey Code',
-    lines: [NO3Y_CARD.subtitle, 'Fork of T3 Code · 2026'],
+    lines: ['Designing with coding agents', 'Fork of T3 Code · 2026'],
     body: (
       <>
-        {/* The first paragraph of the project page's "What I wanted" (`showcase.copy` in
-            `projects.ts`), copied rather than imported so the home bundle doesn't load
-            every project's copy. Keep the two in step. */}
-        <p style={BODY}>
-          As I moved into using LLMs and agentic coding tools more and more for design work, I
-          wanted to design my own. I forked an open-source project that I liked functionally, but
-          wanted to make huge improvements to its UX and UI.
-        </p>
+        <p style={BODY}>{storySummaries.code}</p>
         <Tags items={['Design systems', 'Dev tooling', 'Design tooling']} />
         <Actions>
           <PillLink href={NO3Y_CARD.href} label="View project" variant="secondary" />
@@ -174,17 +170,10 @@ const SECTIONS: Section[] = [
     thumb: { src: '/work/bento/card-invisible-onboarding-900.webp' },
     // Shorter than the card's "Meridial’s Onboarding Redesign", so it holds one line.
     headline: 'Meridial onboarding',
-    lines: [ONBOARDING_CARD.subtitle, 'Invisible Technologies'],
+    lines: ['Design lead · Research and testing', 'Invisible Technologies'],
     body: (
       <>
-        <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: space.sm }}>
-          {(ONBOARDING_CARD.feature?.results ?? []).map((result) => (
-            <li key={result} style={{ ...BODY, display: 'flex', alignItems: 'center', gap: space.sm }}>
-              <ArrowUp size={16} color={color.accent.default} style={{ flexShrink: 0 }} />
-              {result}
-            </li>
-          ))}
-        </ul>
+        <OnboardingResults />
         <Tags items={ONBOARDING_CARD.tags ?? []} />
         <Actions>
           <PillLink href={ONBOARDING_CARD.href} label="View case study" variant="secondary" />
@@ -204,11 +193,7 @@ const SECTIONS: Section[] = [
     lines: [STAT_BUILDER_CARD.subtitle, 'Side project · 2026'],
     body: (
       <>
-        {/* The project page's intro (`D2Conflux.tsx`). */}
-        <p style={BODY}>
-          Hardcore Destiny 2 players rely heavily on third-party tools and websites while playing.
-          Finding armor, finding weapons and build-crafting aren’t supported well in-game.
-        </p>
+        <p style={BODY}>{storySummaries.conflux}</p>
         <Tags items={STAT_BUILDER_CARD.tags ?? []} />
         <Actions>
           <PillLink href={STAT_BUILDER_CARD.href} label="View project" variant="secondary" />
@@ -227,12 +212,7 @@ const SECTIONS: Section[] = [
     lines: [REVERIE_CARD.subtitle, 'Side project · 2026'],
     body: (
       <>
-        {/* The case study's intro (`Reverie.tsx`). */}
-        <p style={BODY}>
-          Reverie is a recording and replay software I built for Windows. I use it for when I play
-          video games and I want to either clip something that happened within the last minute or
-          two, or sometimes record whole gaming sessions.
-        </p>
+        <p style={BODY}>{storySummaries.reverie}</p>
         <Tags items={REVERIE_CARD.tags ?? []} />
         <Actions>
           <PillLink href={REVERIE_CARD.href} label="View case study" variant="secondary" />
@@ -247,15 +227,10 @@ const SECTIONS: Section[] = [
     label: 'Explore & apply',
     thumb: { src: '/work/bento/card-invisible-apply-900.webp' },
     headline: 'Explore & apply',
-    lines: [APPLY_CARD.subtitle, 'Meridial · Invisible Technologies'],
+    lines: ['Finding a second project', 'Meridial · Invisible Technologies'],
     body: (
       <>
-        {/* The case study's intro (`InvisibleApply.tsx`). */}
-        <p style={BODY}>
-          Experts on Meridial had no way to find more work on the platform, so staffing every AI
-          training project ran through Greenhouse and external job boards. I designed how experts
-          explore and apply to projects inside Meridial.
-        </p>
+        <p style={BODY}>{storySummaries.apply}</p>
         <Tags items={APPLY_CARD.tags ?? []} />
         <Actions>
           <PillLink href={APPLY_CARD.href} label="View case study" variant="secondary" />
@@ -272,15 +247,10 @@ const SECTIONS: Section[] = [
     label: 'Synapse',
     thumb: { src: '/work/bento/card-invisible-synapse-zoom-900.webp', position: '0% 0%' },
     headline: 'Synapse',
-    lines: ['Annotation platform for AI training', 'Invisible Technologies'],
+    lines: ['Lead designer for launch', 'Invisible Technologies'],
     body: (
       <>
-        {/* The first paragraph of the case study's intro (`InvisibleSynapse.tsx`). */}
-        <p style={BODY}>
-          I led design for the launch of Synapse, Invisible’s annotation platform. I created reusable
-          components for AI training tasks and directed the experience through high-fidelity mockups
-          tailored to specific client requirements.
-        </p>
+        <p style={BODY}>{storySummaries.synapse}</p>
         <Tags items={SYNAPSE_CARD.tags ?? []} />
         <Actions>
           <PillLink href={SYNAPSE_CARD.href} label="View case study" variant="secondary" />
@@ -308,13 +278,7 @@ const SECTIONS: Section[] = [
     headline: 'Smaller projects',
     lines: ['Personal tools and visual work', 'Side builds and graphic design'],
     body: (
-      <p style={BODY}>
-        Most of these are small personal projects and tools I made with AI, plus some visual work.
-        Since it’s so easy to prompt something into existence now, it feels weird putting any one of
-        them on display alone. Together, though, they show what I think designers, and everybody
-        really, should be doing now. You build the thing you need so you can do the thing you want
-        to do.
-      </p>
+      <p style={BODY}>{storySummaries.more}</p>
     ),
     media: null,
     grid: true,
@@ -526,6 +490,28 @@ const HI_TABS: { id: HiTab; label: string }[] = [
   { id: 'thoughts', label: 'How I work' },
 ]
 
+// A project’s Back link can return to a fresh / URL. Restore the long intro along
+// with the window position saved by useHomeScrollMemory.
+let lastIntro: HiTab = 'about'
+
+function useIntroTab() {
+  const [tab, setTab] = useState<HiTab>(() =>
+    new URLSearchParams(location.search).get('tab') === 'career' ? 'career' : lastIntro,
+  )
+  useLayoutEffect(() => {
+    lastIntro = tab
+  }, [tab])
+  function pick(next: HiTab) {
+    const url = new URL(location.href)
+    if (next === 'career') url.searchParams.set('tab', next)
+    else url.searchParams.delete('tab')
+    history.replaceState(history.state, '', url)
+    if (tab === 'career' || next === 'career') window.scrollTo({ top: 0, behavior: 'instant' })
+    setTab(next)
+  }
+  return [tab, pick] as const
+}
+
 /**
  * The stimmy button then the contact pills, the one place that button sits (Dec 9 2026, the
  * user's ask: never under the tabs). About me ends on it, and Career and Thoughts, which fade
@@ -590,21 +576,16 @@ function AboutCopy() {
  */
 function HiCopy({ tab, phone = false }: { tab: HiTab; phone?: boolean }) {
   if (!phone) return <AboutCopy />
+  if (tab === 'career') return <CareerStory />
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       {tab === 'about' && <AboutCopy />}
-      {tab === 'career' && <CareerPanel phone />}
       {tab === 'thoughts' && <ThoughtsPanel phone />}
     </div>
   )
 }
 
-/**
- * Career and Thoughts on a desktop (Dec 9 2026): laid over the spot Hi's headline,
- * lines and copy hold (which fade out under them), from the headline's top, wider
- * than Hi's copy, so all of it fits the window with no scrolling. Both stay mounted.
- */
-/** The least room a Career or Thoughts panel keeps off the window's top and bottom edges (the mark's top). */
+/** Minimum clearance above and below the desktop How I work panel. */
 const WIDE_EDGE = 40
 
 /** How far under the top of its box a one-line label's, or a paragraph's first, baseline sits. */
@@ -618,27 +599,27 @@ function firstBaseline(el: Element) {
 }
 
 function HiWide({ tab }: { tab: HiTab }) {
-  const refs = useRef<Partial<Record<HiTab, HTMLDivElement | null>>>({})
+  const ref = useRef<HTMLDivElement>(null)
+  const shown = tab === 'thoughts'
   // A panel takes the window's whole height (Dec 9 2026, the user's ask; it ran from the
   // headline's top until then): centred top to bottom, never closer than `WIDE_EDGE` to the
   // top. It fades out as the page scrolls (`.hi-wide-layer`, faded by `useIntroSlide`), so
   // the window is the room.
   useLayoutEffect(() => {
-    const el = tab === 'about' ? null : refs.current[tab]
-    if (!el) return
+    const el = ref.current
+    if (!shown || !el) return
     const place = () => {
       const from = el.parentElement?.getBoundingClientRect().top ?? 0
       const centred = Math.max(WIDE_EDGE, (window.innerHeight - el.offsetHeight) / 2)
       // How I work's first line sits on the first tab's line instead, so the two columns share a
       // top (the user's ask), unless the window is too short for it to start that low.
-      const label = tab === 'thoughts' && document.querySelector('.hi-tab')
+      const label = document.querySelector('.hi-tab')
       const line = label && el.querySelector('.hi-thought-title')
       const level = label && line ? label.getBoundingClientRect().top + firstBaseline(label) - firstBaseline(line) : centred
       const want = level + el.offsetHeight > window.innerHeight - WIDE_EDGE ? centred : level
       el.style.top = `${Math.round(want - from)}px`
     }
     place()
-    // A role switch on Career changes its height.
     const ro = new ResizeObserver(place)
     ro.observe(el)
     window.addEventListener('resize', place)
@@ -646,27 +627,20 @@ function HiWide({ tab }: { tab: HiTab }) {
       ro.disconnect()
       window.removeEventListener('resize', place)
     }
-  }, [tab])
+  }, [shown])
   return (
-    // Faded out as the column slides, so a picked panel never runs into the first project's card.
     <div className="hi-wide-layer" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-      {(['career', 'thoughts'] as const).map((id) => (
-        <div
-          key={id}
-          ref={(el) => {
-            refs.current[id] = el
-          }}
-          className="hi-wide"
-          data-shown={tab === id || undefined}
-          aria-hidden={tab !== id}
-          inert={tab !== id}
-          data-texture-avoid={tab === id ? 'text' : undefined}
-        >
-          {id === 'career' && <CareerPanel />}
-          {id === 'thoughts' && <ThoughtsPanel />}
-          <ContactRow />
-        </div>
-      ))}
+      <div
+        ref={ref}
+        className="hi-wide"
+        data-shown={shown || undefined}
+        aria-hidden={!shown}
+        inert={!shown}
+        data-texture-avoid={shown ? 'text' : undefined}
+      >
+        <ThoughtsPanel />
+        <ContactRow />
+      </div>
     </div>
   )
 }
@@ -992,10 +966,9 @@ function Reserve({ texts, style, children }: { texts: string[]; style: CSSProper
 }
 
 /** Which section crosses the window's middle line; it also sets each one's `--enter` as it scrolls in. */
-function useActiveSection(ids: string[], enabled: boolean) {
+function useActiveSection(ids: string[], longCareer: boolean) {
   const [active, setActive] = useState(0)
   useEffect(() => {
-    if (!enabled) return
     let frame = 0
     // The last `--enter` written to each section's mockup, so a frame only writes the ones that moved.
     const written = new Map<HTMLElement, string>()
@@ -1009,7 +982,8 @@ function useActiveSection(ids: string[], enabled: boolean) {
       ids.forEach((id, i) => {
         const top = tops[i]
         if (top === undefined) return
-        if (top <= middle) found = i
+        // Let the last paragraph clear the fixed project copy before it appears.
+        if (top <= (longCareer && i === 1 ? height * 0.28 : middle)) found = i
         // How far in the panel has come, for its mockup's settle (`.scroll-home-lift`). Set on
         // the lift itself rather than the section, so only it restyles.
         const lift = document.getElementById(id)?.querySelector<HTMLElement>('.scroll-home-lift')
@@ -1032,7 +1006,7 @@ function useActiveSection(ids: string[], enabled: boolean) {
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
     }
-  }, [ids, enabled])
+  }, [ids, longCareer])
   return active
 }
 
@@ -1092,7 +1066,7 @@ function introLayout(held: HTMLElement, still: boolean): { top: number; slide: n
 }
 
 /**
- * A keyboard user scrolling (Page Down, arrows) with a Hi tab or a Career role focused would
+ * A keyboard user scrolling (Page Down, arrows) with a Hi tab focused would
  * lose focus to the page's top as that control is hidden or made inert. Move it to the held
  * column instead, so Tab carries on from where they were.
  */
@@ -1103,7 +1077,7 @@ function keepFocus(held: HTMLElement, hiding: Element | null) {
 }
 
 /** Sets Hi's height, and slides the held copy from the middle of the page to the left with the scroll (`--slide`, 0 to 1; `.scroll-home-held`). */
-function useIntroSlide(still: boolean) {
+function useIntroSlide(still: boolean, longCareer: boolean) {
   const held = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const el = held.current
@@ -1113,6 +1087,12 @@ function useIntroSlide(still: boolean) {
     const hi = document.getElementById(SECTION_IDS[0])
     let slideOver = 1
     const layout = () => {
+      // Career scrolls with the document. Keep the tabs in place until the first
+      // project approaches, then move the held column over for its caption.
+      if (longCareer && hi) {
+        hi.style.height = 'auto'
+        return
+      }
       const next = introLayout(el, still)
       slideOver = next.slide
       if (hi) hi.style.height = `${next.top}px`
@@ -1120,7 +1100,10 @@ function useIntroSlide(still: boolean) {
     layout()
     const read = () => {
       frame = 0
-      const t = Math.min(1, Math.max(0, window.scrollY / slideOver))
+      const progress = longCareer && hi
+        ? (0.56 - hi.getBoundingClientRect().bottom / window.innerHeight) / 0.28
+        : window.scrollY / slideOver
+      const t = Math.min(1, Math.max(0, progress))
       // Under reduced motion it changes sides once, with no slide.
       const slide = (still ? Math.round(t) : t * t * (3 - 2 * t)).toFixed(4)
       if (slide === written) return
@@ -1154,13 +1137,14 @@ function useIntroSlide(still: boolean) {
     el.querySelectorAll('.scroll-home-copy').forEach((copy) => observer.observe(copy))
     const card = document.getElementById(SECTION_IDS[1])?.querySelector('.scroll-home-card')
     if (card) observer.observe(card)
+    if (longCareer && hi) observer.observe(hi)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', measure)
       observer.disconnect()
     }
-  }, [still])
+  }, [still, longCareer])
   return held
 }
 
@@ -1217,13 +1201,14 @@ export default function ScrollHome() {
 }
 
 function DesktopHome() {
-  const active = useActiveSection(SECTION_IDS, true)
+  const [hiTab, setHiTab] = useIntroTab()
+  const longCareer = hiTab === 'career'
+  const active = useActiveSection(SECTION_IDS, longCareer)
   useSectionScrollbar(active)
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   const short = useMediaQuery('(max-height: 820px)')
-  const held = useIntroSlide(still)
+  const held = useIntroSlide(still, longCareer)
   const section = SECTIONS[active]
-  const [hiTab, setHiTab] = useState<HiTab>('about')
   // Career and Thoughts take Hi's headline's place for as long as Hi is up, a scroll
   // included: they fade as the column slides (`useIntroSlide`), and the tab is kept, so
   // back at the top the picked one is still there (Dec 9 2026, the user's ask; a scroll
@@ -1268,12 +1253,12 @@ function DesktopHome() {
           // Reaching `TABS_ROOM` past the window's left edge, so Hi's tabs, hanging off the
           // copy's left, are still inside it when a short window makes it scroll (and clip).
           left: `-${TABS_ROOM}`,
-          // As wide as Hi's copy, over the sections' left edge; only what's in it takes the pointer.
-          width: `calc(${TABS_ROOM} + ${LEFT_PAD} + max(${HI_W}, ${COPY_W}))`,
+          // Match the extra room on the left so the contact row can extend past the text.
+          width: `calc(2 * ${TABS_ROOM} + ${LEFT_PAD} + max(${HI_W}, ${COPY_W}))`,
           pointerEvents: 'none',
           zIndex: 1,
           boxSizing: 'border-box',
-          padding: `0 0 40px calc(${TABS_ROOM} + ${LEFT_PAD})`,
+          padding: `0 ${TABS_ROOM} 40px calc(${TABS_ROOM} + ${LEFT_PAD})`,
           display: 'flex',
           flexDirection: 'column',
           // A window too short for Hi's copy scrolls the column rather than clipping it. Only
@@ -1292,7 +1277,7 @@ function DesktopHome() {
             paddingBlock: '24px',
           }}
         >
-          {/* Hi's tabs hang off this block's left, and Career and Thoughts lie over it from its top. */}
+          {/* Hi's tabs hang off this block's left, and How I work sits over it. */}
           <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <HiTabs tab={hiTab} onPick={setHiTab} />
           <HiWide tab={wide ? hiTab : 'about'} />
@@ -1344,11 +1329,18 @@ function DesktopHome() {
 
       </aside>
 
-      <WorkHint pinned hidden={scrolled} />
+      {!longCareer && <WorkHint pinned hidden={scrolled} />}
       <SectionRail active={active} onPick={goTo} />
 
       <main style={{ marginLeft: LEFT_W }}>
-        {SECTIONS.map((s, i) => (
+        {/* useIntroSlide measures this element even when Career is hidden. */}
+        {SECTIONS.map((s, i) => i === 0 ? (
+          <div key={s.id} id={s.id}>
+            <div className="career-intro" inert={!longCareer}>
+              <CareerStory />
+            </div>
+          </div>
+        ) : (
           <section key={s.id} id={s.id} aria-label={s.label} style={s.grid ? { minHeight: '100vh' } : { height: '100vh' }}>
             {/* The section's own name for a screen reader; the held headline is the visible one. */}
             {i > 0 && <h2 className="sr-only">{s.headline}</h2>}
@@ -1491,7 +1483,7 @@ function PhoneSection({ section, first, showHeading, top, body }: {
 }
 
 function PhoneHome() {
-  const [hiTab, setHiTab] = useState<HiTab>('about')
+  const [hiTab, setHiTab] = useIntroTab()
   return (
     <div style={{ background: color.bg.primary, minHeight: '100vh', paddingTop: '24px', paddingBottom: '64px' }}>
       <header
