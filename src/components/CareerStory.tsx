@@ -79,18 +79,6 @@ export default function CareerStory() {
           pass that along. I coached four people on my team who went on to earn promotions.
         </p>
       </CareerSection>
-      <CareerSection>
-        <header><h2>Coaching tennis</h2></header>
-        <p>
-          When I’m coaching tennis, I love hearing a player talk through a missed shot. Before
-          I can say anything, they’re already telling me what they’ll try on the next one.
-        </p>
-        <p>
-          I got that same feeling mentoring people at Amazon. Someone who used to ask me how
-          I’d handle a situation would come in with a plan of their own and walk me through it.
-          I love seeing people start to trust their own judgment.
-        </p>
-      </CareerSection>
       <footer><ContactPills /></footer>
     </article>
   )
